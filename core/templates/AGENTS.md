@@ -57,6 +57,15 @@ The unit of work is the **PRD feature** (F00, F01, F02...). **One session per fe
 - Commits follow `.claude/skills/_shared/commit-format.md`. Never `--no-verify`, never rewrite history (`--force`, `reset --hard`).
 - Do not create temporary files in the project root.
 
+## Shell and tools
+
+Every shell command that is not on the allow list stops the work for a human approval. Keep commands simple and predictable:
+- **Read and search with the file tools** (Read, Grep, Glob), never with `cat`, `head`, `tail`, `sed -n`, `grep`, `find` or `ls` through the shell. **Edit with Edit or Write**, never with `sed -i`, `echo >` or `tee`.
+- **Run commands from the project root.** The shell already starts there: no `cd`. When another folder is needed, use the command's own option (`git -C <dir>`, `npm --prefix <dir>`).
+- **One command per call** when possible. Avoid chains, inline variable assignments and inline scripts (`python -c`, `node -e`).
+- **Prefer the project's scripts** (`npm run ...`, see Quality gates and Environment): they are on the allow list. A helper script you need goes in the session's scratchpad and runs as `node <file>`.
+- **Anything that can hang runs with a timeout**, and you stop what you started.
+
 ## Environment [STACK]
 
 - Start: `<command>`; app at `<URL>`.

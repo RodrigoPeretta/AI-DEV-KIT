@@ -48,6 +48,10 @@ A mismatch is recorded in the journal and the role is re-dispatched with the dis
 - **Never cut, whatever the time pressure:** input validation at trust boundaries, authorization checks, error handling on paths the spec names, data-integrity rules (transactions, constraints), tests the contract requires, migrations for schema changes.
 - **An accepted shortcut is marked in the code** with a comment starting `shortcut:` that says what was simplified and what the full version would be. The orchestrator copies each `shortcut:` into `docs/tech-debt.md`.
 
+## Shell use
+
+Follow `## Shell and tools` in `AGENTS.md`: file tools for reading, searching and editing; commands from the project root without `cd`; one command per call; the project's scripts instead of ad-hoc chains. Every command off the allow list stops the run for a human approval, so a role that improvises shell commands is slow even when it is right.
+
 ## Rulings
 
 A decision taken during the work that no TD covers (a library detail, a data shape, an error code) is a **ruling**. Record it in the return block and as a `Ruling:` trailer in the commit that applies it. `close-feature` proposes the significant ones as TDs. A ruling never overrides a decided TD: a conflict with a TD is `BLOCKED`.

@@ -143,12 +143,19 @@ if (!fs.existsSync(settingsPath)) {
     }
   }
   if (added) changes.push(`+${added} hooks`);
+  current.permissions ??= {};
+  for (const key of ['allow', 'deny']) {
+    const list = new Set(current.permissions[key] || []);
+    const before = list.size;
+    for (const p of kitSettings.permissions?.[key] || []) list.add(p);
+    if (list.size > before) { current.permissions[key] = [...list]; changes.push(`+${list.size - before} ${key} rules`); }
+  }
   if (current.attribution === undefined) { current.attribution = kitSettings.attribution; changes.push('attribution'); }
   if (changes.length) {
     if (!dryRun) fs.copyFileSync(settingsPath, settingsPath + '.bak');
     write(settingsPath, JSON.stringify(current, null, 2) + '\n');
     log.merged.push(`.claude/settings.json (${changes.join(', ')}; backup in settings.json.bak)`);
-  } else log.skipped.push('.claude/settings.json (kit hooks and attribution already present)');
+  } else log.skipped.push('.claude/settings.json (kit hooks, permissions and attribution already present)');
 }
 
 // 4b) Stack permissions staged by the project
