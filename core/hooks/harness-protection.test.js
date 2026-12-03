@@ -57,6 +57,27 @@ process.chdir(prev);
 if (relBash !== 2) { fail++; console.log(`FAIL  exit=${relBash} (expected 2)  bash: relative path to existing husky hook`); }
 else console.log('ok    exit=2 (expected 2)  bash: relative path to existing husky hook');
 
+// While F00 is open, existing gate files stay editable; .claude/ never is.
+const progressFile = at('docs/prd_progress.json');
+fs.mkdirSync(path.dirname(progressFile), { recursive: true });
+const withF00 = status => fs.writeFileSync(progressFile, JSON.stringify({ features: { F00: { status } } }));
+const f00Cases = [
+  ['F00 implementing: edit existing architecture rules', 'implementing', edit(at('scripts/run-gates.mjs')), 0],
+  ['F00 implementing: edit existing husky hook', 'implementing', edit(at('.husky/pre-commit')), 0],
+  ['F00 implementing: settings still blocked', 'implementing', edit(at('.claude/settings.json')), 2],
+  ['F00 verified: still open, edit allowed', 'verified', edit(at('CODEOWNERS')), 0],
+  ['F00 done: existing gate blocked', 'done', edit(at('.husky/pre-commit')), 2],
+  ['F00 done: bash sed on existing workflow blocked', 'done', bash("sed -i 's/x/y/' .github/workflows/ci.yml"), 2],
+];
+for (const [desc, status, input, expected] of f00Cases) {
+  withF00(status);
+  const got = run(input, ROOT).exitCode;
+  const ok = got === expected;
+  if (!ok) fail++;
+  console.log(`${ok ? 'ok  ' : 'FAIL'}  exit=${got} (expected ${expected})  ${desc}`);
+}
+fs.rmSync(progressFile);
+
 process.env.AI_DEV_KIT_HARNESS_PROTECTION = 'off';
 assert.strictEqual(run(edit(at('.claude/settings.json')), ROOT).exitCode, 0);
 console.log('ok    disabled by AI_DEV_KIT_HARNESS_PROTECTION=off');

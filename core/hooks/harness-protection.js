@@ -11,8 +11,10 @@
  *   - ALWAYS: the agent may never create or change these (.claude/ settings, hooks,
  *     skills, agents). Changes come from the kit repository (reinstall) or a human.
  *   - ONCE_CREATED: gate files (.husky/, CI workflows, lint-staged, architecture
- *     rules...). The agent may CREATE them — that is what the project base feature
- *     (F00) does — but may not modify or delete them afterwards.
+ *     rules...). The agent may CREATE them, and may keep EDITING them while the
+ *     project base feature (F00) is not done (building the base means tuning these
+ *     files). Once F00 is done in docs/prd_progress.json, existing gate files are
+ *     protected.
  *
  * Coverage:
  *   - Edit / Write / MultiEdit / NotebookEdit: every target path is checked.
@@ -90,6 +92,20 @@ function exists(filePath, root) {
   try { return fs.existsSync(path.resolve(root, String(filePath))); } catch { return true; }
 }
 
+/** True while the project base feature (F00) exists and is not done. */
+function baseOpen(root) {
+  try {
+    const progress = JSON.parse(fs.readFileSync(path.join(root, 'docs', 'prd_progress.json'), 'utf8'));
+    const f00 = progress?.features?.F00;
+    return Boolean(f00) && f00.status !== 'done';
+  } catch { return false; }
+}
+
+/** A gate file may be written when it does not exist yet, or while F00 is open. */
+function gateWritable(filePath, root) {
+  return !exists(filePath, root) || baseOpen(root);
+}
+
 function targetPaths(toolInput) {
   const shared = toolInput?.file_path || toolInput?.notebook_path || toolInput?.file || '';
   const edits = Array.isArray(toolInput?.edits) ? toolInput.edits : [];
@@ -113,7 +129,7 @@ function checkBash(command, root) {
   for (const t of tokens) {
     const hit = matchProtected(t);
     if (!hit) continue;
-    if (hit.level === 'always' || exists(t, root)) return hit.entry;
+    if (hit.level === 'always' || !gateWritable(t, root)) return hit.entry;
   }
   return null;
 }
@@ -121,7 +137,7 @@ function checkBash(command, root) {
 function block(what, level) {
   const why = level === 'always'
     ? 'it is part of the harness that governs the agent (Claude Code settings/hooks or the installed kit skills/agents)'
-    : 'it is a quality gate that already exists (git hooks, CI, CODEOWNERS, gate or architecture config); gates may be created by the project base feature but not changed afterwards';
+    : 'it is a quality gate that already exists (git hooks, CI, CODEOWNERS, gate or architecture config) and the project base feature (F00) is done; gates are tuned during F00, not weakened afterwards';
   return {
     exitCode: 2,
     stderr:
@@ -144,7 +160,7 @@ function run(raw, root = process.env.CLAUDE_PROJECT_DIR || process.cwd()) {
   for (const p of targetPaths(ti)) {
     const hit = matchProtected(p);
     if (!hit) continue;
-    if (hit.level === 'always' || exists(p, root)) return block(hit.entry, hit.level);
+    if (hit.level === 'always' || !gateWritable(p, root)) return block(hit.entry, hit.level);
   }
   return { exitCode: 0 };
 }

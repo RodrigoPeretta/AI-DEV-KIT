@@ -16,6 +16,7 @@ What F00 must deliver, and how its contract proves each point. `project-base` pr
 | 10 | Health URL that checks the app and its database | Returns OK when up, an error when the database is down |
 | 11 | Stack best-practices skill and stack permissions staged in `stack/skills/` and `stack/permissions.json`, with the install command in the README | Files present; the README names `install.mjs <project> --stack-skills` |
 | 12 | `AGENTS.md` `[STACK]` sections filled (Environment, Quality gates, Code, Tests) | Sections contain the real commands and rules |
+| 13 | No unreviewed agent files left by scaffolding tools (`.claude/skills/*` not installed by the kit, `.cursor/`, `.windsurf/`, `.agents/`...) | `git status` and the kit manifest show only kit-installed or human-approved agent files |
 
 ## Stack permissions (`stack/permissions.json`)
 
