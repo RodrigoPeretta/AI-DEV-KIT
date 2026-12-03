@@ -70,6 +70,7 @@ Use after the architecture (the architecture often changes scope, criteria or de
 
 ## Rules
 
+- **Goals and success criteria are about the product and its users**, never about the development process. The kit, its workflow, test coverage, green gates or "zero findings" are not product goals, even when the project is a pilot or an experiment (folder names and `AGENTS.md` mention the kit; that is not product context). Engineering quality is F00's and the gates' job. If the user says the project exists to try a process, record it in one line of the Summary as context, and keep the goals about what the product does for its users.
 - Never invent requirements to fill gaps. Open questions are a legitimate output.
 - Never renumber features.
 - No technical decisions here (stack, libraries, architecture): note them as input for the architect.
