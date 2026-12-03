@@ -55,6 +55,8 @@ Run each stage by invoking its skill. After each one:
 - **recommend where to continue**: after the interview stages (1 Analyst and 2 Architect), recommend a **new session** (`/start-project` resumes from the files; the next stage reads the PRD, decisions and architecture from disk, so nothing is lost and the context starts small). After stages 0 and 3, continuing in the same session is fine. If the session's context is already large, recommend a new session after any stage;
 - ask whether to continue (here or in a new session). The user can stop and come back later with `/start-project`.
 
+**The user never types the next stage's command.** You invoke the stage's skill yourself. Do not show skill names as something to run ("Stage 1, Analyst (`/prd-writer`)" reads like an instruction); name the stage by what it does. Ask **one** thing at a time: first whether to continue; once the user says yes, invoke the skill and ask its first question plainly (for stage 1: "Tell me about the product idea: what it is and who it is for. Answer right here."). When recommending a new session, say exactly what to type there: `/start-project`.
+
 Stage 3 runs `prd-writer refine` with the reason "after architecture". The user may skip it when the architecture changed nothing in the features; record "Refinement skipped: no impact" in the PRD history.
 
 ### 5. Hand over
