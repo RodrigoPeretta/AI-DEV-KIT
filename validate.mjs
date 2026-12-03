@@ -102,15 +102,18 @@ for (const f of tracked) {
   }
 }
 
-// Hook tests
-const hooksDir = path.join(KIT, 'core/hooks');
-for (const t of listDir(hooksDir).filter(x => x.endsWith('.test.js'))) {
-  try { execFileSync(process.execPath, [path.join(hooksDir, t)], { stdio: 'pipe' }); }
-  catch (e) { err(path.join(hooksDir, t), 'tests failed:\n' + (e.stdout || '').toString().split('\n').filter(l => l.startsWith('FAIL')).join('\n')); }
+// Tests (every *.test.js / *.test.mjs under core/)
+const walkAll = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walkAll(path.join(d, e.name)) : [path.join(d, e.name)]);
+for (const t of walkAll(path.join(KIT, 'core')).filter(x => /\.test\.m?js$/.test(x))) {
+  try { execFileSync(process.execPath, [t], { stdio: 'pipe' }); }
+  catch (e) {
+    const fails = (e.stdout || '').toString().split('\n').filter(l => l.startsWith('FAIL')).join('\n');
+    err(t, 'tests failed:\n' + (fails || String(e.stderr || e.message).slice(0, 500)));
+  }
 }
 
 if (errors.length) {
   console.error(`ai-dev-kit: ${errors.length} problem(s)\n- ` + errors.join('\n- '));
   process.exit(1);
 }
-console.log(`ai-dev-kit ok — ${Object.keys(skills).length} skills, ${agentFiles.length} agents, settings.json valid, no private references, hook tests passing`);
+console.log(`ai-dev-kit ok — ${Object.keys(skills).length} skills, ${agentFiles.length} agents, settings.json valid, no private references, tests passing`);

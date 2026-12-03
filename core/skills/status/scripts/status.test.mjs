@@ -1,0 +1,51 @@
+// Tests for status.mjs. Run: node core/skills/status/scripts/status.test.mjs
+import assert from 'node:assert';
+import { computeStatus } from './status.mjs';
+
+let fail = 0;
+const check = (desc, fn) => {
+  try { fn(); console.log(`ok    ${desc}`); }
+  catch (e) { fail++; console.log(`FAIL  ${desc}: ${e.message}`); }
+};
+
+const progress = (features) => ({ integration_branch: 'develop', features });
+const f = (status, depends_on = [], wave = 1, name = 'x') => ({ status, depends_on, wave, name });
+
+check('no progress file: start-project', () => {
+  assert.strictEqual(computeStatus({ progress: null }).next, '/start-project');
+});
+check('F00 ready first', () => {
+  const s = computeStatus({ progress: progress({ F00: f('pending', [], 0), F01: f('pending', ['F00']) }) });
+  assert.strictEqual(s.next, '/feature F00');
+  assert.strictEqual(s.features.find(r => r.id === 'F01').next, 'waits for F00');
+});
+check('in-flight feature wins over ready ones', () => {
+  const s = computeStatus({ progress: progress({ F00: f('done', [], 0), F01: f('implementing', ['F00']), F02: f('pending', ['F00']) }) });
+  assert.strictEqual(s.next, '/feature F01 (resume)');
+});
+check('verified asks for the human check', () => {
+  const s = computeStatus({ progress: progress({ F00: f('verified', [], 0) }) });
+  assert.strictEqual(s.next, 'human check, then /close-feature F00');
+});
+check('outline feature is not ready', () => {
+  const prd = '### F02. Reports (outline)\n';
+  const s = computeStatus({ progress: progress({ F00: f('done', [], 0), F02: f('pending', ['F00']) }), prd });
+  assert.strictEqual(s.features.find(r => r.id === 'F02').ready, false);
+});
+check('open question blocks the feature it affects', () => {
+  const prd = '| Q1 | Push or email? | F03 | wave 2 | open |\n';
+  const s = computeStatus({ progress: progress({ F00: f('done', [], 0), F03: f('pending', ['F00']) }), prd });
+  assert.match(s.features.find(r => r.id === 'F03').next, /Q1/);
+  assert.strictEqual(s.openQuestions.length, 1);
+});
+check('all done and develop ahead of main: release', () => {
+  const s = computeStatus({ progress: progress({ F00: f('done', [], 0), F01: f('done', ['F00']) }), aheadOfMain: true });
+  assert.strictEqual(s.next, '/release');
+});
+check('sorted by wave then id', () => {
+  const s = computeStatus({ progress: progress({ F10: f('pending', [], 1), F02: f('pending', [], 1), F00: f('pending', [], 0) }) });
+  assert.deepStrictEqual(s.features.map(r => r.id), ['F00', 'F02', 'F10']);
+});
+
+console.log(fail ? `\n${fail} failure(s)` : '\nall passed');
+process.exit(fail ? 1 : 0);

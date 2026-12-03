@@ -1,0 +1,19 @@
+---
+name: status
+description: "Shows where the project stands: every PRD feature with wave, dependencies, status and the exact command to run next, the features ready to start, open questions that block them, and whether there are done features waiting for a release. Read-only; computed by a script, not by the model. Use when the user asks 'where are we?', 'what's next?', 'which features are ready?' or runs /status. Optionally regenerates docs/ROADMAP.md."
+---
+
+# Status
+
+Run the script and show its output as is:
+
+```
+node .claude/skills/status/scripts/status.mjs
+```
+
+- `--write-roadmap` also writes `docs/ROADMAP.md` (a generated file with the same table; commit it with `docs(project): update roadmap` when it changed).
+- `--json` returns the same data for other skills (`start-project`, `/feature`, `close-feature` use it to pick the next step).
+
+Do not recompute or reinterpret the table. If the script fails, show the error and the likely cause (missing or invalid `docs/prd_progress.json`).
+
+After the table, add at most one line of advice when it helps (for example, "F02 and F03 are both ready and independent: one session each").

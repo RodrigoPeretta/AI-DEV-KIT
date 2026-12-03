@@ -1,0 +1,67 @@
+---
+name: start-project
+description: "Entry point of an ai-dev-kit project. Checks the ground (git, ownership, kit installed), sets the project's language and working mode in AGENTS.md, creates the integration branch, then leads the project-level stages with a pause between them: analyst (PRD) → architect (decisions, ADRs, architecture) → refinement of the PRD → project base proposal (F00). Resumes from where the project stopped. Use to start a new project or when unsure what comes next at project level ('/start-project'). Do NOT use inside a feature's cycle (/feature)."
+---
+
+# Start Project
+
+Shared references: `../_shared/interaction-rules.md`, `../_shared/feature-state.md`.
+
+## Stages
+
+| # | Stage | Skill | Done when |
+|---|---|---|---|
+| 0 | Ground and working mode | this skill | `AGENTS.md` Language and Working mode filled; integration branch exists |
+| 1 | Analyst | `prd-writer` | `docs/PRD.md` and `docs/prd_progress.json` exist |
+| 2 | Architect | `architect` | `docs/architecture.md` and `technical-decisions-architecture.md` (decided) exist |
+| 3 | Refinement | `prd-writer refine` | the PRD records "Refined after architecture" in its history, or the user skipped it |
+| 4 | Project base | `project-base` | `docs/project-base-proposal.md` is approved |
+| → | Features | `/feature F00` | — |
+
+## Procedure
+
+### 1. Check the ground
+
+Stop with the fix when something is wrong:
+- **Not a git repository**: `git init -b main`, then reinstall the kit.
+- **"dubious ownership"** from `git status`: the folder was created from an Administrator terminal. Recreate it from a normal terminal (preferred over adding a `safe.directory` exception).
+- **Kit not installed** (`.claude/ai-dev-kit.json` missing) or hooks missing in `.claude/settings.json`: run the installer.
+- **commit-msg hook not active** (`.git/hooks/commit-msg` without the kit's marker and no `core.hooksPath`): say how to wire it.
+
+### 2. Detect where the project is
+
+Use the table above, the files and `node .claude/skills/status/scripts/status.mjs --json`. Say in one line what was found and which stage comes next. If the project is past stage 4, show the status table and hand over to `/feature`.
+
+An existing codebase (brownfield): say so; the analyst and architect stages describe what exists before proposing what is new, and `project-base` keeps the tooling that works.
+
+### 3. Stage 0: language and working mode
+
+Only what `AGENTS.md` still has as `<to be defined>`:
+1. **Language**: conversation and documents (commit messages are always English).
+2. **Depth**: `simple`, `normal` (recommended) or `advanced` (see `interaction-rules.md`).
+3. **Human check**: `essential` (recommended) or `complete`.
+4. **Integration**: `develop` (recommended: features merge into `develop`, `/release` promotes versions to `main`) or `trunk`.
+5. **Remote**: `local` or `pr`.
+
+Write the answers in `AGENTS.md` and set `integration_branch` in `prd_progress.json` once it exists.
+
+Then the branches: if the repository has no commit, commit the kit installation on `main` (`chore(project): install ai-dev-kit`, `Agent-Role: orchestrator`, `Assisted-by`). With `develop` integration, create `develop` from `main` and switch to it. Project-level documents are committed on the integration branch.
+
+### 4. Stages 1 to 4
+
+Run each stage by invoking its skill. After each one:
+- show what it produced (files, counts, open points) in a visible message;
+- say what the next stage does;
+- ask whether to continue now. The user can stop and come back later with `/start-project`.
+
+Stage 3 runs `prd-writer refine` with the reason "after architecture". The user may skip it when the architecture changed nothing in the features; record "Refinement skipped: no impact" in the PRD history.
+
+### 5. Hand over
+
+After stage 4: show the status table (`status` skill), explain the feature loop in three lines (one session per feature with `/feature`; it ends at the human check and `close-feature`; versions with `/release`), and recommend starting with `/feature F00` in a new session.
+
+## Rules
+
+- Interviews happen in the main conversation; never in a sub-agent.
+- Never skip a stage silently. Skipping is the user's decision and is recorded.
+- Project-level work only. Feature work belongs to `/feature`.

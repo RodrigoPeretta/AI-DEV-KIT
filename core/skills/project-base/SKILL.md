@@ -1,0 +1,75 @@
+---
+name: project-base
+description: "Proposes the project's foundation as ONE document for block approval: repository layout, tooling (package manager, lint, format, architecture rules, dead code), test infrastructure, browser tool, pre-commit and commit checks, CI, local environment (start, stop, reset, ports, database per branch, seed), gate commands, stack best-practices skill and stack permissions. On approval, records the decisions and defines what F00 Project base must build and prove. Usually run by start-project after the architecture; can be invoked directly ('/project-base'). Do NOT use for architecture decisions (architect) or to build the base (that is F00, through /feature)."
+---
+
+# Project Base (F00 proposal)
+
+Tooling and foundation choices are many, mostly standard for a given stack, and some are expensive to change later (folder layout). They are always decided through **one proposal document** that the user approves in a block, whatever the depth setting.
+
+Shared references: `../_shared/decision-format.md`, `../_shared/interaction-rules.md`, `../_shared/prd-format.md`.
+
+## Input
+
+Nothing. Requires `docs/PRD.md` and the architecture decisions (stack, shape, data, delivery target). Without a decided stack, stop and point to `architect`.
+
+## Procedure
+
+### 1. Gather
+
+Read the PRD, `docs/architecture.md`, the project decisions (`decisions-reader`, `feature=project`, `mode=detail`) and `AGENTS.md`. If the repository already has code or tooling (brownfield), list what exists: the proposal keeps what works and only proposes what is missing or broken.
+
+For the decided stack, check the current stable versions of the tools you are going to propose and look for well-maintained best-practice skills for the stack (for example in public skill catalogs) before proposing to write one.
+
+### 2. Write `docs/project-base-proposal.md`
+
+In the document language. Start with a **summary table**, then one short section per area. For each item: the proposal, one line of why, the main alternative, and a mark ⚠️ when it is expensive to reverse.
+
+| Area | Must cover |
+|---|---|
+| Repository layout | Top-level folders and the source layers, with the rule of what may import what ⚠️ |
+| Package manager and runtime | Tool and version, lockfile, engine pinning |
+| Language settings | Strictness level, path aliases |
+| Lint and format | Tools, zero-warning policy, what runs on save versus in gates |
+| Architecture rules | Tool and the initial layer rules (enforced, not only documented) |
+| Dead code | Tool and what it checks |
+| Tests | Unit, integration, end to end: runners, folders, how integration tests get a database, factories, fixtures path |
+| Browser tool | What the evaluator uses to drive the UI, and how it is installed |
+| Git hooks | Pre-commit (the fast gate) and commit-msg (the kit's `.claude/hooks/commit-msg.js`), and the hook manager. They must be **active after a fresh clone and install**, not only configured |
+| CI | Only if there is a remote: what runs on push and on pull requests |
+| Local environment | How services run (container, local install); start, stop, reset and status commands; **database per branch**; **port fallback when the default is busy**; seed and test user; health URL; machine-specific values (ports, paths) only in untracked env files |
+| Gate commands | `check` (everything) and `check:fast` (no test suites; what pre-commit runs) |
+| Stack best practices | Reuse an existing skill or generate one. It is written to `stack/skills/<name>/` and **installed by the human** with `node <kit>/install.mjs <project> --stack-skills`, because the agent cannot write to `.claude/` |
+| Stack permissions | The commands the agents will run all the time (package scripts, container, database CLI), proposed as an allow list in `stack/permissions.json`, installed by the same human command |
+| AGENTS.md | The text of the `[STACK]` sections (Environment, Quality gates, Code, Tests) |
+
+### 3. Approve
+
+Show the summary table in the chat (the full document is in the file) and ask for approval **in the chat**: "approve all", "approve all except <item>: <change>", or "discuss <item>". Discussing an item follows the depth rules for that item. Show the updated table after changes.
+
+### 4. Record
+
+On approval:
+1. Write `docs/decisions/technical-decisions-project-base.md` (`features: [project]`), one TD per area, all decided, with reversibility and ADR candidate (the repository layout usually is one). Generate ADRs for the candidates with `adr-generate` and link them with `adr-link`.
+2. Mark the proposal `Status: approved on YYYY-MM-DD`.
+3. Update F00 in `docs/PRD.md` with its acceptance criteria:
+   - the environment starts from a fresh clone with one command, even when the default port is busy;
+   - each branch gets its own database;
+   - `check` and `check:fast` run and pass;
+   - a sample unit, integration and end-to-end test pass;
+   - a bad commit is rejected by both git hooks (proven by trying one);
+   - the browser tool opens the app;
+   - the health URL answers;
+   - the stack skill and permissions are staged in `stack/` with installation instructions;
+   - the `[STACK]` sections of `AGENTS.md` are filled.
+4. Commit: `docs(project): approve project base proposal` (`Agent-Role: architect`, `Assisted-by`).
+
+### 5. Hand over
+
+Next step: build F00 like any feature (`/feature F00`). Remind the user that after F00 they install the stack skill and permissions with the `--stack-skills` command.
+
+## Rules
+
+- The proposal is a document to approve, not a sequence of questions.
+- Recommend current, mainstream, well-maintained tools for the decided stack. Avoid novelty without a reason.
+- Nothing is built here. F00 builds it, with its own spec, contract, evaluation and human check.

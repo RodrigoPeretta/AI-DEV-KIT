@@ -1,13 +1,15 @@
 #!/usr/bin/env node
 // ai-dev-kit — install or update the kit in a project.
 //
-// Usage:  node install.mjs <project-folder> [--dry-run]
+// Usage:  node install.mjs <project-folder> [--dry-run] [--stack-skills]
 //
 // - Copies core/skills, core/agents and core/hooks (without tests) to <project>/.claude/.
 // - Creates AGENTS.md and CLAUDE.md in the project root only if they do not exist.
 // - Creates .claude/settings.json or MERGES the kit's hooks and attribution into it.
 // - Installs the commit-msg git hook (unless the project already manages its hooks).
 // - Appends to .gitignore and .gitattributes what the kit needs.
+// - --stack-skills: also installs what the project staged in stack/ (built in F00):
+//   stack/skills/* → .claude/skills/, and stack/permissions.json merged into settings.
 // - Writes .claude/ai-dev-kit.json (kit version + installed files). Reinstalling updates;
 //   files the kit installed before and no longer ships are removed.
 //
@@ -22,6 +24,7 @@ import { fileURLToPath } from 'node:url';
 const KIT = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
 const dryRun = args.includes('--dry-run');
+const stackSkills = args.includes('--stack-skills');
 const target = args.find(a => !a.startsWith('--'));
 
 function die(msg) { console.error(`error: ${msg}`); process.exit(1); }
@@ -81,13 +84,27 @@ for (const [from, to] of MAP) {
   }
 }
 
+// 1b) Stack pack staged by the project (human-run install: the agent cannot write .claude/)
+const stackInstalled = [];
+if (stackSkills) {
+  const src = path.join(PROJ, 'stack', 'skills');
+  const files = walk(src);
+  if (!files.length) log.warnings.push('--stack-skills: nothing found in stack/skills/');
+  for (const file of files) {
+    const dest = path.join(PROJ, '.claude', 'skills', path.relative(src, file));
+    write(dest, fs.readFileSync(file));
+    stackInstalled.push(rel(dest));
+  }
+  if (files.length) log.created.push(`stack skills (${new Set(stackInstalled.map(f => f.split('/')[2])).size}) from stack/skills/`);
+}
+
 // 2) Remove what the kit installed before and no longer ships
 const manifestPath = path.join(PROJ, '.claude', 'ai-dev-kit.json');
 if (fs.existsSync(manifestPath)) {
   try {
     const prev = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
     for (const f of prev.files || []) {
-      if (!installed.includes(f) && f.startsWith('.claude/') && fs.existsSync(path.join(PROJ, f))) {
+      if (!installed.includes(f) && !stackInstalled.includes(f) && f.startsWith('.claude/') && fs.existsSync(path.join(PROJ, f))) {
         if (!dryRun) fs.rmSync(path.join(PROJ, f));
         log.removed.push(f);
       }
@@ -132,6 +149,27 @@ if (!fs.existsSync(settingsPath)) {
     write(settingsPath, JSON.stringify(current, null, 2) + '\n');
     log.merged.push(`.claude/settings.json (${changes.join(', ')}; backup in settings.json.bak)`);
   } else log.skipped.push('.claude/settings.json (kit hooks and attribution already present)');
+}
+
+// 4b) Stack permissions staged by the project
+if (stackSkills) {
+  const permPath = path.join(PROJ, 'stack', 'permissions.json');
+  if (fs.existsSync(permPath)) {
+    let perms;
+    try { perms = JSON.parse(fs.readFileSync(permPath, 'utf8')); } catch { die('stack/permissions.json is not valid JSON'); }
+    const current = fs.existsSync(settingsPath) ? JSON.parse(fs.readFileSync(settingsPath, 'utf8')) : JSON.parse(JSON.stringify(kitSettings));
+    current.permissions ??= {};
+    let n = 0;
+    for (const key of ['allow', 'deny']) {
+      const list = new Set(current.permissions[key] || []);
+      for (const p of perms[key] || []) if (!list.has(p)) { list.add(p); n++; }
+      if (list.size) current.permissions[key] = [...list];
+    }
+    if (n) {
+      write(settingsPath, JSON.stringify(current, null, 2) + '\n');
+      log.merged.push(`.claude/settings.json (+${n} stack permissions)`);
+    }
+  } else log.warnings.push('--stack-skills: no stack/permissions.json');
 }
 
 // 5) commit-msg git hook
@@ -179,6 +217,8 @@ if (gaMissing.length) {
 }
 
 // 8) Manifest (no local paths: it is committed with the project)
+let prevStackFiles = [];
+try { prevStackFiles = JSON.parse(fs.readFileSync(manifestPath, 'utf8')).stack_files || []; } catch {}
 let kitVersion = 'unknown';
 try { kitVersion = execFileSync('git', ['-C', KIT, 'describe', '--tags', '--always', '--dirty'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch {}
 write(manifestPath, JSON.stringify({
@@ -186,6 +226,7 @@ write(manifestPath, JSON.stringify({
   kit_version: kitVersion,
   installed_at: new Date().toISOString(),
   files: installed.sort(),
+  stack_files: stackSkills ? stackInstalled.sort() : prevStackFiles,
 }, null, 2) + '\n');
 
 // Report
