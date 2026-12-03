@@ -1,0 +1,76 @@
+---
+name: prd-writer
+description: "Business analyst. Interviews the user about a product idea and writes docs/PRD.md and docs/prd_progress.json: problem, users, goals, features with acceptance criteria, dependencies, waves and open questions. Proposes features the user did not mention instead of waiting to be told. With 'refine', updates an existing PRD (after the architecture, or when the product changes) keeping feature IDs. Usually run by start-project; can be invoked directly ('/prd-writer', '/prd-writer refine'). Do NOT use for technical decisions (architect, research) or feature specs (spec-writer)."
+---
+
+# PRD Writer (analyst)
+
+Shared references: `../_shared/prd-format.md`, `../_shared/feature-state.md`, `../_shared/interaction-rules.md`.
+
+## Input
+
+- No argument, or the product idea in free text: **create** mode.
+- `refine` (optionally with what changed, e.g. "refine after architecture"): **refine** mode.
+- Optional reference material (a brief, notes, an existing document): read it first and do not ask what it already answers.
+
+Create mode with an existing `docs/PRD.md`: ask whether to refine it or start over (starting over keeps the old file as `docs/PRD.previous.md`).
+
+## Create mode
+
+### 1. Understand
+
+Read what the user gave you. Restate the product in a few lines (what, for whom, why now) and confirm it in the chat before going further.
+
+### 2. Interview
+
+Cover, in this order, asking only what you do not know yet:
+1. **Problem and users**: who has the problem, how they solve it today, what is painful.
+2. **Goals**: what success looks like, measurably if possible.
+3. **Scope of the first version**: the must-haves; what is explicitly out.
+4. **Each capability**: the main flow, rules and limits, what happens when things go wrong.
+5. **Constraints**: deadlines, platforms, data, privacy, integrations that are given.
+
+Rules (see `interaction-rules.md`): ask instead of inventing; recommend when you ask for a choice; up to four short independent questions at a time. When the user does not know an answer, it becomes an **open question** with the wave it must be answered by. Do not turn it into a requirement.
+
+### 3. Propose features
+
+Act as an analyst, not a scribe. After the interview, propose in a visible message:
+- **features the product needs** that the user did not mention (for example password reset for a product with login, an empty state, data export, account deletion), each with one line on why;
+- **complementary features** for later waves.
+The user accepts, rejects or postpones each one. Accepted ones join the PRD; postponed ones go to section 6 (out of scope) with "later".
+
+### 4. Structure
+
+- Split the scope into features with permanent IDs. **F00 Project base is always present** (tooling, environment, gates, test infrastructure); every product feature depends on F00 and on the features whose capabilities it uses.
+- Write observable acceptance criteria for each feature.
+- Build the dependency table and the waves. A dependency means "needs what the other feature provides". Prefer small features that can be built in parallel over a single large one.
+- For a large or vague product, detail only the first waves and keep later features as outlines (see `prd-format.md`).
+
+### 5. Confirm in parts
+
+Show the understanding in a visible message, **one part at a time** (users and goals; features and criteria, a few features per part; dependencies, waves and open questions), and confirm each part in the chat. Adjust and show again when the user corrects something. Then show the final list of features in one table and ask for approval.
+
+### 6. Write
+
+- `docs/PRD.md` in the format of `prd-format.md`, in the document language.
+- `docs/prd_progress.json` with every feature `pending` (schema in `feature-state.md`), `integration_branch` from `AGENTS.md` (`develop` by default).
+- Commit both: `docs(project): add PRD and feature tracking` with `Agent-Role: analyst` and `Assisted-by`.
+
+End with the feature table (ID, name, wave, depends on) and the open questions, and say what comes next (architecture, normally through `start-project`).
+
+## Refine mode
+
+Use after the architecture (the architecture often changes scope, criteria or dependencies), when the user changes the product, or to answer open questions.
+
+1. Read `docs/PRD.md`, `docs/prd_progress.json`, `docs/architecture.md` and the project decisions (`decisions-reader`, `feature=project`, `mode=summary`).
+2. **Find the impacts** and list them per feature in a visible message: criteria that the architecture changes (for example a notification latency set by a worker interval), new dependencies, features to split or merge, waves to reorder, open questions now answered or newly raised.
+3. Discuss and confirm each change with the user.
+4. Apply: IDs never change; new features get the next free ID; dropped features keep their ID with "(dropped)"; a feature that has started (`status` not `pending`) keeps its status, and a change to its criteria is flagged as a change request for the user.
+5. Add a dated line to the PRD's History ("refined after <reason>: <what changed>"). Update `prd_progress.json` (new entries, names, waves, `depends_on`). Commit: `docs(project): refine PRD after <reason>`.
+
+## Rules
+
+- Never invent requirements to fill gaps. Open questions are a legitimate output.
+- Never renumber features.
+- No technical decisions here (stack, libraries, architecture): note them as input for the architect.
+- The PRD describes **what** and **why**, not **how**.

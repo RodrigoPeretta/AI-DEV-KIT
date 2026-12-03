@@ -1,0 +1,71 @@
+---
+name: spec-writer
+description: "Writes a PRD feature's spec.md, plan.md and contract.md from the PRD, the architecture and the decisions in force, after a short interview about what is still open. Guarantees that every PRD acceptance criterion and every spec requirement is covered by a contract item (or has an explicit reason not to be). Records new strategic decisions in docs/decisions/. Refuses outline features and features with open questions due by their wave. Use after research for a feature ('/spec-writer F03'), usually through /feature. Do NOT use to implement (implement-and-evaluate) or to change decided TDs (decide)."
+---
+
+# Spec Writer
+
+Shared references: `../_shared/contract-format.md`, `../_shared/decision-format.md`, `../_shared/prd-format.md`, `../_shared/interaction-rules.md`. Templates: `reference/spec-and-plan.md`.
+
+## Input
+
+`F<ID>` (or feature name; if absent, the next feature ready to start per `prd_progress.json`). Optional: `regenerate` (rewrite an existing spec after a decision changed).
+
+## Procedure
+
+### 1. Check readiness
+
+Stop and explain when:
+- the feature is marked `outline` in the PRD, or has open questions due by its wave: point to `prd-writer refine`;
+- a dependency is not `done` and the user did not choose to work against a stub of it;
+- the folder already has a spec and `regenerate` was not given: ask.
+
+### 2. Load
+
+- The feature in the PRD (story, capabilities, experience, errors, provides, acceptance criteria) and the cross-feature criteria it owns.
+- `docs/architecture.md`, `AGENTS.md`, `docs/tech-debt.md` (open items scheduled for this feature).
+- Decisions in force for the feature, its dependency closure and `project` (`decisions-reader`, `mode=detail`). They are constraints.
+- The code that exists (patterns to follow, modules to reuse) and the specs and contracts of earlier features (conventions for fixtures, test data, configuration: reuse them, never invent a parallel one).
+- For **F00**: `docs/project-base-proposal.md` and `technical-decisions-project-base.md` are the scope.
+
+### 3. Interview (only what is open)
+
+Ask about what the PRD and the decisions do not settle and that changes the spec: edge cases, limits, UI states, error messages, data rules. Follow the depth setting. Classify each answer:
+- a **strategic** technical choice (affects other features, hard to reverse, picks a library or pattern): record it as a TD in `docs/decisions/technical-decisions-<slug>.md` (`features: [F<ID>]`), as `research` does, with ADR candidate;
+- a **local** choice: write it in the spec's assumptions.
+
+### 4. Confirm the understanding
+
+Show in a visible message, in parts: scope (included and excluded), the main behaviors and error cases, the assumptions. Confirm in the chat.
+
+### 5. Write the documents
+
+In `docs/F<ID>-<slug>/`, in the document language, using `reference/spec-and-plan.md` and `../_shared/contract-format.md`:
+- `spec.md`: what will be built and how it fits the architecture, with numbered requirements (so they can be referenced from the contract).
+- `plan.md`: phases small enough for one commit each, each with its steps, files and done criterion. Phases are ordered so each one leaves the build green.
+- `contract.md`: observable items per surface, the Prerequisites and the Gates.
+
+### 6. Coverage gate
+
+Build the contract's Coverage table from **both** sources:
+- every PRD acceptance criterion of the feature (verbatim);
+- every numbered spec requirement (behavior, error case, UI requirement, constraint).
+
+Each row needs at least one item or an explicit reason ("visual polish: human check", "covered by F04's contract"). A row with neither is a gap: add items, or fix the spec, before saving. Do not save a contract with gaps.
+
+Also check: every item ID is unique; every handle in an item is declared in Prerequisites and every declaration is used; no item needs a feature that depends on this one.
+
+### 7. Save and hand over
+
+- Write the three files.
+- Update the feature in `prd_progress.json` only if needed (`updated_at`).
+- On the feature's branch, commit `docs(F<ID>): add spec, plan and contract` (`Agent-Role: architect`, `Assisted-by`). On the integration branch, leave the files uncommitted: the orchestrator commits them when it creates the feature branch.
+
+Report: number of requirements, items per surface, decisions recorded, assumptions. Next step: `implement-and-evaluate F<ID>` (or continue `/feature`).
+
+## Rules
+
+- The PRD says what; decisions say with what; the spec says how, inside those limits.
+- Never contradict a decided TD. A conflict stops the interview: the path is `/decide`.
+- The contract is behavior at the feature's boundary, never a list of classes or files.
+- The plan is a guide for the developer, not code: name files and responsibilities, do not write implementations.

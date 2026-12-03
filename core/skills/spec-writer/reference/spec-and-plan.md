@@ -1,0 +1,54 @@
+# Spec and plan templates
+
+## spec.md
+
+~~~markdown
+# Spec: F<ID> <Feature name>
+
+_PRD: docs/PRD.md#f<id>. Decisions: <refs>. Depends on: <features>._
+
+## 1. Overview
+What this feature delivers and how it fits the architecture (components touched or created).
+
+## 2. Scope
+**Included:** ...
+**Excluded:** ... (with where it lives instead, if anywhere)
+
+## 3. Requirements
+Numbered, testable statements. The contract's Coverage table references them.
+- **R1** <behavior>
+- **R2** <error case: when ..., the user sees ...>
+- **R3** <UI requirement: the time zone select is searchable>
+
+## 4. Design
+- **Components:** modules, routes, jobs and their responsibilities (paths and exported names the tests will import).
+- **Data:** entities and fields added or changed, constraints, migrations.
+- **Interfaces:** request and response shapes, events, error codes.
+- **Decisions applied:** <TD refs and what they imply here>.
+
+## 5. Testing strategy
+What is tested at which level (unit, integration, end to end), test data, fixtures, and which contract items are evaluator only.
+
+## 6. Assumptions and local choices
+Choices made in this spec that no TD covers, each with one line of why.
+~~~
+
+**Size.** A small feature has a short spec. Write what the developer and the tester need, nothing more. Exact code belongs in the code, not in the spec.
+
+## plan.md
+
+~~~markdown
+# Plan: F<ID> <Feature name>
+
+## Phase 1: <outcome, e.g. "data model and repository">
+- Steps: <what to do, in order>
+- Files: <created or changed>
+- Done when: <check, e.g. "migration applies; repository tests pass">
+
+## Phase 2: ...
+~~~
+
+**Rules for phases**
+- Each phase ends in one commit with a green build (fast gate and the tests of what it built).
+- Order phases so the riskiest or most foundational part comes first.
+- Steps say what and where, not how in code. "Add the lockout check to the login service, using the attempts counter" is a good step; a pasted function is not; "implement login" is too vague.
