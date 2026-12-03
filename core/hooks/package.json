@@ -1,0 +1,4 @@
+{
+  "//": "Hooks are CommonJS. This file keeps them working in projects whose package.json sets \"type\": \"module\".",
+  "type": "commonjs"
+}
