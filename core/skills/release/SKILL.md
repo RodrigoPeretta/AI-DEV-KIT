@@ -25,7 +25,7 @@ Nothing, or options: `deep` (also re-run the evaluator on the contract of every 
 
 Run `node .claude/skills/release/scripts/release-notes.mjs --json`. It gives the last release tag, the commits since then, the next version and the changelog section. "Nothing to release" ends here.
 
-List the features that reached `done` since the last release (feature merges in the changelog) with their names from `prd_progress.json`.
+List the features that reached `done` since the last release (feature merges in the changelog) with their names from `prd_progress.json`. Compare with the PRD's **Release plan**: say which milestone this release completes (for example "MVP: F00, F01, F02 all done") or which features of the current milestone are still missing. A release before its milestone is complete is allowed; say so in the changelog section.
 
 ### 3. Regression
 

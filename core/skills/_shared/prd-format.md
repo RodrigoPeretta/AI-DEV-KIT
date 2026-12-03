@@ -13,8 +13,8 @@
 ## 3. Users
 <Primary users and what they need; behavioral profile when it matters.>
 
-## 4. Goals
-<Measurable where possible. What success looks like.>
+## 4. Goals and success measures
+<What the product must achieve for its users, and how we will know: a measure or an observable outcome per goal.>
 
 ## 5. Features
 
@@ -54,13 +54,33 @@ Repository tooling, local environment, quality gates and test infrastructure, as
 ### Cross-feature
 - <criteria that only hold when several features work together; owned by the last of them>
 
-## 9. Open questions
+## 9. Release plan
+
+| Milestone | Goal | Features | Version |
+|-----------|------|----------|---------|
+| MVP | <the smallest version that already delivers the core value> | F00, F01, F02 | v0.1.0 |
+| <next> | <what it adds> | F03, F04 | v0.2.0 |
+
+<Or a single milestone when the user chose to build the whole scope before the first version, with the reason.>
+
+## 10. Risks
+
+| Risk | Impact | Mitigation |
+|------|--------|------------|
+| <what could go wrong for the product: adoption, data, a dependency, a deadline> | high / medium / low | <what we do about it, or "accepted"> |
+
+## 11. Roles (team or company projects only)
+
+| Role | Who | Decides / validates |
+|------|-----|---------------------|
+
+## 12. Open questions
 
 | # | Question | Affects | Must be answered by | Status |
 |---|----------|---------|---------------------|--------|
 | Q1 | <question> | F03 | wave 2 | open |
 
-## 10. History
+## 13. History
 - YYYY-MM-DD: created.
 - YYYY-MM-DD: refined after architecture: <what changed, or "skipped: no impact">.
 ```

@@ -24,11 +24,12 @@ Read what the user gave you. Restate the product in a few lines (what, for whom,
 ### 2. Interview
 
 Cover, in this order, asking only what you do not know yet:
-1. **Problem and users**: who has the problem, how they solve it today, what is painful.
-2. **Goals**: what success looks like, measurably if possible.
-3. **Scope of the first version**: the must-haves; what is explicitly out.
+1. **Why and for whom**: who has the problem, how they solve it today, what is painful, why this product now (and, in a company, which strategy it serves).
+2. **Goals and success measures**: what the product must achieve for its users, and how we will know.
+3. **Scope and the first version**: the must-haves, what is explicitly out, and **MVP or the whole scope first?** Recommend an MVP (the smallest version that already delivers the core value) when the product is large or the need is still uncertain; the whole scope is fine for a small, well-understood product. The answer becomes the Release plan: milestones, their features and their versions.
 4. **Each capability**: the main flow, rules and limits, what happens when things go wrong.
-5. **Constraints**: deadlines, platforms, data, privacy, integrations that are given.
+5. **Constraints and risks**: deadlines, platforms, data, privacy, given integrations; what could make the product fail and what we do about it.
+6. **Roles** (only when a team or a company is involved): who decides, validates and builds.
 
 Rules (see `interaction-rules.md`): ask instead of inventing; recommend when you ask for a choice; up to four short independent questions at a time. When the user does not know an answer, it becomes an **open question** with the wave it must be answered by. Do not turn it into a requirement.
 
@@ -48,7 +49,7 @@ The user accepts, rejects or postpones each one. Accepted ones join the PRD; pos
 
 ### 5. Confirm in parts
 
-Show the understanding in a visible message, **one part at a time** (users and goals; features and criteria, a few features per part; dependencies, waves and open questions), and confirm each part in the chat. Adjust and show again when the user corrects something. Then show the final list of features in one table and ask for approval.
+Show the understanding in a visible message, **one part at a time** (why, users, goals and success measures; features and criteria, a few features per part; dependencies, waves and the release plan; risks, roles and open questions), and confirm each part in the chat. Adjust and show again when the user corrects something. Then show the final list of features in one table and ask for approval.
 
 ### 6. Write
 
