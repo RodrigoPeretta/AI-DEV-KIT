@@ -1,0 +1,51 @@
+# Contract format (shared reference)
+
+`contract.md` lists what a feature promises, as observable behavior that someone can check against the running system. `spec-writer` writes it; the tester turns it into tests; the developer treats it as the definition of done; the evaluator verifies it item by item. Nobody in the cycle edits it. A wrong contract goes back to `spec-writer`.
+
+## Structure
+
+```markdown
+# Contract: <Feature name>
+
+## Prerequisites
+**Runtime:** services, binaries and the browser the items need.
+**Data:** what must exist before items run (accounts, records), stated as facts, not as setup steps.
+**Files:** fixture files, at the project's fixture path, with their shape. Used by: <item IDs>.
+**Configuration:** env vars and settings the items assume.
+**External:** network, sandboxes or mocks (omit when none).
+
+## Gates
+- **<name>**: `<command>`. <what passing means>
+(Prefer the project's single wrapper command when one exists.)
+
+## Coverage
+| Requirement | Source | Items |
+|---|---|---|
+| <PRD acceptance criterion, verbatim> | PRD | API-LOGIN-01, UI-LOGIN-01 |
+| <spec requirement, e.g. "time zone select is searchable"> | spec 3.2 | UI-ACCOUNT-04 |
+| <requirement deliberately not in the contract> | spec 4.1 | — (reason: visual polish, human check) |
+
+## <Surface>            (Service, HTTP API, CLI, UI, Worker, Event, E2E, Manual)
+**How to verify:** <one line: how items in this surface are exercised>
+
+### <Capability>        (behavior names, e.g. "Login", not routes or pages)
+**Shared given:** <optional precondition shared by the items below>
+
+#### `<SURFACE>-<CAPABILITY>-<NN>`: <short label>
+- given: <state before the action>
+- when: <one action>
+- then:
+  - <one observable result>
+  - <one observable result>
+- notes: <optional; e.g. "subjective: human check">
+```
+
+## Rules
+
+- **Coverage is complete.** Every PRD acceptance criterion of the feature **and every requirement in the spec** appears in the Coverage table, with at least one item or an explicit reason for having none. A requirement without either is a contract gap, and the evaluator reports it.
+- **Items describe behavior at the feature's boundary**: status codes, responses, screen state, persisted effects visible from outside. They do not test classes, helpers or files.
+- **One action per item.** `then` has up to about five bullets, each a single observation. More than that usually means two items.
+- **IDs** are `<SURFACE>-<CAPABILITY>-<NN>` with surface codes `SVC`, `API`, `CLI`, `UI`, `WRK`, `EVT`, `E2E`, `MAN`. They are stable: regenerating the contract keeps the IDs of unchanged items.
+- **Subjective items** (look and feel) carry `notes: subjective: human check`. The evaluator marks them `MANUAL` and the human check covers them.
+- **Prerequisites are forward-looking.** They describe what the finished feature provides, not the current state. Every data or file handle used in an item is declared there, and every declaration is used by some item.
+- **Items must be verifiable with this feature and its dependencies.** Behavior that only a later feature can show belongs to that feature's contract.
