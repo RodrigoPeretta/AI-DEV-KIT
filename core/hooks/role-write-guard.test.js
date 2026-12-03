@@ -11,7 +11,8 @@ const TESTER = { role: 'tester', deny: [], allow: [
   '**/*.test.*', '**/*.spec.*', '**/tests/**', '**/__tests__/**', '**/fixtures/**',
   'vitest.config.*', 'jest.config.*', 'playwright.config.*', 'package.json', 'package-lock.json', '.env.test'] };
 const DEV = { role: 'developer', allow: [], deny: [
-  'docs/**/contract.md', 'docs/**/spec.md', 'docs/**/plan.md', 'docs/decisions/**', 'docs/adrs/**', 'docs/prd.md'] };
+  'docs/**/contract.md', 'docs/**/spec.md', 'docs/**/plan.md', 'docs/decisions/**', 'docs/adrs/**', 'docs/prd.md',
+  '**/*.test.*', '**/*.spec.*', '**/tests/**', '**/__tests__/**'] };
 const EVAL = { role: 'evaluator', deny: [], allow: [
   'docs/**/eval-report-*.md', 'docs/**/eval-screenshots-*/**', 'docs/prd_progress.json', 'docs/prd_progress.json.tmp'] };
 
@@ -26,6 +27,8 @@ const cases = [
   ['dev: prd_progress.json', DEV, edit(at('docs/prd_progress.json')), 0],
   ['dev: contract', DEV, edit(at('docs/F01-login/contract.md')), 2],
   ['dev: decision', DEV, edit(at('docs/decisions/technical-decisions-auth.md')), 2],
+  ['dev: tester test file (TDD enforced)', DEV, edit(at('tests/integration/login.test.ts')), 2],
+  ['dev: unit test next to code', DEV, edit(at('src/lib/tz.test.ts')), 2],
   ['dev: spec (upper case)', DEV, edit(at('DOCS/F01-Login/SPEC.md')), 2],
   ['eval: report', EVAL, edit(at('docs/F01-login/eval-report-2026-12-01T10-00-00Z.md')), 0],
   ['eval: screenshot', EVAL, edit(at('docs/F01-login/eval-screenshots-2026-12-01/a.png')), 0],
