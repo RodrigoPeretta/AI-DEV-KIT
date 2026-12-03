@@ -7,7 +7,7 @@ description: "Proposes the project's foundation as ONE document for block approv
 
 Tooling and foundation choices are many, mostly standard for a given stack, and some are expensive to change later (folder layout). They are always decided through **one proposal document** that the user approves in a block, whatever the depth setting.
 
-Shared references: `../_shared/decision-format.md`, `../_shared/interaction-rules.md`, `../_shared/prd-format.md`.
+Shared references: `../_shared/decision-format.md`, `../_shared/interaction-rules.md`, `../_shared/prd-format.md`. What F00 must deliver and prove: `reference/stack-checklist.md`. Stack notes from earlier projects: `reference/stacks/` (read the one matching the decided stack, if any, and carry its lessons into the proposal and the Gotchas).
 
 ## Input
 
