@@ -52,7 +52,8 @@ Then the branches: if the repository has no commit, commit the kit installation 
 Run each stage by invoking its skill. After each one:
 - show what it produced (files, counts, open points) in a visible message;
 - say what the next stage does;
-- ask whether to continue now. The user can stop and come back later with `/start-project`.
+- **recommend where to continue**: after the interview stages (1 Analyst and 2 Architect), recommend a **new session** (`/start-project` resumes from the files; the next stage reads the PRD, decisions and architecture from disk, so nothing is lost and the context starts small). After stages 0 and 3, continuing in the same session is fine. If the session's context is already large, recommend a new session after any stage;
+- ask whether to continue (here or in a new session). The user can stop and come back later with `/start-project`.
 
 Stage 3 runs `prd-writer refine` with the reason "after architecture". The user may skip it when the architecture changed nothing in the features; record "Refinement skipped: no impact" in the PRD history.
 
