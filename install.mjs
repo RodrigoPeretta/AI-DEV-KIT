@@ -1,0 +1,206 @@
+#!/usr/bin/env node
+// ai-dev-kit — install or update the kit in a project.
+//
+// Usage:  node install.mjs <project-folder> [--dry-run]
+//
+// - Copies core/skills, core/agents and core/hooks (without tests) to <project>/.claude/.
+// - Creates AGENTS.md and CLAUDE.md in the project root only if they do not exist.
+// - Creates .claude/settings.json or MERGES the kit's hooks and attribution into it.
+// - Installs the commit-msg git hook (unless the project already manages its hooks).
+// - Appends to .gitignore and .gitattributes what the kit needs.
+// - Writes .claude/ai-dev-kit.json (kit version + installed files). Reinstalling updates;
+//   files the kit installed before and no longer ships are removed.
+//
+// Run by the human (or with their approval): once installed, the harness-protection hook
+// stops the agent from editing .claude/. Skill changes are made in the kit and reinstalled.
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const KIT = path.dirname(fileURLToPath(import.meta.url));
+const args = process.argv.slice(2);
+const dryRun = args.includes('--dry-run');
+const target = args.find(a => !a.startsWith('--'));
+
+function die(msg) { console.error(`error: ${msg}`); process.exit(1); }
+if (!target) die('give the project folder: node install.mjs <project-folder> [--dry-run]');
+const PROJ = path.resolve(target);
+if (!fs.existsSync(PROJ) || !fs.statSync(PROJ).isDirectory()) die(`folder not found: ${PROJ}`);
+if (path.relative(KIT, PROJ) === '') die('the project folder cannot be the kit itself');
+
+const log = { copied: [], removed: [], created: [], skipped: [], merged: [], warnings: [] };
+const rel = p => path.relative(PROJ, p).split(path.sep).join('/');
+const git = (...a) => execFileSync('git', ['-C', PROJ, ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+
+function walk(dir) {
+  if (!fs.existsSync(dir)) return [];
+  const out = [];
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) out.push(...walk(p)); else out.push(p);
+  }
+  return out;
+}
+
+function write(dest, content) {
+  if (dryRun) return;
+  fs.mkdirSync(path.dirname(dest), { recursive: true });
+  fs.writeFileSync(dest, content);
+}
+
+// 0) Ground check: git repository owned by someone else ("dubious ownership").
+let isGit = fs.existsSync(path.join(PROJ, '.git'));
+if (isGit) {
+  try { git('status', '--porcelain'); }
+  catch (e) {
+    const msg = String(e.stderr || e.message);
+    if (/dubious ownership/i.test(msg)) {
+      die('git refuses this repository ("dubious ownership"): it was probably created from an Administrator terminal. ' +
+        'Recreate the folder from a normal terminal (preferred) instead of adding a safe.directory exception.');
+    }
+  }
+}
+
+// 1) Kit files → .claude/
+const MAP = [
+  ['core/skills', '.claude/skills'],
+  ['core/agents', '.claude/agents'],
+  ['core/hooks', '.claude/hooks'],
+];
+const installed = [];
+for (const [from, to] of MAP) {
+  const src = path.join(KIT, from);
+  for (const file of walk(src)) {
+    if (/\.test\.(c|m)?js$/.test(file)) continue; // tests stay in the kit
+    const dest = path.join(PROJ, to, path.relative(src, file));
+    write(dest, fs.readFileSync(file));
+    installed.push(rel(dest));
+    log.copied.push(rel(dest));
+  }
+}
+
+// 2) Remove what the kit installed before and no longer ships
+const manifestPath = path.join(PROJ, '.claude', 'ai-dev-kit.json');
+if (fs.existsSync(manifestPath)) {
+  try {
+    const prev = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+    for (const f of prev.files || []) {
+      if (!installed.includes(f) && f.startsWith('.claude/') && fs.existsSync(path.join(PROJ, f))) {
+        if (!dryRun) fs.rmSync(path.join(PROJ, f));
+        log.removed.push(f);
+      }
+    }
+  } catch { log.warnings.push('previous manifest unreadable; nothing removed'); }
+}
+
+// 3) Root templates — only if missing
+for (const name of ['AGENTS.md', 'CLAUDE.md']) {
+  const dest = path.join(PROJ, name);
+  if (fs.existsSync(dest)) { log.skipped.push(`${name} (exists; compare with core/templates/${name})`); continue; }
+  write(dest, fs.readFileSync(path.join(KIT, 'core/templates', name)));
+  log.created.push(name);
+}
+
+// 4) settings.json — create, or merge the kit's hooks and attribution
+const kitSettings = JSON.parse(fs.readFileSync(path.join(KIT, 'core/templates/settings.json'), 'utf8'));
+const settingsPath = path.join(PROJ, '.claude', 'settings.json');
+if (!fs.existsSync(settingsPath)) {
+  write(settingsPath, JSON.stringify(kitSettings, null, 2) + '\n');
+  log.created.push('.claude/settings.json');
+} else {
+  let current;
+  try { current = JSON.parse(fs.readFileSync(settingsPath, 'utf8')); }
+  catch { die('.claude/settings.json exists but is not valid JSON; fix it and run again'); }
+  const changes = [];
+  current.hooks ??= {};
+  let added = 0;
+  for (const [event, entries] of Object.entries(kitSettings.hooks)) {
+    current.hooks[event] ??= [];
+    const existingCmds = new Set(current.hooks[event].flatMap(e => (e.hooks || []).map(h => h.command)));
+    for (const entry of entries) {
+      if (entry.hooks.every(h => existingCmds.has(h.command))) continue;
+      current.hooks[event].push(entry);
+      added++;
+    }
+  }
+  if (added) changes.push(`+${added} hooks`);
+  if (current.attribution === undefined) { current.attribution = kitSettings.attribution; changes.push('attribution'); }
+  if (changes.length) {
+    if (!dryRun) fs.copyFileSync(settingsPath, settingsPath + '.bak');
+    write(settingsPath, JSON.stringify(current, null, 2) + '\n');
+    log.merged.push(`.claude/settings.json (${changes.join(', ')}; backup in settings.json.bak)`);
+  } else log.skipped.push('.claude/settings.json (kit hooks and attribution already present)');
+}
+
+// 5) commit-msg git hook
+const HOOK_MARK = '# ai-dev-kit commit-msg';
+const hookScript = `#!/bin/sh\n${HOOK_MARK}\nexec node "$(git rev-parse --show-toplevel)/.claude/hooks/commit-msg.js" "$1"\n`;
+if (isGit) {
+  let hooksPath = '';
+  try { hooksPath = git('config', '--get', 'core.hooksPath'); } catch { /* not set */ }
+  if (hooksPath) {
+    log.warnings.push(`git hooks are managed in "${hooksPath}" (e.g. husky). Add this line to its commit-msg hook: ` +
+      'node .claude/hooks/commit-msg.js "$1"');
+  } else {
+    const hookFile = path.join(PROJ, '.git', 'hooks', 'commit-msg');
+    const existing = fs.existsSync(hookFile) ? fs.readFileSync(hookFile, 'utf8') : '';
+    if (existing && !existing.includes(HOOK_MARK)) {
+      log.warnings.push('.git/hooks/commit-msg already exists and is not the kit\'s; add: node .claude/hooks/commit-msg.js "$1"');
+    } else {
+      write(hookFile, hookScript);
+      if (!dryRun) fs.chmodSync(hookFile, 0o755);
+      (existing ? log.skipped : log.created).push('.git/hooks/commit-msg');
+    }
+  }
+}
+
+// 6) .gitignore
+const giPath = path.join(PROJ, '.gitignore');
+const gi = fs.existsSync(giPath) ? fs.readFileSync(giPath, 'utf8') : '';
+const wanted = ['.claude/settings.local.json', '**/.orchestrate.lock', '.claude/settings.json.bak', '.worktrees/'];
+const missing = wanted.filter(l => !gi.split(/\r?\n/).includes(l));
+if (missing.length) {
+  const block = (gi && !gi.endsWith('\n') ? '\n' : '') + '\n# ai-dev-kit\n' + missing.join('\n') + '\n';
+  if (!dryRun) fs.appendFileSync(giPath, block);
+  log.merged.push(`.gitignore (+${missing.join(', ')})`);
+}
+
+// 7) .gitattributes — LF line endings (shell scripts and hooks break with CRLF)
+const gaPath = path.join(PROJ, '.gitattributes');
+const ga = fs.existsSync(gaPath) ? fs.readFileSync(gaPath, 'utf8') : '';
+const gaWanted = ['* text=auto eol=lf', '*.ps1 text eol=crlf', '*.cmd text eol=crlf'];
+const gaMissing = gaWanted.filter(l => !ga.split(/\r?\n/).includes(l));
+if (gaMissing.length) {
+  const block = (ga && !ga.endsWith('\n') ? '\n' : '') + (ga ? '\n# ai-dev-kit\n' : '') + gaMissing.join('\n') + '\n';
+  if (!dryRun) fs.appendFileSync(gaPath, block);
+  (ga ? log.merged : log.created).push(ga ? `.gitattributes (+${gaMissing.length} rules)` : '.gitattributes');
+}
+
+// 8) Manifest (no local paths: it is committed with the project)
+let kitVersion = 'unknown';
+try { kitVersion = execFileSync('git', ['-C', KIT, 'describe', '--tags', '--always', '--dirty'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch {}
+write(manifestPath, JSON.stringify({
+  kit: 'ai-dev-kit',
+  kit_version: kitVersion,
+  installed_at: new Date().toISOString(),
+  files: installed.sort(),
+}, null, 2) + '\n');
+
+// Report
+const skills = new Set(installed.filter(f => f.startsWith('.claude/skills/') && !f.split('/')[2].startsWith('_')).map(f => f.split('/')[2]));
+console.log(`ai-dev-kit ${kitVersion} → ${PROJ}${dryRun ? '  (dry run: nothing written)' : ''}`);
+console.log(`  skills (${skills.size}): ${[...skills].sort().join(', ') || '-'}`);
+console.log(`  agents: ${installed.filter(f => f.startsWith('.claude/agents/')).length}   hooks: ${installed.filter(f => f.startsWith('.claude/hooks/')).length} files`);
+for (const [k, label] of [['created', 'created'], ['merged', 'merged'], ['skipped', 'kept'], ['removed', 'removed (no longer in the kit)']]) {
+  if (log[k].length) console.log(`  ${label}: ${log[k].join('; ')}`);
+}
+for (const w of log.warnings) console.log(`  WARNING: ${w}`);
+if (!isGit) {
+  console.log('\n  WARNING: this folder is not a git repository. The kit\'s workflow uses branches and commits.');
+  console.log('  Run in the project folder:  git init -b main   and install again.');
+}
+console.log('\nNext steps:');
+console.log('  1. Open Claude Code IN THE PROJECT FOLDER (skills and hooks load from the session folder).');
+console.log('  2. Run /start-project.');

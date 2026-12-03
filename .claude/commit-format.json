@@ -1,0 +1,5 @@
+{
+  "//": "Commit format for the kit repository itself: component scopes instead of feature IDs.",
+  "scopes": "^(hooks|install|templates|skills|agents|docs|validate|release)$",
+  "requireScope": false
+}
