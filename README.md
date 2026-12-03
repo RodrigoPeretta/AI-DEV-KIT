@@ -2,7 +2,7 @@
 
 A kit for building software with AI coding agents (Claude Code first) that keeps them on track: interviews instead of guesses, decisions that become constraints, tests before code, a separate evaluator and reviewers, deterministic hooks and human gates where it matters.
 
-> **Status: v2 in progress.** The full flow is written: project start, PRD, architecture, project base, feature cycle with role agents, close and release, plus hooks, installer and validator. Still to come: default permissions and a reference stack pack. Not yet proven in a real project: the first end-to-end pilot on v2 comes next.
+> **Status: v2, ready for its first pilot.** The full flow is written: project start, PRD, architecture, project base, feature cycle with role agents, close and release, plus hooks, default permissions, installer and validator. Not yet proven in a real project: the first end-to-end pilot on v2 comes next.
 
 The method behind it is described in [docs/FRAMEWORK.md](docs/FRAMEWORK.md).
 
@@ -11,7 +11,7 @@ The method behind it is described in [docs/FRAMEWORK.md](docs/FRAMEWORK.md).
 - **Skills** for each step of the flow: project start, PRD, architecture, research and decisions, spec and contract, implementation with evaluation and review, feature close, release.
 - **Role agents** (tester, developer, evaluator, reviewer, fixer) with the minimum tools and write permissions for their job.
 - **Hooks** that block what prompts can only ask for: the agent changing its own harness, roles writing outside their area, `--no-verify`, malformed commits.
-- **Templates** for `AGENTS.md`, `CLAUDE.md` and `.claude/settings.json`.
+- **Templates** for `AGENTS.md`, `CLAUDE.md` and `.claude/settings.json` (hooks, attribution, and allow/deny lists for everyday git and the kit's scripts, with destructive commands denied).
 
 The kit is method only. It does not ship a catalog of stacks: each project builds its own stack pack (best practices, scripts, gates) in its base feature (F00).
 
