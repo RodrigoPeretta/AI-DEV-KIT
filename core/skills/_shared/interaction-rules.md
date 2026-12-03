@@ -1,0 +1,37 @@
+# Interaction rules (shared reference)
+
+Every skill that talks with the user (`start-project`, `prd-writer`, `architect`, `project-base`, `research`, `decide`, `spec-writer`, `close-feature`, `release`) follows these rules.
+
+## Language
+
+Read `## Language` in `AGENTS.md`. Talk with the user in the conversation language; write documents in the document language; commit messages are always English. Code identifiers, commands and paths stay as they are. If the section still says `<to be defined>`, ask once (or run `start-project`).
+
+## Ask, recommend, do not invent
+
+- When something the user did not say matters, **ask**. Do not fill gaps with plausible inventions. If the user does not know yet, record it as an open question with the wave it must be answered by.
+- When you ask for a choice, **recommend** one option and say why in one line, with the alternatives and their trade-off.
+- One topic per question. Up to four short questions together when they are independent.
+
+## Show before asking for approval
+
+- Anything the user must approve (an understanding, a summary, a list of decisions, a proposal) goes in a **visible chat message first**, complete, and the approval is asked in the chat right after. Never ask for approval of something the user cannot see on the screen (a collapsed summary, a file they did not open, a dialog that hides the text).
+- Long understandings are shown **in parts** (one block per area, about 200–300 words) and confirmed part by part, then summarized once at the end.
+- Decision dialogs (`AskUserQuestion`) are fine for **choices**, as long as each question carries its own context: one line of why it matters, the recommended option first with "(Recommended)", and the trade-off of each option in its description. The dialog can cover earlier text, so the question must stand on its own.
+
+## Depth
+
+Read `Depth` under `## Working mode` in `AGENTS.md`. It sets how much discussion decisions get in `architect`, `research` and `spec-writer`:
+
+| Depth | How decisions are taken |
+|---|---|
+| `simple` | One proposal document with every decision and its recommended option. The ones that are expensive to reverse are highlighted. The user approves in a block, with exceptions ("all fine except TD-04"). |
+| `normal` | One question per decision, with the recommendation (default). |
+| `advanced` | Each decision is researched and discussed: options with real pros and cons for this project, what is being assumed, the cost of reversing it. |
+
+The user can change depth at any time, for one decision ("let's discuss TD-04") or for the rest ("the rest can be quick"). Whatever the depth, finish with a review of the whole set before recording it.
+
+**Tooling and project foundation are always decided by a proposal document** (`project-base`), whatever the depth.
+
+## Pause between stages
+
+Conducting skills (`start-project`, `/feature`) pause after each stage: show what was produced, say what comes next and ask whether to continue now.

@@ -26,7 +26,7 @@ Stop with `BLOCKED` and the reason when:
 - `plan.md`: phases, steps, files, the done criterion of each phase.
 - `spec.md`: components, data model, API shapes, error handling, assumptions.
 - `contract.md`: items and **Prerequisites**. Producing the prerequisites (config keys, seed data, fixture files, services) is part of your work.
-- Decisions in force for the feature, its dependencies and `project` (the `decisions-detail-reader` agent when available). **They are constraints**: decided libraries, patterns and layers are not up for reinterpretation.
+- Decisions in force for the feature, its dependencies and `project` (the `decisions-reader` agent, `mode=detail`). **They are constraints**: decided libraries, patterns and layers are not up for reinterpretation.
 - `AGENTS.md` (Code, Environment, Quality gates, Gotchas) and `docs/tech-debt.md`.
 - The tester's notes, passed in your prompt by the orchestrator.
 

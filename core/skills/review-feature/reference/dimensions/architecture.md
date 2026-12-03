@@ -2,7 +2,7 @@
 
 Does the diff respect the decisions, the spec's structure and the project's layering — and will it age well?
 
-Inputs: `spec.md` (Component Overview, Section 3 Technical Decisions), decisions in force (`decisions-detail-reader` with the feature + its dependencies + `projeto`), ADRs in `docs/adrs/`, `AGENTS.md` / `CLAUDE.md` conventions, the stack's best-practices skills.
+Inputs: `spec.md` (Component Overview, Section 3 Technical Decisions), decisions in force (`decisions-reader` with the feature + its dependencies + `projeto`), ADRs in `docs/adrs/`, `AGENTS.md` / `CLAUDE.md` conventions, the stack's best-practices skills.
 
 Check:
 

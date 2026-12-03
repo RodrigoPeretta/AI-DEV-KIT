@@ -92,7 +92,7 @@ Write `<feature-folder>/review-report-<ts>.md` (`reference/report-template.md`) 
 ## Dimension mode
 
 1. Read `reference/dimensions/<name>.md`.
-2. Read the diff (`git diff <base>...<head>`), then only the context needed to judge it: touched files, `spec.md`, the decisions in force for the feature (the `decisions-detail-reader` agent when available) and `AGENTS.md`.
+2. Read the diff (`git diff <base>...<head>`), then only the context needed to judge it: touched files, `spec.md`, the decisions in force for the feature (the `decisions-reader` agent, `mode=detail`) and `AGENTS.md`.
 3. Report only problems **introduced or worsened by the diff**. At most one dangerous problem outside it, as LOW with `pre_existing: true`.
 4. Every finding follows `reference/finding-schema.md`, including `fix_size` and `in_diff`. CRITICAL/HIGH need `proof` anchored in the code; without it, downgrade to MEDIUM.
 5. Do not report what the gates enforce (format, lint rules, type errors).
