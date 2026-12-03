@@ -37,10 +37,10 @@ For each decision, two to four real options. Check current, stable versions and 
 
 ### 5. Decide with the user
 
-Follow the depth setting:
-- `simple`: one message with every decision and its recommendation; approval in a block with exceptions;
-- `normal`: one question per decision (`AskUserQuestion` with the recommendation first and the trade-off of each option), up to four per call;
-- `advanced`: discuss each decision, with the evidence, before asking.
+Triage each decision as `clear` or `trade-off` (`interaction-rules.md`) and follow the depth setting:
+- `simple`: one message with every decision and its recommendation, trade-offs highlighted; approval in a block with exceptions;
+- `normal`: clear decisions as quick questions (`AskUserQuestion` with the recommendation first, up to four per call); trade-off decisions discussed in the chat first, then asked;
+- `advanced`: as normal, with the trade-off decisions backed by the research evidence of step 3.
 
 "Decide later" keeps the TD `_pending_`. For each answer, fill `**Decision:**` (and `**Libraries:**` with version ranges compatible with the project's manifest) and update the Summary table. When every TD is decided, set `status: decided`. For superseded TDs, add the superseded marker to the old TD (never delete it).
 

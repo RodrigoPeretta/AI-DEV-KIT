@@ -20,13 +20,19 @@ Read `## Language` in `AGENTS.md`. Talk with the user in the conversation langua
 
 ## Depth
 
-Read `Depth` under `## Working mode` in `AGENTS.md`. It sets how much discussion decisions get in `architect`, `research` and `spec-writer`:
+**Triage every decision first.** Not every decision deserves a discussion. Before asking, classify each one and say the class in one line:
+- **clear**: one option fits this project well and the choice is easy to reverse (or the PRD, a decided TD or an explicit user preference already points to it);
+- **trade-off**: two or more viable options with different consequences for this project, or a choice that is hard to reverse. Name the trade-off in one line ("faster to build vs. scales past one server").
 
-| Depth | How decisions are taken |
-|---|---|
-| `simple` | One proposal document with every decision and its recommended option. The ones that are expensive to reverse are highlighted. The user approves in a block, with exceptions ("all fine except TD-04"). |
-| `normal` | One question per decision, with the recommendation (default). |
-| `advanced` | Each decision is researched and discussed: options with real pros and cons for this project, what is being assumed, the cost of reversing it. |
+Then read `Depth` under `## Working mode` in `AGENTS.md`. It sets how much each class gets in `architect`, `research` and `spec-writer`:
+
+| Depth | Clear decisions | Trade-off decisions |
+|---|---|---|
+| `simple` | In one proposal with every recommendation; approved in a block, with exceptions ("all fine except TD-04") | In the same proposal, highlighted, with the trade-off in one line |
+| `normal` (default) | Quick confirmation of the recommendation | **Short discussion before asking**: the viable options with what each means for this project, what is being assumed, the cost of reversing, then the recommendation and the question |
+| `advanced` | Quick confirmation of the recommendation | Research first (current versions, real-world limits, evidence), then the discussion, then the question |
+
+A discussion is a conversation, not a dialog box: present it in the chat, let the user react, and ask the question only when the user is ready.
 
 The user can change depth at any time, for one decision ("let's discuss TD-04") or for the rest ("the rest can be quick"). Whatever the depth, finish with a review of the whole set before recording it.
 

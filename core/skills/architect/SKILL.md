@@ -30,10 +30,12 @@ Cover these topics in order, skipping what the PRD, the code or a decided TD alr
 
 Tooling (package manager, lint, format, tests, pre-commit, CI) and the local environment are **not** decided here: they go to `project-base`, as one proposal document.
 
-How each decision is taken depends on `Depth` (`interaction-rules.md`):
-- `simple`: write all decisions with their recommendations in one proposal message, the hard-to-reverse ones highlighted, and ask for block approval with exceptions;
-- `normal`: one question per decision, recommendation first;
-- `advanced`: for each decision, research the options for this project (current versions, real trade-offs, what is being assumed, cost of reversing), discuss, then decide.
+For each topic, **triage** the decision as `clear` or `trade-off` and say why in one line, then follow `Depth` (`interaction-rules.md`):
+- `simple`: all decisions in one proposal message, trade-offs highlighted with one line each; block approval with exceptions;
+- `normal`: clear decisions get a quick confirmation of the recommendation; trade-off decisions get a short discussion in the chat (options for this project, assumptions, cost of reversing) before the question;
+- `advanced`: same as normal, but trade-off decisions are researched first (current versions, real limits, evidence).
+
+Typical trade-offs at this stage: the shape of the system, the real-time transport, the session model, the database when data needs are unusual. Typical clear decisions: a stack the user already chose, the standard data access library of that stack.
 
 When the user says "you choose", apply the recommendation and record it as `assumed default: confirm later`. An answer that contradicts a decided TD stops the interview: the path is `/decide`.
 
