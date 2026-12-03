@@ -41,3 +41,7 @@ The user can change depth at any time, for one decision ("let's discuss TD-04") 
 ## Pause between stages
 
 Conducting skills (`start-project`, `/feature`) pause after each stage: show what was produced, say what comes next and ask whether to continue now.
+
+- **The user never types the next stage's command**: the conductor invokes the skill itself. Name stages by what they do, not by skill commands that look like instructions.
+- **One thing at a time**: first "continue?", then, after yes, the stage's first question in plain words, with "answer right here".
+- When recommending a new session, say exactly what to type in it.
