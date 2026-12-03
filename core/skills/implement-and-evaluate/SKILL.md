@@ -7,7 +7,7 @@ description: "Orchestrator of a feature's build cycle. Prepares the feature bran
 
 This skill runs in the **main conversation** and dispatches role agents as sub-agents. It does not write product code or tests itself.
 
-Shared references: `../_shared/role-protocol.md`, `../_shared/feature-state.md`, `../_shared/commit-format.md`. Journal format: `reference/journal-template.md`. Review procedure and severity policy: the `review-feature` skill and its `reference/finding-schema.md`.
+Shared references: `../_shared/role-protocol.md`, `../_shared/feature-state.md`, `../_shared/commit-format.md`. Journal format: `reference/journal-template.md`. Review procedure and severity policy: the `review-feature` skill and `../review-feature/reference/finding-schema.md`.
 
 ## Input
 
