@@ -26,7 +26,7 @@ Read what the user gave you. Restate the product in a few lines (what, for whom,
 Cover, in this order, asking only what you do not know yet:
 1. **Why and for whom**: who has the problem, how they solve it today, what is painful, why this product now (and, in a company, which strategy it serves).
 2. **Goals and success measures**: what the product must achieve for its users, and how we will know.
-3. **Scope and the first version**: the must-haves, what is explicitly out, and **MVP or the whole scope first?** Recommend an MVP (the smallest version that already delivers the core value) when the product is large or the need is still uncertain; the whole scope is fine for a small, well-understood product. The answer becomes the Release plan: milestones, their features and their versions.
+3. **Scope**: the must-haves and what is explicitly out. Do not ask "MVP or not?": that is your analysis (step 3).
 4. **Each capability**: the main flow, rules and limits, what happens when things go wrong.
 5. **Constraints and risks**: deadlines, platforms, data, privacy, given integrations; what could make the product fail and what we do about it.
 6. **Roles** (only when a team or a company is involved): who decides, validates and builds.
@@ -39,6 +39,11 @@ Act as an analyst, not a scribe. After the interview, propose in a visible messa
 - **features the product needs** that the user did not mention (for example password reset for a product with login, an empty state, data export, account deletion), each with one line on why;
 - **complementary features** for later waves.
 The user accepts, rejects or postpones each one. Accepted ones join the PRD; postponed ones go to section 6 (out of scope) with "later".
+
+Then **analyze whether an MVP makes sense** and propose the release plan with your reasoning. Weigh: the size of the scope; uncertainty (open questions, vague features, a core capability nobody has validated); risky or expensive parts that can come later; dependencies (what the first useful version needs). Propose either:
+- an **MVP**: the smallest set of features that already delivers the core value, with why it is enough and what it lets the user learn, plus the later milestones; or
+- **one milestone with the whole scope**, with why splitting would not help (small, well-understood product).
+The user confirms or adjusts. The result is the PRD's Release plan.
 
 ### 4. Structure
 
