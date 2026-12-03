@@ -11,7 +11,7 @@ Shared references: `../_shared/role-protocol.md`, `../_shared/feature-state.md`,
 
 ## Input
 
-`F<ID>` (or folder, file or feature name; if absent, infer it from the current branch or the most recent spec). Options: `max-cycles=<N>` (default 3), `from=<step>` (resume).
+`F<ID>` (or folder, file or feature name; if absent, infer it from the current branch or the most recent spec). Options: `max-cycles=<N>` (default 3), `from=<step>` (resume), `human-findings=<list>` (problems found in the human check, `H-01`...: with `from=5` they enter the fix cycle as blocking findings, and the re-verification uses the full lane).
 
 ## Visibility (applies to every step)
 
