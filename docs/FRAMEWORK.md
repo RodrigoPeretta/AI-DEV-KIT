@@ -130,4 +130,4 @@ Conventional Commits in English, with the feature ID as scope and trailers that 
 
 ## Status
 
-The framework design is stable. The kit is being rebuilt for v2: the hooks, installer, validator, templates and commit checks are in place; the skills and role agents are being rewritten. The first project to use v2 end to end will measure it against the v1 pilot.
+The framework design is stable. Kit v2 implements the whole flow (skills, role agents, hooks, installer, validator). Default permissions and a reference stack pack come next. The first project to use v2 end to end will measure it against the v1 pilot.

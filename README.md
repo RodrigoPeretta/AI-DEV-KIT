@@ -2,7 +2,7 @@
 
 A kit for building software with AI coding agents (Claude Code first) that keeps them on track: interviews instead of guesses, decisions that become constraints, tests before code, a separate evaluator and reviewers, deterministic hooks and human gates where it matters.
 
-> **Status: v2 in progress.** Hooks, installer, validator, templates and commit checks are ready. The skills and role agents are being rewritten. Not ready for real projects yet.
+> **Status: v2 in progress.** The full flow is written: project start, PRD, architecture, project base, feature cycle with role agents, close and release, plus hooks, installer and validator. Still to come: default permissions and a reference stack pack. Not yet proven in a real project: the first end-to-end pilot on v2 comes next.
 
 The method behind it is described in [docs/FRAMEWORK.md](docs/FRAMEWORK.md).
 
