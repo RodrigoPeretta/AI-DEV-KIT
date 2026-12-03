@@ -1,0 +1,84 @@
+# AGENTS.md
+
+Operational entry point for any agent (Claude Code, Codex, Cursor) and for anyone joining the project. It is an **index**: it points to where things live and does not repeat them. It grows only from observed difficulty (`close-feature` proposes new lines; the human chooses).
+
+<!-- Sections marked [STACK] are filled by the project's stack pack (built in F00). -->
+
+## Project
+
+- Product: <name>. PRD in `docs/PRD.md`, feature status in `docs/prd_progress.json`.
+- Stack: [STACK] <language, framework, database, ORM, exact versions>.
+- Architecture: `docs/architecture.md` (written by `/architect`).
+
+## Language
+
+<!-- Set by /start-project. Applies to every agent and skill in the project. -->
+- Conversation with the user (questions, interviews, summaries, chat reports): **<to be defined>**
+- Generated documents (PRD, architecture, specs, contracts, decisions, ADRs, reports): **<to be defined>**
+- Commit messages: **English**, always (see `.claude/skills/_shared/commit-format.md`).
+- Technical terms, code identifiers, commands and paths stay as they are.
+
+## Working mode
+
+<!-- Set by /start-project. -->
+- Depth: **<simple | normal | advanced>** (how much discussion architecture, spec and research decisions get).
+- Human check: **<essential | complete>** (what the human check shows in the chat; the full script always goes to the file).
+- Integration: **<develop | trunk>** (`develop`: features merge into `develop` and `/release` promotes to `main`; `trunk`: features merge into `main`).
+- Remote: **<local | pr>** (`pr`: the feature merge text becomes the pull request body).
+
+## Workflow (ai-dev-kit)
+
+**Start or resume the project: `/start-project`.** It checks the ground and leads, pausing between steps: analyst (`/prd-writer`) → architect (`/architect`, project decisions and their ADRs) → refinement → **F00 Project base** (tooling and environment, approved as one proposal document).
+
+The unit of work is the **PRD feature** (F00, F01, F02...). **One session per feature: `/feature`** (no argument = next feature ready to start). It creates the branch and leads, pausing between steps: research (if a technical choice is open) → spec, plan and contract → tests first (tester), implementation (developer), contract evaluation and multi-dimension review, fixes → human check → `close-feature` (merge into the integration branch, `done`).
+
+- Where the project stands and what to run next: `/status`.
+- Change something already decided: `/decide "<what changed>"`.
+- Cut a version: `/release` (full regression, changelog, version tag, merge into `main` after human approval).
+
+## Where things live
+
+| What | Where |
+|---|---|
+| PRD and status | `docs/PRD.md`, `docs/prd_progress.json` |
+| Architecture (HLD + diagrams) | `docs/architecture.md` |
+| Technical decisions (per feature or `project`) | `docs/decisions/technical-decisions-<slug>.md` |
+| ADRs | `docs/adrs/ADR-NNNN-<slug>.md` |
+| Feature spec, plan, contract, reports | `docs/F0x-<name>/` (`eval-report-*`, `review-report-*`, `orchestration-*`, `human-check-*`) |
+| Technical debt (non-blocking findings, accepted shortcuts) | `docs/tech-debt.md` |
+| Changelog | `CHANGELOG.md` (written by `/release`) |
+
+## Inviolable rules
+
+- **Decided decisions are constraints.** Do not contradict a TD in `docs/decisions/`; if you must, stop and ask (the path is `/decide`).
+- **Do not change the harness**: `.claude/` (settings, hooks, skills, agents) and existing gate files (git hooks, CI, lint and architecture configs). A hook blocks it; do not work around it. Ask the human.
+- **`done` only through `close-feature`**, after the human check. Never set `done` by hand.
+- **Done means verifiable**: run the gates, start the environment and show the evidence before saying something is finished.
+- Commits follow `.claude/skills/_shared/commit-format.md`. Never `--no-verify`, never rewrite history (`--force`, `reset --hard`).
+- Do not create temporary files in the project root.
+
+## Environment [STACK]
+
+- Start: `<command>`; app at `<URL>`.
+- Stop: `<command>`. Reset local state: `<command>`.
+- Test user (seed): `<email>` / `<password>`.
+- Machine-specific settings (ports, paths) live in untracked env files, never in decisions or tracked files.
+
+## Quality gates [STACK]
+
+- `<command>`: typecheck, lint (zero warnings), architecture rules, dead code and tests. Use the existing gates; do not create parallel validation.
+- `<fast command>`: the same without test suites; it is what the pre-commit hook runs.
+
+## Code [STACK]
+
+- Before working on <layer>, load the `<stack>-best-practices` skill.
+- <layer rules, measurable conventions, where configuration lives>
+
+## Tests [STACK]
+
+- Browser navigation and validation: <browser tool>.
+- <stack test rules: folders, factories, how integration tests get a database>
+
+## Gotchas
+
+<!-- Filled from observed errors. One line per gotcha. -->
