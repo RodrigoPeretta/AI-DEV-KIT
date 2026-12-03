@@ -1,0 +1,59 @@
+# ai-dev-kit
+
+A kit for building software with AI coding agents (Claude Code first) that keeps them on track: interviews instead of guesses, decisions that become constraints, tests before code, a separate evaluator and reviewers, deterministic hooks and human gates where it matters.
+
+> **Status: v2 in progress.** Hooks, installer, validator, templates and commit checks are ready. The skills and role agents are being rewritten. Not ready for real projects yet.
+
+The method behind it is described in [docs/FRAMEWORK.md](docs/FRAMEWORK.md).
+
+## What you get
+
+- **Skills** for each step of the flow: project start, PRD, architecture, research and decisions, spec and contract, implementation with evaluation and review, feature close, release.
+- **Role agents** (tester, developer, evaluator, reviewer, fixer) with the minimum tools and write permissions for their job.
+- **Hooks** that block what prompts can only ask for: the agent changing its own harness, roles writing outside their area, `--no-verify`, malformed commits.
+- **Templates** for `AGENTS.md`, `CLAUDE.md` and `.claude/settings.json`.
+
+The kit is method only. It does not ship a catalog of stacks: each project builds its own stack pack (best practices, scripts, gates) in its base feature (F00).
+
+## Install in a project
+
+Requires Node.js 18+ and git.
+
+```
+git clone https://github.com/RodrigoPeretta/AI-DEV-KIT.git ai-dev-kit
+node ai-dev-kit/install.mjs <project-folder>          # --dry-run to only list
+```
+
+- Copies skills, agents and hooks into `<project>/.claude/` and writes `.claude/ai-dev-kit.json` (kit version and installed files).
+- Creates `AGENTS.md` and `CLAUDE.md` only if missing. Creates or **merges** `.claude/settings.json` (kit hooks and attribution; backup in `settings.json.bak`).
+- Installs the `commit-msg` git hook, or tells you how to wire it if the project already manages hooks (husky).
+- Reinstalling updates: kit files that are no longer in the kit are removed from the project.
+
+Then open Claude Code in the project folder and run `/start-project`.
+
+## Layout
+
+```
+install.mjs        install or update the kit in a project
+validate.mjs       validate the kit itself (frontmatter, settings, private references, hook tests)
+core/
+  skills/          one skill per step of the flow; _shared/ holds references used by several skills
+  agents/          role agents
+  hooks/           agent and git hooks (the enforcement layer)
+  templates/       AGENTS.md, CLAUDE.md, settings.json
+docs/
+  FRAMEWORK.md     the method
+```
+
+## Developing the kit
+
+Run `node validate.mjs` before every commit. Commits follow the kit's own format: Conventional Commits in English with a component scope (`hooks`, `install`, `docs`...). See [core/skills/_shared/commit-format.md](core/skills/_shared/commit-format.md).
+
+## Credits
+
+- Three hooks in `core/hooks/ecc/` come from [ECC](https://github.com/affaan-m/ECC) (MIT, license kept in that folder), with small patches marked in the code.
+- Ideas borrowed and rewritten: [obra/superpowers](https://github.com/obra/superpowers) (verification before completion, worktree handling, systematic debugging) and [mattpocock/skills](https://github.com/mattpocock/skills) (bug diagnosis).
+
+## License
+
+[MIT](LICENSE)
