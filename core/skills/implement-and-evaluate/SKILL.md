@@ -1,0 +1,128 @@
+---
+name: implement-and-evaluate
+description: "Orchestrator of a feature's build cycle. Prepares the feature branch, runs the tester (tests first), the developer, then the evaluator and the multi-dimension review in parallel, routes failures and findings to the fixer in cycles proportional to the size of each fix, confirms the contract once more, syncs with the integration branch, records technical debt and leaves the app running with a human-check script. Ends at 'verified'; never merges and never marks done. Use after spec-writer for a feature ('/implement-and-evaluate F02'), usually through /feature. Do NOT use to write the spec (spec-writer) or to close the feature (close-feature)."
+---
+
+# Implement and Evaluate (orchestrator)
+
+This skill runs in the **main conversation** and dispatches role agents as sub-agents. It does not write product code or tests itself.
+
+Shared references: `../_shared/role-protocol.md`, `../_shared/feature-state.md`, `../_shared/commit-format.md`. Journal format: `reference/journal-template.md`. Review procedure and severity policy: the `review-feature` skill and its `reference/finding-schema.md`.
+
+## Input
+
+`F<ID>` (or folder, file or feature name; if absent, infer it from the current branch or the most recent spec). Options: `max-cycles=<N>` (default 3), `from=<step>` (resume).
+
+## Visibility (applies to every step)
+
+- Announce each step in the chat with one line when it starts and one line with its result when it ends ("Tester: 61 tests written, red for the right reason (c731975)").
+- Rewrite the journal's status panel at every step change.
+- Give every sub-agent a descriptive name: `Tester F01 — failing tests`, `Review F01 — security`, `Fixer F01 cycle 2 — R-SEC-02, R-CODE-02`.
+- Any investigation you open (a probe, a background command, a hypothesis you check) goes in the journal's Investigations table and must be closed there. Shell probes always run with a timeout; kill what they started.
+
+## Dispatching roles
+
+Use the role agents by `subagent_type`: `tester`, `developer`, `evaluator`, `reviewer`, `fixer`. They carry their skill, tools and write rules. If a role agent is not available, use `general-purpose` with the same prompt **and record the fallback in the journal and the final summary**, because the role's write guard is then not active.
+
+Prompt shape for every role:
+
+```
+Invoke the `<skill>` skill for F<ID> <options>.
+Context from the orchestrator: <only what the role needs: tester notes, failed items, findings JSON, base sha>.
+End with the role-protocol return block.
+```
+
+After each role returns, **check the work, not the summary** (`../_shared/role-protocol.md`): the listed commits exist with the right `Agent-Role`, the diff touches only what the role may write, and green claims are re-run before moving on. Record mismatches and re-dispatch once with the discrepancy, or stop.
+
+## Steps
+
+### 1. Preflight
+
+1. Resolve the feature folder (`spec.md`, `plan.md`, `contract.md` required) and the integration branch (`integration_branch` in `prd_progress.json`, else the `Integration` line of `AGENTS.md`, else `main`).
+2. **Branch.** If you are in a linked worktree (`git rev-parse --git-dir` differs from `--git-common-dir`), stay where you are. Otherwise:
+   - on the integration branch: create `f<id>-<slug>` from it (or switch to it if it exists) and commit the feature's pending documents (spec, plan, contract, new decisions) as `docs(F<ID>): add spec, plan and contract` (`Agent-Role: orchestrator`);
+   - on this feature's branch: continue;
+   - on another feature's branch, or with uncommitted changes unrelated to this feature: stop and ask the user.
+   Record the branch in `prd_progress.json` (`branch`).
+3. **Lock.** Create `<feature-folder>/.orchestrate.lock` with the run id. If one exists, ask whether a previous run is still active before removing it.
+4. **Baseline.** Run the fast gate. If it is red before any work, stop: the branch is already broken, and fixing it is not this feature's job.
+5. Create the journal `orchestration-<ts>.md`.
+
+### 2. Tests first (tester)
+
+Dispatch `tester`. Check: a `test(F<ID>)` commit with `Agent-Role: tester`; only test paths touched; red for the right reason in the evidence; form gates clean on the test files. Keep the tester's commit sha and `notes_for_developer`.
+
+### 3. Implementation (developer)
+
+Dispatch `developer` with the tester's notes. Then:
+- **Test disputes** (`NEEDS_CONTEXT` with `test_disputes`): send them to the tester. If the tester changes the test, resume the developer. If the tester keeps it and the developer still disagrees, show both arguments to the user in a visible message and let the user decide.
+- Check: no file from the tester's commit was modified (`git diff <tester sha>..HEAD -- <tester files>` is empty), phases committed, full gate green, environment up.
+
+### 4. Verify (evaluator and review, in parallel)
+
+In **one message**, dispatch the evaluator (`scope=full`) and the reviewers of the chosen dimensions (follow `review-feature` orchestrate mode for dimension choice, fan-out and skeptics). Write the review report. Then build one list:
+- **contract failures** (failed items);
+- **blocking** and **fix-now** findings;
+- **debt** findings (kept for step 7);
+- **coverage gaps**, manual and interpreted items (kept for step 8).
+
+Nothing to fix: go to step 6.
+
+### 5. Fix cycles (proportional)
+
+Repeat while there is something to fix, up to `max-cycles`:
+
+1. **Fix.** Dispatch `fixer` with the contract failures and the blocking and fix-now findings of this round. Check its work. `disputed` findings go to the human-check list (they are not re-sent). `not_fixed` after three attempts stops the loop: report it as a design question.
+2. **Choose the lane** from the fixer's `change` block, checked against `git diff --stat` (the stricter reading wins):
+
+   | Lane | When | Re-verification |
+   |---|---|---|
+   | **test-only** | `tests_only` | Fast gate and the new tests. No evaluator, no review. |
+   | **fast** | ≤ 5 files and ≤ 150 lines, no schema or migration, no contract or spec, no shared config, no other feature touched | Fast gate; evaluator `scope=items:<items_touched + previously failed>`; review `scope=fix-diff` with only the dimensions whose findings were fixed (`code` when only contract failures were fixed). In parallel. |
+   | **full** | anything else | Full gate; evaluator `scope=full`; review `scope=fix-diff` with the full dimension set. In parallel. |
+
+3. **Stopping rules.** In re-reviews, only findings in the fix diff and at least MEDIUM enter the next cycle; the rest is debt. If two consecutive cycles fail on the same items or findings with no progress, stop as `stuck`. When cycles run out, stop as `exhausted`.
+
+### 6. Confirm the contract once
+
+If the last evaluator run was scoped (any fast or test-only cycle happened), run the evaluator once more with `scope=full`. No review this time. It must come back `clean`; otherwise return to step 5 (it counts as a cycle).
+
+### 7. Sync with the integration branch
+
+If the integration branch has commits the feature branch does not, merge it into the feature branch (`git merge --no-edit <integration>`). Conflicts go to `fixer` (`merge=<integration>`). After a merge that brought code, run the evaluator with `scope=full` again. Conflicts the fixer cannot resolve: set `merge-blocked` and stop. Never merge the feature into the integration branch; that is `close-feature`'s job, after the human check.
+
+### 8. Debt, environment and human check
+
+1. **Debt.** Append to `docs/tech-debt.md` every debt finding and every `shortcut:` comment added by this feature (`git diff <base>...HEAD` lines containing `shortcut:`). Commit as `docs(F<ID>): record technical debt` (`Agent-Role: orchestrator`).
+2. **Environment.** Make sure the app is running with this branch's code and data (the project's start and reset commands from `AGENTS.md`), and check its health URL or first page.
+3. **Human-check script.** Write `human-check-<ts>.md` with: how to open the app (URL, test user); what only a human can judge (manual items, visual and UX points, interpreted items); deviations from the spec; coverage gaps; disputed findings; debt recorded; a short regression list of the main flows. Commit it with the debt file or on its own.
+4. **What the chat shows** depends on `Human check` in `AGENTS.md`:
+   - `essential` (default): URL and test user, then only what needs human eyes (manual items, deviations, coverage gaps, disputed findings), with the file path for the full script;
+   - `complete`: the full script.
+5. Remove the lock.
+
+## Final status
+
+| Orchestrator status | `prd_progress.json` |
+|---|---|
+| `success` | `verified` (written by the clean evaluator run) |
+| `exhausted`, `stuck` with contract failures | `fail` (from the evaluator), `failure_reason` prefixed with the orchestrator's reason |
+| `exhausted`, `stuck` with only review findings left | the orchestrator sets `fail`: `verified` must not survive an unresolved blocking finding |
+| `merge-blocked` | `merge-blocked` |
+| `aborted` | unchanged status, `failure_reason` "orchestrator aborted: <reason>" |
+
+## Final summary (chat)
+
+1. One line: feature, status, branch.
+2. The steps table from the journal (role, result, time, tokens).
+3. Fallbacks to `general-purpose`, discrepancies found, investigations and how each ended.
+4. The human check (as in step 8.4).
+5. Next step: "Check the app, then run `/close-feature F<ID>`" (or the blocking reason).
+
+## Rules
+
+- Never write product code or tests yourself; dispatch the role that owns the change.
+- Never merge into the integration branch and never set `done`.
+- Never use `--no-verify`, never rewrite history.
+- One feature per run and per branch.
+- Decided TDs are constraints for every role. A role reporting a conflict with a TD stops the run for the user (`/decide`).
