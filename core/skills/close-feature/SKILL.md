@@ -1,0 +1,76 @@
+---
+name: close-feature
+description: "Closes a verified PRD feature after the human check: records the human's verdict, settles the feature's technical debt, writes the as-built notes, turns significant implementation rulings into TDs, promotes the feature's ADRs, proposes AGENTS.md gotchas with a recommendation for each, merges into the integration branch with the tests re-run on the merge result, marks the feature done and restarts the environment on the integration branch. Use after the human check of a verified feature ('/close-feature F02'), usually through /feature. Do NOT use before the human check, or to cut a version (release)."
+---
+
+# Close Feature
+
+Shared references: `../_shared/feature-state.md`, `../_shared/commit-format.md`, `../_shared/interaction-rules.md`, `../_shared/decision-format.md`.
+
+## Input
+
+`F<ID>` (or inferred from the current branch).
+
+## Preconditions
+
+Stop and explain when:
+- the feature's status is not `verified` (show the status and the way forward);
+- the current branch is not the feature's branch, or the working tree has unrelated changes;
+- the last full evaluation report is not `clean`, or there is no `human-check-*.md`.
+
+## Procedure
+
+### 1. Human verdict
+
+Show the essentials of the human-check file in a visible message (what to look at, deviations, coverage gaps, disputed findings) and ask in the chat: **approved**, or what is wrong.
+
+Something wrong: record it in the human-check file under "Issues found", and stop. The fix goes back through the feature cycle (`/feature F<ID>` resumes with the issues as findings from the human). A human-found defect that the evaluator passed means the contract missed it: say which requirement should get an item.
+
+Approved: record "Approved by <name> on <date>" in the file.
+
+### 2. Technical debt
+
+List this feature's entries in `docs/tech-debt.md` with a recommendation for each: `accepted` (with why), `scheduled (F<ID>)` (a later feature that will handle it), or `fix now` (back to the cycle; the close stops). The user confirms; update the Status column.
+
+### 3. As built
+
+Append `## As built` to the feature's `spec.md`: what changed between plan and code, from the fix commits, the `Ruling:` trailers (`git log <base>..HEAD`), the debt entries and the human check. Short, factual, one line per change.
+
+### 4. Rulings → decisions
+
+Collect the `Ruling:` trailers of the feature. Recommend which deserve a TD (they affect other features or are hard to reverse) and which stay as rulings. For the chosen ones, add decided TDs to the feature's decision file (`decision-format.md`), with ADR candidate assessed; generate ADRs for the candidates.
+
+### 5. ADRs
+
+For each ADR of this feature with status `Proposed`, invoke `adr-generate promote ADR-NNNN` with what the implementation confirmed. If the implementation contradicted the decision, do not promote: tell the user a supersede is needed (`/decide`). Then run `adr-link` for the ADRs touched.
+
+### 6. Gotchas for AGENTS.md
+
+From what actually went wrong in this feature (journal investigations, fixer root causes, discrepancies, human-check issues), propose new lines for `AGENTS.md`. Only difficulties that happened and will happen again; no preventive advice.
+
+First a **visible message** that explains the step ("`AGENTS.md` grows only from observed errors; each line below prevents a repeat of something that happened in F<ID>") and lists each line with: the line, what happened, the target section (Gotchas, Code, Environment, Tests) and your recommendation. Then an `AskUserQuestion` (multi-select) whose options are the lines, the recommended ones labeled "(Recommended)". Add the chosen lines to their sections.
+
+### 7. Commit the closing documents
+
+On the feature branch: `docs(F<ID>): close feature` (`Agent-Role: orchestrator`, `Assisted-by`) with the human-check file, debt, as built, decisions, ADRs and `AGENTS.md`.
+
+### 8. Merge, re-test, done
+
+1. Integration branch from `prd_progress.json` (`develop` or `main`). If the feature lives in a linked worktree, run the merge in the main worktree (`git -C <main worktree path>`).
+2. `git switch <integration>` and `git merge --no-ff --no-commit <feature branch>`.
+3. **Re-test the merge result** before committing it: the full gate (`check`). If it fails, `git merge --abort`, leave the feature `verified`, and report the failure (it usually means the integration branch moved; resume the feature cycle to sync).
+4. With the merge still uncommitted, update the feature in `prd_progress.json`: `status: done`, `completed_at`, `updated_at`. Regenerate `docs/ROADMAP.md` (`status --write-roadmap`) if the project keeps it.
+5. Commit the merge with the feature-merge message from `commit-format.md` (summary, verified criteria, evidence, resolved findings, ADRs, risks, `Human-check:` trailer, `Agent-Role: orchestrator`, `Assisted-by`).
+6. Delete the feature branch with `git branch -d` (only merged branches). For a linked worktree, offer to remove it when it is clean.
+
+With `Remote: pr` in `AGENTS.md`, do not merge locally: push the feature branch when the user agrees and give them the merge message as the pull request body. The status becomes `done` when the pull request is merged and this skill is run again.
+
+### 9. Environment and next step
+
+Restart the environment on the integration branch (the project's stop, reset and start commands), so the running app matches what was merged. Show the status table (`status` skill). Recommend a **new session** for the next feature, and `/release` when the user wants a version.
+
+## Rules
+
+- Only this skill writes `done`, and only after an approved human check and a green re-test of the merge result.
+- Never force, never rewrite history, never `--no-verify`.
+- Discarding a feature branch without merging needs the user to type the branch name to confirm.
