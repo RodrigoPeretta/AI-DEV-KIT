@@ -5,6 +5,9 @@ A reviewer returns exactly this JSON (one fenced block):
 ```json
 {
   "dimension": "general | security",
+  "reviewed": [
+    { "file": "src/app/api/tasks/[id]/route.ts", "quote": "await updateTask(id, body);" }
+  ],
   "findings": [
     {
       "id": "R-SEC-01",
@@ -23,6 +26,7 @@ A reviewer returns exactly this JSON (one fenced block):
 }
 ```
 
+- **reviewed**: one entry per changed file in the reviewer's scope. `quote` is one whole line the diff added or removed in that file, checked by a script.
 - **id**: `R-<DIM>-NN` with `<DIM>` = `CODE`, `ARCH`, `SEC`, `TEST`, `SCOPE`. Numbers continue across review runs of the same feature (read the previous review reports), so an ID is never reused for a different problem.
 - **severity**
   - **CRITICAL**: exploitable security flaw, data loss or corruption, broken core flow.

@@ -39,7 +39,7 @@ If the caller has not just run the fast gate, run it. Red gates stop the review 
 | `general`: code, architecture, tests and scope | Always |
 | `security` | The diff touches a security trigger (`reference/dimensions/security.md`: auth and sessions, user input, queries, file paths, external calls, crypto, secrets, authorization) |
 
-A diff above about 30 files or 1,500 changed lines (lockfiles, generated files and `docs/` aside) is too much for one careful read: split the files by layer between two `general` reviewers (`files=<list>`). State the reviewers chosen in one line.
+A diff above about 80 files or 5,000 changed lines (lockfiles, generated files and `docs/` aside) is too much for one careful read: split the files by layer between two `general` reviewers (`files=<list>`). State the reviewers chosen in one line.
 
 ### 4. Fan-out
 
@@ -51,6 +51,17 @@ Return ONLY the fenced JSON block the skill specifies.
 ```
 
 **Fail closed:** a reviewer that errors or returns invalid JSON makes the review `incomplete`. A missing dimension is never clean.
+
+**Coverage check.** A reviewer that did not read the diff is worse than none: it looks like approval. Save each reviewer's JSON to a file in the session's scratchpad and run:
+
+```
+node .claude/skills/review-feature/scripts/check-coverage.mjs --base <sha> --head <sha> <json>
+```
+
+- `general`: all changed files. When two split the diff, pass both JSON files.
+- `security`: only the files that touch a trigger (`--files <list>`, chosen by you when dispatching and passed as the reviewer's `files=`).
+
+Files not read, or quoted wrong: send the list back to the **same** reviewer once (`SendMessage`; a new dispatch if it is gone). Still incomplete: the review is `incomplete`.
 
 ### 5. Merge and deduplicate
 
@@ -92,11 +103,11 @@ Write `<feature-folder>/review-report-<ts>.md` (`reference/report-template.md`) 
 ## Dimension mode
 
 1. Read `reference/dimensions/<name>.md` (`general` names three more files to read).
-2. Read the diff (`git diff <base>...<head>`), then only the context needed to judge it: touched files, `spec.md`, the project guideline (`.claude/skills/project-guideline/SKILL.md`), the decisions in force (`docs/decisions/`, the files whose `features` list names the feature or `project`) and `AGENTS.md`.
+2. Read the diff (`git diff <base>...<head>`) **file by file, all of it** (or the `files=` you were given); documents, lockfiles and generated files are excluded. For each file, copy into `reviewed` one whole line the diff added or removed there, the most relevant one. A script compares the quotes with the diff, and an incomplete list sends the review back. Then read only the context needed to judge it: touched files, `spec.md`, the project guideline (`.claude/skills/project-guideline/SKILL.md`), the decisions in force (`docs/decisions/`, the files whose `features` list names the feature or `project`) and `AGENTS.md`.
 3. Report only problems **introduced or worsened by the diff**. At most one dangerous problem outside it, as LOW with `pre_existing: true`.
 4. Every finding follows `reference/finding-schema.md`, including `fix_size` and `in_diff`. CRITICAL/HIGH need `proof` anchored in the code; without it, downgrade to MEDIUM.
 5. Do not report what the gates enforce (format, lint rules, type errors).
-6. Return only the JSON. No findings: `{"dimension": "<name>", "findings": []}`.
+6. Return only the JSON. No findings is a valid answer (`"findings": []`); `reviewed` is always complete.
 
 ## Verify mode
 
