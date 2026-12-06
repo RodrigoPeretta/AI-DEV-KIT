@@ -55,12 +55,15 @@ Also cover the spec's error-handling cases and the boundaries the items imply (e
 
 Run the new tests. They must fail. Read every failure:
 - **Right reason:** an assertion fails, or a module/export that the spec declares as this feature's deliverable is not found.
+- **Compiled languages:** the test project does not build until the declared types exist. That is the right reason when **every** compiler error is about a type or member the spec declares; read them all.
 - **Wrong reason:** syntax error, broken setup, missing test dependency, typo in a path. Fix the test and run again (up to 3 attempts).
 - **A test that passes now** proves nothing (or the behavior already exists). Rewrite or remove it, and say so.
 
 ### 6. Make the tests pass the form gates
 
 Run the project's formatter and linter **on the test files you wrote** (the fast gate or its lint and format steps, from `AGENTS.md`). Fix every formatting or lint problem in your files. The developer may not touch your tests, so form problems left here would stop the cycle later. Type errors that come only from the not-yet-written modules are expected; anything else is yours to fix.
+
+The commit gate checks production code only, so red tests can be committed. If it rejects yours just because the code does not exist yet, stop with `BLOCKED: the commit gate refuses red tests; fix it in the project base`. Do not ask for a scaffold.
 
 ### 7. Commit
 

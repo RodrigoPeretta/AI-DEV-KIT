@@ -45,7 +45,7 @@ After each role returns, **check the work, not the summary** (`../_shared/role-p
    - on another feature's branch, or with uncommitted changes unrelated to this feature: stop and ask the user.
    Record the branch in `prd_progress.json` (`branch`).
 3. **Lock.** Create `<feature-folder>/.orchestrate.lock` with the run id. If one exists, ask whether a previous run is still active before removing it.
-4. **Baseline.** Run the fast gate. If it is red before any work, stop: the branch is already broken, and fixing it is not this feature's job.
+4. **Baseline.** Start the environment with the project's command, so it points at this branch's database, and run the fast gate (in F00, skip what does not exist yet). If it is red before any work, stop: the branch is already broken, and fixing it is not this feature's job.
 5. Create the journal `orchestration-<ts>.md`.
 
 ### 2. Tests first (tester)

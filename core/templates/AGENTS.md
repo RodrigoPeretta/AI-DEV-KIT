@@ -77,7 +77,8 @@ Every shell command that is not on the allow list stops the work for a human app
 ## Quality gates [STACK]
 
 - `<command>`: typecheck, lint (zero warnings), architecture rules, dead code and tests. Use the existing gates; do not create parallel validation.
-- `<fast command>`: the same without test suites; it is what the pre-commit hook runs.
+- `<fast command>`: the same without test suites.
+- `<commit command>`: production code only; it is what the pre-commit hook runs, so tests can be committed before the code they test.
 
 ## Code [STACK]
 

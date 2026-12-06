@@ -37,11 +37,11 @@ In the document language. Start with a **summary table**, then one short section
 | Browser tool | What the evaluator uses to drive the UI, and how it is installed |
 | UI base (products with screens) | Component library, theme tokens (colors, type, spacing, radius), the base components F00 builds and the page shell. The visual identity can come later: with tokens and base components it is a change of values |
 | Reference files | One real, working file of each kind the features will repeat (page, endpoint, use case, data access, each test level). Agents copy what exists, so the first one sets the standard |
-| Git hooks | Pre-commit (the fast gate) and commit-msg (the kit's `.claude/hooks/commit-msg.js`), and the hook manager. They must be **active after a fresh clone and install**, not only configured |
+| Git hooks | Pre-commit (`check:commit`) and commit-msg (the kit's `.claude/hooks/commit-msg.js`), and the hook manager. They must be **active after a fresh clone and install**, not only configured |
 | CI | Only if there is a remote: what runs on push and on pull requests |
 | Where development runs ⚠️ | A **trade-off decision**, discussed even at simple depth. (1) Services in containers, app native: fast reload, simple debugging, short command allow list (recommended for small projects). (2) App and tests in containers too: matches CI, but slow file watching on Windows and longer, slower agent commands (rarely worth it locally). (3) Dev container with the agent inside: isolates the agent from the machine, so more commands can be allowed safely; needs WSL2 on Windows and more setup (recommended when the team wants agent isolation or fewer approvals) |
 | Local environment | How services run (container, local install); start, stop, reset and status commands; **database per branch**; **port fallback when the default is busy**; seed and test user; health URL; machine-specific values (ports, paths) only in untracked env files |
-| Gate commands | `check` (everything) and `check:fast` (no test suites; what pre-commit runs) |
+| Gate commands | `check` (everything), `check:fast` (no test suites) and `check:commit` (production code; what pre-commit runs). What goes in each: `../_shared/checks.md` |
 | Coding guideline | Which external source the `guideline` skill will start from (`../guideline/reference/sources.md`) and the choices it should make. The guideline itself is written after approval (step 5) |
 | Stack permissions | The commands the agents will run all the time (package scripts, container, database CLI), proposed as an allow list in `stack/permissions.json`, installed by the human together with the guideline |
 | AGENTS.md | The text of the `[STACK]` sections (Environment, Quality gates, Code, Tests) |
@@ -57,8 +57,8 @@ On approval:
 2. Mark the proposal `Status: approved on YYYY-MM-DD`.
 3. Update F00 in `docs/PRD.md` with its acceptance criteria:
    - the environment starts from a fresh clone with one command, even when the default port is busy;
-   - each branch gets its own database;
-   - `check` and `check:fast` run and pass;
+   - each branch gets its own database, with no manual step when switching branches;
+   - `check`, `check:fast` and `check:commit` run and pass, and a red test can be committed before its code exists;
    - a sample unit, integration and end-to-end test pass;
    - a bad commit is rejected by both git hooks (proven by trying one);
    - the browser tool opens the app;

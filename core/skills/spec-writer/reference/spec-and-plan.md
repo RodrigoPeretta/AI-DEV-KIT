@@ -50,6 +50,6 @@ Choices made in this spec that no TD covers, each with one line of why.
 ~~~
 
 **Rules for phases**
-- Each phase ends in one commit with a green build (fast gate and the tests of what it built).
+- Each phase ends in one commit with a green build (commit gate and the tests of what it built).
 - Order phases so the riskiest or most foundational part comes first.
 - Steps say what and where, not how in code. "Add the lockout check to the login service, using the attempts counter" is a good step; a pasted function is not; "implement login" is too vague.

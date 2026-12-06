@@ -9,10 +9,12 @@ const edit = p => ({ tool_name: 'Edit', tool_input: { file_path: p } });
 
 const TESTER = { role: 'tester', deny: [], allow: [
   '**/*.test.*', '**/*.spec.*', '**/tests/**', '**/__tests__/**', '**/fixtures/**',
-  'vitest.config.*', 'jest.config.*', 'playwright.config.*', 'package.json', 'package-lock.json', '.env.test'] };
+  'vitest.config.*', 'jest.config.*', 'playwright.config.*', 'package.json', 'package-lock.json', '.env.test',
+  '**/*.*tests/**', '**/*tests.cs', '**/test_*.py', '**/conftest.py'] };
 const DEV = { role: 'developer', allow: [], deny: [
   'docs/**/contract.md', 'docs/**/spec.md', 'docs/**/plan.md', 'docs/decisions/**', 'docs/adrs/**', 'docs/prd.md',
-  '**/*.test.*', '**/*.spec.*', '**/tests/**', '**/__tests__/**'] };
+  '**/*.test.*', '**/*.spec.*', '**/tests/**', '**/__tests__/**',
+  '**/*.*tests/**', '**/*tests.cs', '**/test_*.py', '**/conftest.py'] };
 const EVAL = { role: 'evaluator', deny: [], allow: [
   'docs/**/eval-report-*.md', 'docs/**/eval-screenshots-*/**', 'docs/prd_progress.json', 'docs/prd_progress.json.tmp'] };
 
@@ -30,6 +32,12 @@ const cases = [
   ['dev: tester test file (TDD enforced)', DEV, edit(at('tests/integration/login.test.ts')), 2],
   ['dev: unit test next to code', DEV, edit(at('src/lib/tz.test.ts')), 2],
   ['dev: spec (upper case)', DEV, edit(at('DOCS/F01-Login/SPEC.md')), 2],
+  ['tester: C# test project', TESTER, edit(at('Todo.IntegrationTests/Api/LoginShould.cs')), 0],
+  ['tester: C# production code', TESTER, edit(at('src/Todo.Api/Login.cs')), 2],
+  ['tester: pytest file', TESTER, edit(at('app/test_login.py')), 0],
+  ['dev: C# test project', DEV, edit(at('Todo.Tests/LoginTests.cs')), 2],
+  ['dev: C# code in a folder that ends like "tests"', DEV, edit(at('src/Todo.Api/Contests/Contest.cs')), 0],
+  ['dev: pytest file', DEV, edit(at('app/test_login.py')), 2],
   ['eval: report', EVAL, edit(at('docs/F01-login/eval-report-2026-12-01T10-00-00Z.md')), 0],
   ['eval: screenshot', EVAL, edit(at('docs/F01-login/eval-screenshots-2026-12-01/a.png')), 0],
   ['eval: status', EVAL, edit(at('docs/prd_progress.json')), 0],

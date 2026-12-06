@@ -4,14 +4,14 @@ What F00 must deliver, and how its contract proves each point. `project-base` pr
 
 | # | Deliverable | Proven by (contract item) |
 |---|---|---|
-| 1 | **One command starts everything** from a fresh clone: dependencies, services (database...), migrations, seed, the app in the background with its log and process id in an untracked folder | Clone into a temporary folder, install, run the start command; the health URL answers |
+| 1 | **One command starts everything** from a fresh clone: dependencies, services (database...), migrations, seed, the app in the background with its log and process id in an untracked folder. It prints the app URL with an address that opens on this machine (`127.0.0.1` when the server listens only on IPv4) | Clone into a temporary folder, install, run the start command; the health URL answers |
 | 2 | **Port fallback**: if the default app or database port is busy, the start command picks a free one and reports it (written to an untracked env file) | Occupy the default port, run start; the app comes up on another port and the command prints it |
-| 3 | **Database per branch** (name derived from the branch), created on first start; tests use their own disposable database | Start on two branches; two databases exist; test run leaves no database behind |
+| 3 | **Database per branch** (name derived from the branch), created on first start. The start command **derives the name from the current branch on every run** and replaces whatever the untracked env file holds; invalid lines in that file are dropped. Tests use their own disposable database | Start on branch A, switch to B editing nothing, start again: the app uses B's database. The same with a wrong database name and a junk line left in the env file; test run leaves no database behind |
 | 4 | Stop, reset (recreate the branch database from migrations and seed) and status commands | Each runs and reports |
 | 5 | **Machine-specific values only in untracked files** (ports, local paths, secrets); tracked example files hold defaults | Tracked files contain no machine path or real secret |
-| 6 | `check` (everything) and `check:fast` (no test suites) gate commands | Both run green |
+| 6 | Three gate commands. `check`: everything. `check:fast`: no test suites. `check:commit`: production code only (types or build, architecture rules), plus lint and format that do not need imports to resolve. Tests are written before the code they import, so `check:commit` must accept them | All run green; a commit with a new test that imports a module that does not exist yet is accepted, and the same test makes `check:fast` fail |
 | 7 | Test infrastructure: unit, integration (real database), end to end, factories, fixtures folder, one sample test of each kind | The three sample tests pass |
-| 8 | **Git hooks active after a fresh clone and install**: pre-commit runs `check:fast`; commit-msg runs `.claude/hooks/commit-msg.js` | A commit with a lint error and a commit with a bad message are both rejected |
+| 8 | **Git hooks active after a fresh clone and install**: pre-commit runs `check:commit`; commit-msg runs `.claude/hooks/commit-msg.js` | A commit with a lint error and a commit with a bad message are both rejected |
 | 9 | The browser tool the evaluator uses is installed and can open the app | Open the home page and take a screenshot |
 | 10 | Health URL that checks the app and its database | Returns OK when up, an error when the database is down |
 | 11 | The guideline (`stack/skills/project-guideline/`) and `stack/permissions.json` match what was built | Every command and path they name exists; `status.mjs --json` reports `stack.ok: true`. If F00 changed them, the human installs again at close |

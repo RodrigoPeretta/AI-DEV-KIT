@@ -39,10 +39,12 @@ A phase is already done when a commit on this branch carries the trailer `Refs: 
 
 ### 3. Implement each phase
 
+**Compiled languages:** begin phase 1 by declaring the types and signatures the tests use, with bodies that throw "not implemented", so the test project builds. They belong to the phase's commit, and none may be left at the end.
+
 For each remaining phase, in plan order:
 
 1. **Do the steps of the phase.** Follow the spec and the decisions. Reuse what the project already has before writing something new. Do not add a runtime dependency that neither the plan nor a decision names: return `NEEDS_CONTEXT` naming the dependency and why it is needed (a small dev-only tool can be a ruling instead).
-2. **Run the checks for the phase**: the fast gate from `AGENTS.md` and the tests that cover what this phase built. Iterate until green. The post-edit typecheck hook reports type errors as you go; fix them when they appear.
+2. **Run the checks for the phase**: the commit gate from `AGENTS.md` and the tests that cover what this phase built. (The fast gate also checks the tests of phases to come, so it only passes at the end.) Iterate until green. The post-edit typecheck hook reports type errors as you go; fix them when they appear.
 3. **The tester's tests are fixed points.** Never edit, skip, delete or weaken them (no loosened assertions, no `.skip`, no changed expected values). If you are convinced a test is wrong (it contradicts the contract or the spec), stop the phase and return `NEEDS_CONTEXT` with `details.test_disputes`: the test, what it expects, what the contract or spec says, your argument. The orchestrator routes it to the tester.
 4. **Commit the phase** with only the files it touched:
 

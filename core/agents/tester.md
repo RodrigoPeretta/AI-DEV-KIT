@@ -19,6 +19,8 @@ hooks:
             --allow "**/__mocks__/**" --allow "vitest.config.*" --allow "jest.config.*" --allow "jest.setup.*"
             --allow "vitest.setup.*" --allow "playwright.config.*" --allow "package.json" --allow "package-lock.json"
             --allow "pnpm-lock.yaml" --allow "yarn.lock" --allow ".env.test" --allow ".env.test.example"
+            --allow "**/*.*tests/**" --allow "**/*tests.cs" --allow "**/test_*.py" --allow "**/conftest.py"
+            --allow "*.sln" --allow "*.slnx" --allow "directory.packages.props" --allow "pyproject.toml" --allow "uv.lock"
 color: yellow
 ---
 

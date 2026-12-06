@@ -16,6 +16,7 @@ hooks:
             --deny "docs/prd.md" --deny "docs/architecture.md" --deny "docs/decisions/**" --deny "docs/adrs/**"
             --deny "docs/**/eval-report-*" --deny "docs/**/review-report-*" --deny "docs/**/human-check-*"
             --deny "**/*.test.*" --deny "**/*.spec.*" --deny "**/tests/**" --deny "**/__tests__/**"
+            --deny "**/*.*tests/**" --deny "**/*tests.cs" --deny "**/test_*.py" --deny "**/conftest.py"
 color: green
 ---
 
