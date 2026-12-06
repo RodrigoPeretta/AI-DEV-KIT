@@ -35,6 +35,8 @@ In the document language. Start with a **summary table**, then one short section
 | Dead code | Tool and what it checks |
 | Tests | Unit, integration, end to end: runners, folders, how integration tests get a database, factories, fixtures path |
 | Browser tool | What the evaluator uses to drive the UI, and how it is installed |
+| UI base (products with screens) | Component library, theme tokens (colors, type, spacing, radius), the base components F00 builds and the page shell. The visual identity can come later: with tokens and base components it is a change of values |
+| Reference files | One real, working file of each kind the features will repeat (page, endpoint, use case, data access, each test level). Agents copy what exists, so the first one sets the standard |
 | Git hooks | Pre-commit (the fast gate) and commit-msg (the kit's `.claude/hooks/commit-msg.js`), and the hook manager. They must be **active after a fresh clone and install**, not only configured |
 | CI | Only if there is a remote: what runs on push and on pull requests |
 | Where development runs ⚠️ | A **trade-off decision**, discussed even at simple depth. (1) Services in containers, app native: fast reload, simple debugging, short command allow list (recommended for small projects). (2) App and tests in containers too: matches CI, but slow file watching on Windows and longer, slower agent commands (rarely worth it locally). (3) Dev container with the agent inside: isolates the agent from the machine, so more commands can be allowed safely; needs WSL2 on Windows and more setup (recommended when the team wants agent isolation or fewer approvals) |
@@ -60,6 +62,8 @@ On approval:
    - a sample unit, integration and end-to-end test pass;
    - a bad commit is rejected by both git hooks (proven by trying one);
    - the browser tool opens the app;
+   - with screens: the base components and theme tokens exist, the home page uses them, and the gate rejects a raw color in feature code;
+   - the guideline's "Copy from" column points to a reference file for each kind;
    - the health URL answers;
    - the guideline and permissions in `stack/` match what was built and are installed;
    - the `[STACK]` sections of `AGENTS.md` are filled.
