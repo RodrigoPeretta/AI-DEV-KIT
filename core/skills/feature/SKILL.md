@@ -43,7 +43,7 @@ Record the branch in `prd_progress.json`.
 | Open technical choices for the feature (pending TDs for it, or the user or spec-writer names one) | `research F<ID>` |
 | No `spec.md`, `plan.md`, `contract.md` | `spec-writer F<ID>` |
 | Spec present, status `pending`, `implementing`, `implemented` or `fail` | `implement-and-evaluate F<ID>` (it resumes from its journal) |
-| Status `merge-blocked` | `implement-and-evaluate F<ID> from=7` after the user decides on the conflict |
+| Status `merge-blocked` | `implement-and-evaluate F<ID> from=6` after the user decides on the conflict |
 | Status `verified` | human check, then `close-feature F<ID>` |
 | Status `done` | nothing to do; show `status` |
 

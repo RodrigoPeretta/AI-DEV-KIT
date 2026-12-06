@@ -30,7 +30,7 @@ Operational entry point for any agent (Claude Code, Codex, Cursor) and for anyon
 
 **Start or resume the project: `/start-project`.** It checks the ground and leads, pausing between steps: analyst (`/prd-writer`) → architect (`/architect`, project decisions and their ADRs) → refinement → **F00 Project base** (tooling and environment, approved as one proposal document).
 
-The unit of work is the **PRD feature** (F00, F01, F02...). **One session per feature: `/feature`** (no argument = next feature ready to start). It creates the branch and leads, pausing between steps: research (if a technical choice is open) → spec, plan and contract → tests first (tester), implementation (developer), contract evaluation and multi-dimension review, fixes → human check → `close-feature` (merge into the integration branch, `done`).
+The unit of work is the **PRD feature** (F00, F01, F02...). **One session per feature: `/feature`** (no argument = next feature ready to start). It creates the branch and leads, pausing between steps: research (if a technical choice is open) → spec, plan and contract → tests first (tester), implementation (developer), contract evaluation and code review, fixes → human check → `close-feature` (merge into the integration branch, `done`).
 
 - Where the project stands and what to run next: `/status`.
 - Change something already decided: `/decide "<what changed>"`.

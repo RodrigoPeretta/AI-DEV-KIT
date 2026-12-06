@@ -22,7 +22,7 @@ File: `<feature-folder>/orchestration-<ts>.md`. The **status panel** at the top 
 | 1 Preflight | orchestrator | branch created, docs committed, baseline gate green | 1m | - |
 | 2 Tests | tester (`Tester F01 — failing tests`) | 61 tests, red for the right reason, commit c731975 | 9m | 106k |
 | 3 Implement | developer | 4 phases, full gate green | 48m | 196k |
-| 4 Verify | evaluator + 4 reviewers + 1 skeptic | contract 34/34; R-SEC-01 blocking | 25m | 420k |
+| 4 Verify | evaluator + 2 reviewers + 1 skeptic | contract 34/34; R-SEC-01 blocking | 25m | 420k |
 | 5 Fix 1 | fixer, fast lane | R-SEC-01 fixed; scoped eval pass; security re-review clean | 9m | 140k |
 
 ## Log

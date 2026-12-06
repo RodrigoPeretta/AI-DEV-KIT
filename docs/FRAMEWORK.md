@@ -29,6 +29,7 @@ Coding agents are fast and capable, but left alone they drift. They invent requi
 - **Adopt from observed errors.** New rules, gotchas and checks are added after a real failure, not in anticipation.
 - **Separate doing from judging.** The role that writes the code never decides whether it is done.
 - **Least privilege per role.** Each role agent can write only what its job requires, enforced by a hook.
+- **Right the first time.** Examples, ready components and a short guideline come before checks, and each rule is checked in one place, the cheapest that works (`core/skills/_shared/checks.md`).
 - **Ceremony proportional to the change.** A ten-line fix does not go through the same cycle as a new feature.
 - **Done means verifiable.** "Finished" is a state anyone can check: gates pass, the environment runs, evidence is shown.
 - **The agent does not change its own harness.** Settings, hooks, skills and existing gates are off limits to the agent.
@@ -40,7 +41,7 @@ Project level (once)                         Feature level (per PRD feature, one
 -----------------------------------          -------------------------------------------------
 1 Discovery      PRD with features           4 Spec        spec + plan + contract
 2 Refinement     features revisited            5 Build       tests first (tester), code (developer)
-                 after the architecture      6 Verify      contract evaluation + multi-dimension review,
+                 after the architecture      6 Verify      contract evaluation + code review,
 3 Architecture   project decisions + ADRs,                 fixes in proportional cycles
                  architecture document         - Human check
   F00 Base       tooling and environment     7 Integrate   merge into the integration branch, done
@@ -60,7 +61,7 @@ Project level (once)                         Feature level (per PRD feature, one
 
 4. **Spec.** The spec, the plan and the **contract** (the verifiable items the evaluator will check) are written from the PRD feature and the decisions that apply to it. Every requirement in the spec maps to at least one contract item, or says why it does not.
 5. **Build.** The tester writes failing tests first. The developer implements until they pass and may not weaken the tester's tests (disagreements go back to the tester and, if needed, to the human).
-6. **Verify.** The evaluator checks the contract against the running application. Reviewers look at the code by dimension (code quality, architecture, security, tests and scope); a skeptical verifier confirms each finding before it counts. Fixes run in **proportional cycles**: a small local fix re-checks only what it touched; the full cycle runs for large changes and once before the human check.
+6. **Verify.** The evaluator checks the contract against the running application. A general reviewer looks at the code (quality, architecture, tests and scope) and a security reviewer joins when the change calls for it; a skeptical verifier confirms each serious finding before it counts. Fixes run in **proportional cycles**: a small local fix re-checks only what it touched; the full cycle runs for large changes and once before the human check.
 7. **Human check.** The application is left running. The chat shows only what needs human eyes (visual details, UX, deviations from the spec, what the evaluator could not check); the full script is saved to a file.
 8. **Integrate.** `close-feature` records the human check, writes the as-built notes, confirms the feature's ADRs, proposes new gotchas for `AGENTS.md`, merges into the integration branch and marks the feature `done`.
 
@@ -75,7 +76,7 @@ Project level (once)                         Feature level (per PRD feature, one
 | Tester | Tests before the implementation | Write production code |
 | Developer | Implementation until the tests pass | Change tests, contracts, specs or decisions |
 | Evaluator | Contract verification against the running app | Change code |
-| Reviewer | Findings by dimension, with evidence | Write anything |
+| Reviewer | Findings with evidence | Write anything |
 | Fixer | Fixes for evaluation failures and confirmed findings | Change the contract or decisions |
 | Orchestrator | Runs the cycle, dispatches roles, checks their results against the git diff | Mark a feature `done` |
 

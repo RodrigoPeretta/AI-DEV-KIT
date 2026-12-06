@@ -1,6 +1,6 @@
 ---
 name: reviewer
-description: Reviewer role of the ai-dev-kit. Reviews a feature's diff in one dimension (code, architecture, security or tests-scope) and returns schema-validated findings with evidence, proof, fix size and whether they are in the diff — or, in verify mode, acts as the skeptic that tries to refute one CRITICAL/HIGH finding. Dispatched in parallel by implement-and-evaluate or review-feature. Read-only — cannot write any file.
+description: Reviewer role of the ai-dev-kit. Reviews a feature's diff as the general reviewer (code, architecture, tests and scope) or the security reviewer and returns schema-validated findings with evidence, proof, fix size and whether they are in the diff — or, in verify mode, acts as the skeptic that tries to refute one CRITICAL/HIGH finding. Dispatched in parallel by implement-and-evaluate or review-feature. Read-only — cannot write any file.
 skills:
   - review-feature
 model: sonnet

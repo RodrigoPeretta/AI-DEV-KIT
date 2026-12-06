@@ -6,7 +6,7 @@ File: `<feature-folder>/review-report-<ISO-timestamp>.md`
 # Review: F<ID> <Feature Name>
 
 **Run:** <ts>   **Scope:** full | fix-diff (cycle <N>)   **Base:** <sha>   **Head:** <sha>
-**Dimensions:** code, architecture, security, tests-scope
+**Dimensions:** general, security
 **Verdict:** clean | changes-requested | incomplete
 
 ## Blocking (fixer, this cycle)
@@ -40,7 +40,7 @@ File: `<feature-folder>/review-report-<ISO-timestamp>.md`
 
 | Dimension | Status | Findings (C/H/M/L) |
 |-----------|--------|--------------------|
-| code | ok | 0/0/1/2 |
+| general | ok | 0/0/1/2 |
 ```
 
 "Verdict: clean" means no blocking and no fix-now findings remain. Debt does not block.

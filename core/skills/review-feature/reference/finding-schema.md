@@ -4,7 +4,7 @@ A reviewer returns exactly this JSON (one fenced block):
 
 ```json
 {
-  "dimension": "code | architecture | security | tests-scope",
+  "dimension": "general | security",
   "findings": [
     {
       "id": "R-SEC-01",

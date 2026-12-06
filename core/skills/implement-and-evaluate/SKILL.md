@@ -1,6 +1,6 @@
 ---
 name: implement-and-evaluate
-description: "Orchestrator of a feature's build cycle. Prepares the feature branch, runs the tester (tests first), the developer, then the evaluator and the multi-dimension review in parallel, routes failures and findings to the fixer in cycles proportional to the size of each fix, confirms the contract once more, syncs with the integration branch, records technical debt and leaves the app running with a human-check script. Ends at 'verified'; never merges and never marks done. Use after spec-writer for a feature ('/implement-and-evaluate F02'), usually through /feature. Do NOT use to write the spec (spec-writer) or to close the feature (close-feature)."
+description: "Orchestrator of a feature's build cycle. Prepares the feature branch, runs the tester (tests first), the developer, then the evaluator and the code review in parallel, routes failures and findings to the fixer in cycles proportional to the size of each fix, syncs with the integration branch, confirms the contract once more, records technical debt and leaves the app running with a human-check script. Ends at 'verified'; never merges and never marks done. Use after spec-writer for a feature ('/implement-and-evaluate F02'), usually through /feature. Do NOT use to write the spec (spec-writer) or to close the feature (close-feature)."
 ---
 
 # Implement and Evaluate (orchestrator)
@@ -11,7 +11,7 @@ Shared references: `../_shared/role-protocol.md`, `../_shared/feature-state.md`,
 
 ## Input
 
-`F<ID>` (or folder, file or feature name; if absent, infer it from the current branch or the most recent spec). Options: `max-cycles=<N>` (default 3), `from=<step>` (resume), `human-findings=<list>` (problems found in the human check, `H-01`...: with `from=5` they enter the fix cycle as blocking findings, and the re-verification uses the full lane).
+`F<ID>` (or folder, file or feature name; if absent, infer it from the current branch or the most recent spec). Options: `max-cycles=<N>` (default 3), `from=<step>` (resume), `human-findings=<list>` (problems found in the human check, `H-01`...: with `from=5` they enter the fix cycle as blocking findings, and the re-verification uses the full lane, or `scope=full` when the fixer cannot name the items touched).
 
 ## Visibility (applies to every step)
 
@@ -56,17 +56,17 @@ Dispatch `tester`. Check: a `test(F<ID>)` commit with `Agent-Role: tester`; only
 
 Dispatch `developer` with the tester's notes. Then:
 - **Test disputes** (`NEEDS_CONTEXT` with `test_disputes`): send them to the tester. If the tester changes the test, resume the developer. If the tester keeps it and the developer still disagrees, show both arguments to the user in a visible message and let the user decide.
-- Check: no file from the tester's commit was modified (`git diff <tester sha>..HEAD -- <tester files>` is empty), phases committed, full gate green, environment up.
+- Check: no file from the tester's commit was modified (`git diff <tester sha>..HEAD -- <tester files>` is empty), phases committed, environment up. Run the full gate yourself, once, and keep the commit sha it passed on (the **gate sha**). Red: back to the developer.
 
 ### 4. Verify (evaluator and review, in parallel)
 
-In **one message**, dispatch the evaluator (`scope=full`) and the reviewers of the chosen dimensions (follow `review-feature` orchestrate mode for dimension choice, fan-out and skeptics). Write the review report. Then build one list:
+In **one message**, dispatch the evaluator (`scope=full gate-ok=<gate sha>`) and the reviewers (follow `review-feature` orchestrate mode for choice, fan-out and skeptics). Write the review report. Then build one list:
 - **contract failures** (failed items);
 - **blocking** and **fix-now** findings;
-- **debt** findings (kept for step 7);
+- **debt** findings (kept for step 8);
 - **coverage gaps**, manual and interpreted items (kept for step 8).
 
-Nothing to fix: go to step 6.
+Nothing to fix: go to step 6. Otherwise, if the evaluator already wrote `verified`, set the status back to `implemented`: an interrupted run must not look ready for the human check.
 
 ### 5. Fix cycles (proportional)
 
@@ -78,18 +78,20 @@ Repeat while there is something to fix, up to `max-cycles`:
    | Lane | When | Re-verification |
    |---|---|---|
    | **test-only** | `tests_only` | Fast gate and the new tests. No evaluator, no review. |
-   | **fast** | ≤ 5 files and ≤ 150 lines, no schema or migration, no contract or spec, no shared config, no other feature touched | Fast gate; evaluator `scope=items:<items_touched + previously failed>`; review `scope=fix-diff` with only the dimensions whose findings were fixed (`code` when only contract failures were fixed). In parallel. |
-   | **full** | anything else | Full gate; evaluator `scope=full`; review `scope=fix-diff` with the full dimension set. In parallel. |
+   | **fast** | ≤ 5 files and ≤ 150 lines, no schema or migration, no contract or spec, no shared config, no other feature touched | Fast gate; evaluator `scope=items:<items_touched + previously failed>`; review `scope=fix-diff` with one reviewer: `security` when it fixes security findings, `general` otherwise. In parallel. |
+   | **full** | anything else | Full gate; evaluator `scope=items:<items_touched + previously failed>`; review `scope=fix-diff` with `general`, plus `security` when the fix diff touches a trigger. In parallel. The whole contract runs again in step 7. |
 
 3. **Stopping rules.** In re-reviews, only findings in the fix diff and at least MEDIUM enter the next cycle; the rest is debt. If two consecutive cycles fail on the same items or findings with no progress, stop as `stuck`. When cycles run out, stop as `exhausted`.
 
-### 6. Confirm the contract once
+### 6. Sync with the integration branch
 
-If the last evaluator run was scoped (any fast or test-only cycle happened), run the evaluator once more with `scope=full`. No review this time. It must come back `clean`; otherwise return to step 5 (it counts as a cycle).
+If the integration branch has commits the feature branch does not, merge it into the feature branch (`git merge --no-edit <integration>`). Conflicts go to `fixer` (`merge=<integration>`). Conflicts the fixer cannot resolve: set `merge-blocked` and stop. Never merge the feature into the integration branch; that is `close-feature`'s job, after the human check.
 
-### 7. Sync with the integration branch
+### 7. Confirm the contract once
 
-If the integration branch has commits the feature branch does not, merge it into the feature branch (`git merge --no-edit <integration>`). Conflicts go to `fixer` (`merge=<integration>`). After a merge that brought code, run the evaluator with `scope=full` again. Conflicts the fixer cannot resolve: set `merge-blocked` and stop. Never merge the feature into the integration branch; that is `close-feature`'s job, after the human check.
+- **Product code changed** since the last clean full evaluation (a fix or the sync): run the evaluator once with `scope=full`, no review. It must come back `clean`; otherwise return to step 5 (it counts as a cycle).
+- **Only tests changed:** the product is the one already evaluated. Run the full gate; the earlier verdict stands, so set `verified` again.
+- **Nothing changed:** go on.
 
 ### 8. Debt, environment and human check
 
@@ -105,7 +107,7 @@ If the integration branch has commits the feature branch does not, merge it into
 
 | Orchestrator status | `prd_progress.json` |
 |---|---|
-| `success` | `verified` (written by the clean evaluator run) |
+| `success` | `verified` (written by the clean evaluator run, or restored in step 7) |
 | `exhausted`, `stuck` with contract failures | `fail` (from the evaluator), `failure_reason` prefixed with the orchestrator's reason |
 | `exhausted`, `stuck` with only review findings left | the orchestrator sets `fail`: `verified` must not survive an unresolved blocking finding |
 | `merge-blocked` | `merge-blocked` |
