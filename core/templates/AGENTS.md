@@ -46,6 +46,7 @@ The unit of work is the **PRD feature** (F00, F01, F02...). **One session per fe
 | ADRs | `docs/adrs/ADR-NNNN-<slug>.md` |
 | Feature spec, plan, contract, reports | `docs/F0x-<name>/` (`eval-report-*`, `review-report-*`, `orchestration-*`, `human-check-*`) |
 | Technical debt (non-blocking findings, accepted shortcuts) | `docs/tech-debt.md` |
+| Coding guideline | `stack/skills/project-guideline/` (installed copy in `.claude/skills/`) |
 | Changelog | `CHANGELOG.md` (written by `/release`) |
 
 ## Inviolable rules
@@ -80,7 +81,7 @@ Every shell command that is not on the allow list stops the work for a human app
 
 ## Code [STACK]
 
-- Before working on <layer>, load the `<stack>-best-practices` skill.
+- Before writing, fixing or reviewing code, read the `project-guideline` skill (source in `stack/skills/project-guideline/`; update it with `/guideline update`). Decided TDs win over it.
 - <layer rules, measurable conventions, where configuration lives>
 
 ## Tests [STACK]

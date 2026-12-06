@@ -1,6 +1,6 @@
 ---
 name: project-base
-description: "Proposes the project's foundation as ONE document for block approval: repository layout, tooling (package manager, lint, format, architecture rules, dead code), test infrastructure, browser tool, pre-commit and commit checks, CI, local environment (start, stop, reset, ports, database per branch, seed), gate commands, stack best-practices skill and stack permissions. On approval, records the decisions and defines what F00 Project base must build and prove. Usually run by start-project after the architecture; can be invoked directly ('/project-base'). Do NOT use for architecture decisions (architect) or to build the base (that is F00, through /feature)."
+description: "Proposes the project's foundation as ONE document for block approval: repository layout, tooling (package manager, lint, format, architecture rules, dead code), test infrastructure, browser tool, pre-commit and commit checks, CI, local environment (start, stop, reset, ports, database per branch, seed), gate commands, coding guideline and stack permissions. On approval, records the decisions, has the guideline written and installed, and defines what F00 Project base must build and prove. Usually run by start-project after the architecture; can be invoked directly ('/project-base'). Do NOT use for architecture decisions (architect) or to build the base (that is F00, through /feature)."
 ---
 
 # Project Base (F00 proposal)
@@ -19,7 +19,7 @@ Nothing. Requires `docs/PRD.md` and the architecture decisions (stack, shape, da
 
 Read the PRD, `docs/architecture.md`, the project decisions (`decisions-reader`, `feature=project`, `mode=detail`) and `AGENTS.md`. If the repository already has code or tooling (brownfield), list what exists: the proposal keeps what works and only proposes what is missing or broken.
 
-For the decided stack, check the current stable versions of the tools you are going to propose and look for well-maintained best-practice skills for the stack (for example in public skill catalogs) before proposing to write one.
+For the decided stack, check the current stable versions of the tools you are going to propose.
 
 ### 2. Write `docs/project-base-proposal.md`
 
@@ -40,8 +40,8 @@ In the document language. Start with a **summary table**, then one short section
 | Where development runs ⚠️ | A **trade-off decision**, discussed even at simple depth. (1) Services in containers, app native: fast reload, simple debugging, short command allow list (recommended for small projects). (2) App and tests in containers too: matches CI, but slow file watching on Windows and longer, slower agent commands (rarely worth it locally). (3) Dev container with the agent inside: isolates the agent from the machine, so more commands can be allowed safely; needs WSL2 on Windows and more setup (recommended when the team wants agent isolation or fewer approvals) |
 | Local environment | How services run (container, local install); start, stop, reset and status commands; **database per branch**; **port fallback when the default is busy**; seed and test user; health URL; machine-specific values (ports, paths) only in untracked env files |
 | Gate commands | `check` (everything) and `check:fast` (no test suites; what pre-commit runs) |
-| Stack best practices | Reuse an existing skill or generate one. It is written to `stack/skills/<name>/` and **installed by the human** with `node <kit>/install.mjs <project> --stack-skills`, because the agent cannot write to `.claude/` |
-| Stack permissions | The commands the agents will run all the time (package scripts, container, database CLI), proposed as an allow list in `stack/permissions.json`, installed by the same human command |
+| Coding guideline | Which external source the `guideline` skill will start from (`../guideline/reference/sources.md`) and the choices it should make. The guideline itself is written after approval (step 5) |
+| Stack permissions | The commands the agents will run all the time (package scripts, container, database CLI), proposed as an allow list in `stack/permissions.json`, installed by the human together with the guideline |
 | AGENTS.md | The text of the `[STACK]` sections (Environment, Quality gates, Code, Tests) |
 
 ### 3. Approve
@@ -61,13 +61,15 @@ On approval:
    - a bad commit is rejected by both git hooks (proven by trying one);
    - the browser tool opens the app;
    - the health URL answers;
-   - the stack skill and permissions are staged in `stack/` with installation instructions;
+   - the guideline and permissions in `stack/` match what was built and are installed;
    - the `[STACK]` sections of `AGENTS.md` are filled.
 4. Commit: `docs(project): approve project base proposal` (`Agent-Role: architect`, `Assisted-by`).
 
 ### 5. Hand over
 
-Next step: build F00 like any feature (`/feature F00`). Remind the user that after F00 they install the stack skill and permissions with the `--stack-skills` command.
+1. Write `stack/permissions.json` from the approved proposal (format in `reference/stack-checklist.md`).
+2. Run the `guideline` skill. It ends with the user installing the guideline and the permissions, so F00 is already built with both.
+3. Next step: build F00 like any feature (`/feature F00`).
 
 ## Rules
 

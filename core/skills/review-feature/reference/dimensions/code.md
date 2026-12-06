@@ -4,6 +4,7 @@ Is the code introduced by this diff correct, clear and maintainable? (Formatting
 
 Check:
 
+- **Project guideline** — a broken Golden Rule that no gate enforces → MEDIUM (HIGH when later features will copy it); cite the rule. Code that reinvents an existing component or ignores the reference file for its kind → MEDIUM.
 - **Correctness in plausible paths** — off-by-one, null/undefined not handled, wrong condition, race in async code, unawaited promises, wrong status/return in an error branch.
 - **Error handling** — errors swallowed silently, generic catch that hides the cause, error messages leaking internals to the user, inconsistent error shape vs. the project's convention.
 - **Duplication** — logic copied instead of reused (especially from code that already exists in the project).

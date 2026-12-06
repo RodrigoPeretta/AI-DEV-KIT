@@ -1,6 +1,9 @@
 // Tests for status.mjs. Run: node core/skills/status/scripts/status.test.mjs
 import assert from 'node:assert';
-import { computeStatus } from './status.mjs';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { computeStatus, checkStack } from './status.mjs';
 
 let fail = 0;
 const check = (desc, fn) => {
@@ -45,6 +48,31 @@ check('all done and develop ahead of main: release', () => {
 check('sorted by wave then id', () => {
   const s = computeStatus({ progress: progress({ F10: f('pending', [], 1), F02: f('pending', [], 1), F00: f('pending', [], 0) }) });
   assert.deepStrictEqual(s.features.map(r => r.id), ['F00', 'F02', 'F10']);
+});
+
+const project = files => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'adk-st-'));
+  for (const [p, body] of Object.entries(files)) {
+    fs.mkdirSync(path.dirname(path.join(dir, p)), { recursive: true });
+    fs.writeFileSync(path.join(dir, p), body);
+  }
+  return dir;
+};
+const G = 'skills/project-guideline/SKILL.md';
+check('stack: no guideline is not ok', () => {
+  const s = checkStack(project({}));
+  assert.deepStrictEqual([s.ok, s.guideline], [false, false]);
+});
+check('stack: guideline staged but not installed', () => {
+  const s = checkStack(project({ [`stack/${G}`]: 'a' }));
+  assert.deepStrictEqual([s.ok, s.missing], [false, ['project-guideline']]);
+});
+check('stack: installed copy is outdated', () => {
+  const s = checkStack(project({ [`stack/${G}`]: 'b', [`.claude/${G}`]: 'a' }));
+  assert.deepStrictEqual([s.ok, s.outdated], [false, ['project-guideline']]);
+});
+check('stack: installed, only line endings differ', () => {
+  assert.strictEqual(checkStack(project({ [`stack/${G}`]: 'a\r\nb', [`.claude/${G}`]: 'a\nb' })).ok, true);
 });
 
 console.log(fail ? `\n${fail} failure(s)` : '\nall passed');

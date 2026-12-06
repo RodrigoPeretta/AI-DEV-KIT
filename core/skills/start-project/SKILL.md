@@ -15,7 +15,7 @@ Shared references: `../_shared/interaction-rules.md`, `../_shared/feature-state.
 | 1 | Analyst | `prd-writer` | `docs/PRD.md` and `docs/prd_progress.json` exist |
 | 2 | Architect | `architect` | `docs/architecture.md` and `technical-decisions-architecture.md` (decided) exist |
 | 3 | Refinement | `prd-writer refine` | the PRD records "Refined after architecture" in its history, or the user skipped it |
-| 4 | Project base | `project-base` | `docs/project-base-proposal.md` is approved |
+| 4 | Project base | `project-base` | `docs/project-base-proposal.md` is approved and the guideline is installed |
 | → | Features | `/feature F00` | — |
 
 ## Procedure

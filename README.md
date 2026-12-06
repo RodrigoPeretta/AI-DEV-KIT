@@ -13,7 +13,7 @@ The method behind it is described in [docs/FRAMEWORK.md](docs/FRAMEWORK.md).
 - **Hooks** that block what prompts can only ask for: the agent changing its own harness, roles writing outside their area, `--no-verify`, malformed commits.
 - **Templates** for `AGENTS.md`, `CLAUDE.md` and `.claude/settings.json` (hooks, attribution, and allow/deny lists for everyday git and the kit's scripts, with destructive commands denied).
 
-The kit is method only. It does not ship a catalog of stacks: each project builds its own stack pack (best practices, scripts, gates) in its base feature (F00).
+The kit is method only. It does not ship a catalog of stacks: each project builds its own (coding guideline, scripts, gates) with help from the kit, which keeps a list of vetted external guidelines per language.
 
 ## Install in a project
 

@@ -249,6 +249,11 @@ if (!isGit) {
   console.log('\n  WARNING: this folder is not a git repository. The kit\'s workflow uses branches and commits.');
   console.log('  Run in the project folder:  git init -b main   and install again.');
 }
+if (isGit && !dryRun) {
+  console.log('\nCommit the installed files:');
+  console.log('  git add .claude');
+  console.log(`  git commit -m "chore(project): ${stackSkills ? 'install stack skills' : 'install ai-dev-kit'}"`);
+}
 console.log('\nNext steps:');
 console.log('  1. Open Claude Code IN THE PROJECT FOLDER (skills and hooks load from the session folder).');
 console.log('  2. Run /start-project.');

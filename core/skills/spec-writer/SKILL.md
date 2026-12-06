@@ -25,6 +25,7 @@ Stop and explain when:
 - The feature in the PRD (story, capabilities, experience, errors, provides, acceptance criteria) and the cross-feature criteria it owns.
 - `docs/architecture.md`, `AGENTS.md`, `docs/tech-debt.md` (open items scheduled for this feature).
 - Decisions in force for the feature, its dependency closure and `project` (`decisions-reader`, `mode=detail`). They are constraints.
+- The project guideline (`.claude/skills/project-guideline/SKILL.md`): where things go, the reference file to copy for each kind, the base components.
 - The code that exists (patterns to follow, modules to reuse) and the specs and contracts of earlier features (conventions for fixtures, test data, configuration: reuse them, never invent a parallel one).
 - For **F00**: `docs/project-base-proposal.md` and `technical-decisions-project-base.md` are the scope.
 
@@ -42,7 +43,7 @@ Show in a visible message, in parts: scope (included and excluded), the main beh
 
 In `docs/F<ID>-<slug>/`, in the document language, using `reference/spec-and-plan.md` and `../_shared/contract-format.md`:
 - `spec.md`: what will be built and how it fits the architecture, with numbered requirements (so they can be referenced from the contract).
-- `plan.md`: phases small enough for one commit each, each with its steps, files and done criterion. Phases are ordered so each one leaves the build green.
+- `plan.md`: phases small enough for one commit each, each with its steps, files, what it reuses (components, reference files) and done criterion. Phases are ordered so each one leaves the build green.
 - `contract.md`: observable items per surface, the Prerequisites and the Gates.
 
 ### 6. Coverage gate

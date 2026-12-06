@@ -21,6 +21,28 @@ const git = (...a) => { try { return execFileSync('git', ['-C', root, ...a], { e
 
 const ICON = { pending: '⏳', implementing: '🔨', implemented: '🔨', verified: '🔍', fail: '❌', 'merge-blocked': '⛔', done: '✅' };
 
+/**
+ * Compares what the project staged in stack/skills/ with what is installed in
+ * .claude/skills/. Returns { ok, missing, outdated, guideline }.
+ */
+export function checkStack(rootDir) {
+  const src = path.join(rootDir, 'stack', 'skills');
+  const walk = d => (fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true }) : [])
+    .flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
+  // Line endings differ between a Windows checkout and the installed copy.
+  const text = f => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n');
+  const missing = new Set(), outdated = new Set();
+  for (const file of walk(src)) {
+    const rel = path.relative(src, file);
+    const skill = rel.split(path.sep)[0];
+    const dest = path.join(rootDir, '.claude', 'skills', rel);
+    if (!fs.existsSync(dest)) missing.add(skill);
+    else if (text(dest) !== text(file)) outdated.add(skill);
+  }
+  const guideline = fs.existsSync(path.join(src, 'project-guideline', 'SKILL.md'));
+  return { ok: guideline && !missing.size && !outdated.size, guideline, missing: [...missing].sort(), outdated: [...outdated].sort() };
+}
+
 export function computeStatus({ progress, prd, branch, aheadOfMain }) {
   if (!progress) return { stage: 'start', next: '/start-project', features: [], openQuestions: [] };
   const feats = progress.features || {};
@@ -66,6 +88,12 @@ function render(s) {
     for (const q of s.openQuestions) lines.push(`- ${q.id} (${q.affects}, due ${q.due}): ${q.question}`);
   }
   if (s.releasable) lines.push('', 'Done features not yet released: /release when you want a version.');
+  const st = s.stack;
+  if (st && !st.ok) {
+    lines.push('', st.guideline
+      ? `Stack skills not installed or outdated (${[...new Set([...st.missing, ...st.outdated])].join(', ')}). Run: node <kit folder>/install.mjs . --stack-skills`
+      : 'No project guideline yet: run /guideline before the next feature.');
+  }
   lines.push('', `Next: ${s.next}`);
   return lines.join('\n');
 }
@@ -80,6 +108,7 @@ if (isMain) {
   const integration = progress?.integration_branch || 'develop';
   const ahead = git('rev-list', '--count', `main..${integration}`);
   const s = computeStatus({ progress, prd: read('docs/PRD.md'), branch: git('branch', '--show-current'), aheadOfMain: Number(ahead) > 0 });
+  if (s.stage === 'features') s.stack = checkStack(root);
   if (args.includes('--json')) console.log(JSON.stringify(s, null, 2));
   else console.log(render(s));
   if (args.includes('--write-roadmap') && s.stage === 'features') {

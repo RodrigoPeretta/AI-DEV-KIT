@@ -43,6 +43,7 @@ Choices made in this spec that no TD covers, each with one line of why.
 ## Phase 1: <outcome, e.g. "data model and repository">
 - Steps: <what to do, in order>
 - Files: <created or changed>
+- Reuses: <existing components and modules, and the reference file to copy for each new kind of file>
 - Done when: <check, e.g. "migration applies; repository tests pass">
 
 ## Phase 2: ...
