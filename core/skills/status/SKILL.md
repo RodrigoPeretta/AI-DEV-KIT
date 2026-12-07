@@ -16,4 +16,6 @@ node .claude/skills/status/scripts/status.mjs
 
 Do not recompute or reinterpret the table. If the script fails, show the error and the likely cause (missing or invalid `docs/prd_progress.json`).
 
+- **Live panel**, when the user wants to follow the work: `node .claude/skills/status/scripts/panel.mjs` in the background, and give the address it prints.
+
 After the table, add at most one line of advice when it helps (for example, "F02 and F03 are both ready and independent: one session each").

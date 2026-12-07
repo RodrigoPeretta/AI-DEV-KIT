@@ -11,14 +11,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
+import { parsePlan, ruleState, isTestFile } from './plan.mjs';
 
 const args = process.argv.slice(2);
-const root = (() => {
+export const root = (() => {
   try { return execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); }
   catch { return process.cwd(); }
 })();
-const read = p => { try { return fs.readFileSync(path.join(root, p), 'utf8'); } catch { return null; } };
-const git = (...a) => { try { return execFileSync('git', ['-C', root, ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { return null; } };
+export const read = p => { try { return fs.readFileSync(path.join(root, p), 'utf8'); } catch { return null; } };
+export const git = (...a) => { try { return execFileSync('git', ['-C', root, ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { return null; } };
 
 const ICON = { pending: '⏳', implementing: '🔨', implemented: '🔨', verified: '🔍', fail: '❌', 'merge-blocked': '⛔', done: '✅' };
 
@@ -45,13 +46,8 @@ export function checkStack(rootDir) {
 }
 
 /** Short path: the Deliveries table of docs/plan.md. */
-export function planStatus(plan) {
-  const approved = /^Approved:[ \t]*[^\s<]/m.test(plan);
-  const section = plan.split(/^## Deliveries[ \t]*\r?$/m)[1]?.split(/^## /m)[0] || '';
-  const deliveries = section.split(/\r?\n/)
-    .filter(l => /^\|\s*\d+\s*\|/.test(l))
-    .map(l => l.split('|').slice(1, -1).map(c => c.trim()))
-    .map(c => ({ id: c[0], name: c[1], status: c[c.length - 1].toLowerCase() }));
+export function planStatus(plan, testTexts = []) {
+  const { title, approved, rules, deliveries } = parsePlan(plan, testTexts);
   const current = deliveries.find(d => d.status === 'check') || deliveries.find(d => d.status === 'building')
     || deliveries.find(d => d.status !== 'done');
   let next = '/build';
@@ -59,11 +55,11 @@ export function planStatus(plan) {
   else if (current?.status === 'check') next = `try delivery ${current.id} and answer, or /build to resume`;
   else if (current) next = `/build (delivery ${current.id})`;
   else if (deliveries.length) next = 'all deliveries done; /build <change> to change something';
-  return { stage: 'plan', approved, next, deliveries, features: [], openQuestions: [] };
+  return { stage: 'plan', title, approved, next, rules, deliveries, features: [], openQuestions: [] };
 }
 
-export function computeStatus({ progress, prd, plan, branch, aheadOfMain }) {
-  if (!progress && plan) return { ...planStatus(plan), branch };
+export function computeStatus({ progress, prd, plan, testTexts, branch, aheadOfMain }) {
+  if (!progress && plan) return { ...planStatus(plan, testTexts), branch };
   if (!progress) return { stage: 'start', next: '/start-project', features: [], openQuestions: [] };
   const feats = progress.features || {};
   const outline = new Set([...(prd || '').matchAll(/^###\s+(F\d{2,3})\.[^\n]*\(outline\)/gim)].map(m => m[1]));
@@ -99,7 +95,12 @@ export function computeStatus({ progress, prd, plan, branch, aheadOfMain }) {
 function render(s) {
   if (s.stage === 'start') return 'No docs/prd_progress.json yet. Next: /start-project';
   if (s.stage === 'plan') {
-    return ['| # | Delivery | Status |', '|---|---|---|', ...s.deliveries.map(d => `| ${d.id} | ${d.name} | ${d.status} |`), '', `Next: ${s.next}`].join('\n');
+    const lines = ['| # | Delivery | Status | Rules with a test |', '|---|---|---|---|'];
+    for (const d of s.deliveries) lines.push(`| ${d.id} | ${d.name} | ${d.status} | ${d.status === 'pending' ? '-' : `${d.rules.filter(r => r.tests).length} of ${d.rules.length}`} |`);
+    const untested = s.deliveries.filter(d => ['building', 'check'].includes(d.status)).flatMap(d => d.rules.filter(r => ruleState(d, r) === 'untested').map(r => r.id));
+    if (untested.length) lines.push('', `Rules without a test in the current delivery: ${[...new Set(untested)].join(', ')}`);
+    lines.push('', `Next: ${s.next}`);
+    return lines.join('\n');
   }
   const lines = [];
   lines.push('| | ID | Feature | Wave | Depends on | Status | Next |', '|---|---|---|---|---|---|---|');
@@ -121,17 +122,27 @@ function render(s) {
   return lines.join('\n');
 }
 
+/** Reads the project and computes its status. */
+export function collect() {
+  let progress = null;
+  const raw = read('docs/prd_progress.json');
+  if (raw) { try { progress = JSON.parse(raw); } catch { throw new Error('docs/prd_progress.json is not valid JSON'); } }
+  const plan = read('docs/plan.md');
+  const testTexts = plan && !progress
+    ? (git('ls-files', '-c', '-o', '--exclude-standard') || '').split('\n').filter(isTestFile).map(f => read(f) || '')
+    : [];
+  const ahead = git('rev-list', '--count', `main..${progress?.integration_branch || 'develop'}`);
+  const s = computeStatus({ progress, prd: read('docs/PRD.md'), plan, testTexts, branch: git('branch', '--show-current'), aheadOfMain: Number(ahead) > 0 });
+  if (s.stage === 'features') s.stack = checkStack(root);
+  return s;
+}
+
 // Case-insensitive: on Windows the drive letter may come as "d:" or "D:".
 const isMain = Boolean(process.argv[1]) &&
   import.meta.url.toLowerCase() === pathToFileURL(path.resolve(process.argv[1])).href.toLowerCase();
 if (isMain) {
-  let progress = null;
-  const raw = read('docs/prd_progress.json');
-  if (raw) { try { progress = JSON.parse(raw); } catch { console.error('docs/prd_progress.json is not valid JSON'); process.exit(1); } }
-  const integration = progress?.integration_branch || 'develop';
-  const ahead = git('rev-list', '--count', `main..${integration}`);
-  const s = computeStatus({ progress, prd: read('docs/PRD.md'), plan: read('docs/plan.md'), branch: git('branch', '--show-current'), aheadOfMain: Number(ahead) > 0 });
-  if (s.stage === 'features') s.stack = checkStack(root);
+  let s;
+  try { s = collect(); } catch (e) { console.error(e.message); process.exit(1); }
   if (args.includes('--json')) console.log(JSON.stringify(s, null, 2));
   else console.log(render(s));
   if (args.includes('--write-roadmap') && s.stage === 'features') {

@@ -22,7 +22,11 @@ The user stops you twice per new project before code (questions, plan) and once 
 
 ## 1. Understand the request
 
-Read everything the user gave. Then read it a second time looking only for what would make the product wrong:
+Read everything the user gave.
+
+**If it is vague** (a sentence, an idea), you write the good request; the user does not have to know how. Think first as someone who works in that business: who touches it on a normal day, what they do today without it, what goes wrong, what every product of this kind has that nobody remembers to ask for. Ask about what only the user knows (who uses it, what hurts today, what the first version cannot go without); propose the rest. Use plain words: no question about technology unless it changes what they get.
+
+Then read it a second time looking only for what would make the product wrong:
 
 - **Contradictions** between two sentences, or between a rule and an example.
 - **Dead ends**: a state nobody can leave, someone whose case nobody can handle, a mistake nobody can undo.
@@ -30,7 +34,7 @@ Read everything the user gave. Then read it a second time looking only for what 
 - **Consequences**: what else changes when a record is edited, cancelled or deleted; when two people act at once; when half of an operation fails; at the exact limit of a number or a date.
 - **Obsolete choices**: a requested version out of support.
 
-Ask **one round, at most 5 questions**, only those whose answer changes what the user would see. Each has a recommended answer, the simplest one that respects the request. Everything else becomes an assumption in the plan. If nothing qualifies, ask nothing. A vague request ("I want an app to control X") usually needs all 5: who uses it, the one thing it must do, what the first useful version contains.
+Ask **one round, at most 5 questions**, only those whose answer changes what the user would see. Each has a recommended answer, the simplest one that respects the request. Everything else becomes an assumption in the plan. If nothing qualifies, ask nothing.
 
 ## 2. Write the plan
 
@@ -68,7 +72,11 @@ R1. <one verifiable sentence, with its limits and who it applies to>
 - Risk is `yes: <why>` when the delivery handles money, permissions, personal data or concurrent changes.
 - Status: `pending`, `building`, `check` (waiting for the user), `done`.
 
-Show in the chat: the assumptions, the deliveries and the technical choices worth a second look, and ask for approval **once**. On approval, fill `Approved:`, put stack, structure and up to 10 coding rules in `AGENTS.md` (Project, Code; delete the placeholder sections that do not apply), commit and start delivery 1 without another question.
+Show in the chat: for a vague request, **what you asked and what I understood** (the product in 3 to 6 plain sentences); the assumptions, the deliveries and the technical choices worth a second look, and ask for approval **once**. On approval, without another question and **before any code**:
+1. Fill `Approved:`.
+2. Rewrite `AGENTS.md`: stack, structure, up to 10 coding rules; no placeholder and nothing of the full path left.
+3. Commit.
+4. Start the live panel in the background (`node .claude/skills/status/scripts/panel.mjs`) and give the user its address: each rule appears there as it gets a test.
 
 ## 3. Set up (only what this delivery needs)
 
@@ -83,7 +91,7 @@ Configuration is proved by running it, not by writing tests for it. Generated AP
 
 One rule, or a few that live together, at a time: **test, code, green, next**. Never all tests first. Order: domain rules, then storage and API, then screens.
 
-Worth a test: rules with branches or limits, permissions, data integrity, concurrency, error paths. Each risky rule gets its refusal case too, through the API.
+Worth a test: rules with branches or limits, permissions, data integrity, concurrency, error paths. Each risky rule gets its refusal case too, through the API. **The test's name starts with the rule's number** (`R10_...` or `R10: ...`): the panel and the next person find it by that.
 Not worth it: framework behavior, getters, static rendering, styles, configuration. More than 3 mocks in a test means it should be an integration test.
 
 - Permissions and rules are enforced on the server; the screen only reflects them. Money is never floating point.
@@ -99,19 +107,26 @@ Not worth it: framework behavior, getters, static rendering, styles, configurati
 4. One pass over the diff to simplify: duplication, dead code, needless layers. Rerun the tests.
 5. **Risk `yes` only**: dispatch the `checker` agent once with the plan's path, the delivery number, the app's URL, how to act as each kind of user and how to reset the data. Fix what it proves, each with a test. Do not dispatch it again.
 
+6. Write or update `docs/architecture.md`, one or two pages, **from the code that exists**:
+   - **Map**: a Mermaid diagram of the parts and one main action followed from the screen to the storage.
+   - **Decisions**: for each choice someone could question, what was chosen, what was left out, why, and what would make you change it. One dated row each. A later change adds a row and marks the old one as replaced; it never erases it.
+   - **How to add a feature**: the files to create or touch, in order, each with an existing file to copy.
+   - **Care**: what breaks easily and the rule or test that guards it.
+
 ## 6. Hand over
 
 Leave the app **running**, with realistic sample data, and show:
 - the address, how to enter as each kind of user, and the command to start it again;
 - 3 to 6 things to try, in order;
 - what the checks said, including anything that did not pass;
-- only the assumptions made during the build.
+- only the assumptions made during the build;
+- the panel's address (start it again if it stopped) and the documents: `docs/plan.md`, `docs/architecture.md`.
 
 Status `check`, commit, and **wait**. Problems found: fix (reproducing test first when it is a rule) and hand over again. Approved: status `done`, merge the branch into the main branch, and stop. Say the next delivery is `/build`, in a new session if this one is long.
 
 ## Changes
 
-1. Say which rules it touches and what else they affect; ask only if two readings give different products.
+1. Read `docs/plan.md` and `docs/architecture.md` first, then only the code they point to. Say which rules the change touches and what else they affect; ask only if two readings give different products.
 2. Update the rules in `docs/plan.md` first. A bug needs no rule change, only a test that fails because of it.
 3. A branch named after the change, steps 4 to 6. A trivial change (text, color, a field's label) goes straight to the code, with no plan edit.
 
