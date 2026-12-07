@@ -17,6 +17,23 @@ const f = (status, depends_on = [], wave = 1, name = 'x') => ({ status, depends_
 check('no progress file: start-project', () => {
   assert.strictEqual(computeStatus({ progress: null }).next, '/start-project');
 });
+const plan = (approved, ...st) => `# Plan: x\n\nApproved: ${approved}\n\n## Deliveries\n| # | Delivery | Rules | Risk | Status |\n|---|---|---|---|---|\n${st.map((s, i) => `| ${i + 1} | d | R1 | no | ${s} |`).join('\n')}\n\n## Technical choices\n- x\n`;
+check('plan waiting for approval', () => {
+  assert.match(computeStatus({ progress: null, plan: plan('', 'pending') }).next, /approval/);
+});
+check('plan: next delivery', () => {
+  const s = computeStatus({ progress: null, plan: plan('2026-01-01', 'done', 'pending') });
+  assert.strictEqual(s.next, '/build (delivery 2)');
+});
+check('plan: delivery waiting for the user', () => {
+  assert.match(computeStatus({ progress: null, plan: plan('2026-01-01', 'check', 'pending') }).next, /try delivery 1/);
+});
+check('plan: CRLF and all done', () => {
+  assert.match(computeStatus({ progress: null, plan: plan('2026-01-01', 'done').replace(/\n/g, '\r\n') }).next, /all deliveries done/);
+});
+check('the full path wins over a plan', () => {
+  assert.strictEqual(computeStatus({ progress: progress({ F00: f('pending', [], 0) }), plan: plan('x', 'pending') }).next, '/feature F00');
+});
 check('F00 ready first', () => {
   const s = computeStatus({ progress: progress({ F00: f('pending', [], 0), F01: f('pending', ['F00']) }) });
   assert.strictEqual(s.next, '/feature F00');

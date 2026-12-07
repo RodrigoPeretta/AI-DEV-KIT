@@ -2,6 +2,10 @@
 
 This document describes the method the kit implements: how a product goes from an idea to released versions with AI agents doing most of the work and humans deciding at the points that matter. The kit (skills, role agents, hooks and templates) is the executable form of this method.
 
+## Two paths
+
+The process is sized to the project. The **short path** (default) is one skill, `/build`: questions, a one-page plan with numbered rules, and one delivery at a time written by a single session, with test and code in small slices, a real run of the app and an independent checker only where there is risk. The **full path**, described in the rest of this document, is for projects with a concrete reason to pay for it.
+
 ## Why
 
 Coding agents are fast and capable, but left alone they drift. They invent requirements to fill gaps, contradict decisions made a week ago, grade their own work generously and quietly route around rules they find inconvenient. The framework answers each of these failure modes with structure:

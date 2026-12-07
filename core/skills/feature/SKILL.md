@@ -55,7 +55,7 @@ After each stage: show what it produced, say what comes next and ask whether to 
 
 1. `/clear` (or open a new session)
 2. `/model sonnet` (optional, cheaper: this session only coordinates; the developer and the fixer stay on their own model. It also becomes the default for new sessions, so go back to the previous model before the next spec)
-3. `/feature F<ID>`
+3. `/feature F<ID>` (the same command: it finds the approved contract and **continues with the build**, it does not start the feature over)
 
 If the user prefers to go on here, go on.
 

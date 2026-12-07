@@ -4,7 +4,7 @@ description: Tester role (TDD) of the ai-dev-kit. Writes a feature's automated t
 skills:
   - write-tests
 model: sonnet
-effort: high
+effort: medium
 disallowedTools:
   - Agent
   - mcp__*

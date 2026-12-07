@@ -1,13 +1,13 @@
 ---
 name: start-project
-description: "Entry point of an ai-dev-kit project. Checks the ground (git, ownership, kit installed), sets the project's language and working mode in AGENTS.md, creates the integration branch, then leads the project-level stages with a pause between them: analyst (PRD) → architect (decisions, ADRs, architecture) → refinement of the PRD → project base proposal (F00). Resumes from where the project stopped. Use to start a new project or when unsure what comes next at project level ('/start-project'). Do NOT use inside a feature's cycle (/feature)."
+description: "Entry point of an ai-dev-kit project. Checks the ground (git, ownership, kit installed), sizes the request and picks the path: the short one (/build) for small projects, the default, or the full one. On the full path, sets the project's language and working mode in AGENTS.md, creates the integration branch, then leads the project-level stages with a pause between them: analyst (PRD) → architect (decisions, ADRs, architecture) → refinement of the PRD → project base proposal (F00). Resumes from where the project stopped. Use to start a new project or when unsure what comes next at project level ('/start-project', '/start-project <request or file>', '/start-project full'). Do NOT use inside a feature's cycle (/feature)."
 ---
 
 # Start Project
 
 Shared references: `../_shared/interaction-rules.md`, `../_shared/feature-state.md`.
 
-## Stages
+## Stages of the full path
 
 | # | Stage | Skill | Done when |
 |---|---|---|---|
@@ -28,13 +28,28 @@ Stop with the fix when something is wrong:
 - **Kit not installed** (`.claude/ai-dev-kit.json` missing) or hooks missing in `.claude/settings.json`: run the installer.
 - **commit-msg hook not active** (`.git/hooks/commit-msg` without the kit's marker and no `core.hooksPath`): say how to wire it.
 
-### 2. Detect where the project is
+### 2. Size the project
+
+Skip this when `docs/prd_progress.json` exists (full path, step 3) or `docs/plan.md` exists (invoke the `build` skill; with the argument `full`, take the full path and use the plan as the analyst's input).
+
+Read the request: the argument, the file it names, or a request document in the project root. If there is none, ask one thing ("Tell me what you want to build, in your own words") and wait.
+
+| Path | When |
+|---|---|
+| **Short** (default) | One person or a pair, up to about 8 features, a stack with no unknowns. Detail, money or permissions in the request do not make it large: the short path handles risk |
+| **Full** | A concrete reason: several people building at the same time, many features over months, integrations that need research, outside audit or regulation, or the user asked for it |
+
+In doubt, short: it can grow into the full path later. Say the size and the reason in one or two lines, the cost of the other option (the full path has a PRD, architecture and a tested, evaluated and reviewed cycle per feature: several times slower), and let the user switch. Do not make it a separate question when the path is short: go on and put it at the top of the next message.
+
+**Short path:** set the language to the user's in `AGENTS.md` (Working mode: path `short`, the rest deleted), no question about it. If the repository has no commit, commit the kit installation on `main` (`chore(project): install ai-dev-kit`, `Agent-Role: orchestrator`, `Assisted-by`). Then invoke the `build` skill and follow it; the steps below do not apply.
+
+### 3. Detect where the project is (full path)
 
 Use the table above, the files and `node .claude/skills/status/scripts/status.mjs --json`. Say in one line what was found and which stage comes next. If the project is past stage 4, show the status table and hand over to `/feature`.
 
 An existing codebase (brownfield): say so; the analyst and architect stages describe what exists before proposing what is new, and `project-base` keeps the tooling that works.
 
-### 3. Stage 0: language and working mode
+### 4. Stage 0: language and working mode
 
 Only what `AGENTS.md` still has as `<to be defined>`:
 1. **Language**: conversation and documents (commit messages are always English).
@@ -47,7 +62,7 @@ Write the answers in `AGENTS.md` and set `integration_branch` in `prd_progress.j
 
 Then the branches: if the repository has no commit, commit the kit installation on `main` (`chore(project): install ai-dev-kit`, `Agent-Role: orchestrator`, `Assisted-by`). With `develop` integration, create `develop` from `main` and switch to it. Project-level documents are committed on the integration branch.
 
-### 4. Stages 1 to 4
+### 5. Stages 1 to 4
 
 Run each stage by invoking its skill. After each one:
 - show what it produced (files, counts, open points) in a visible message;
@@ -59,7 +74,7 @@ Run each stage by invoking its skill. After each one:
 
 Stage 3 runs `prd-writer refine` with the reason "after architecture". The user may skip it when the architecture changed nothing in the features; record "Refinement skipped: no impact" in the PRD history.
 
-### 5. Hand over
+### 6. Hand over
 
 After stage 4: show the status table (`status` skill), explain the feature loop in three lines (one feature at a time with `/feature`, one session for the spec and another to build; it ends at the human check and `close-feature`; versions with `/release`), and recommend starting with `/feature F00` in a new session.
 

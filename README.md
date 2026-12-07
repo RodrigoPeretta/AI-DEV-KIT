@@ -15,6 +15,17 @@ The method behind it is described in [docs/FRAMEWORK.md](docs/FRAMEWORK.md).
 
 The kit is method only. It does not ship a catalog of stacks: each project builds its own (coding guideline, scripts, gates) with help from the kit, which keeps a list of vetted external guidelines per language.
 
+## Two paths
+
+`/start-project` reads your request, however short, and sizes the project:
+
+| | Short path (default) | Full path |
+|---|---|---|
+| For | small projects and changes in them | several people, many features, research or audit |
+| Before code | one round of questions and a one-page plan | PRD, architecture, refinement, project base |
+| Building | `/build`: one session, test and code in slices | `/feature`: tester, developer, evaluator, reviewers |
+| Independent check | one agent, only on deliveries with risk | every feature |
+
 ## Install in a project
 
 Requires Node.js 18+ and git.

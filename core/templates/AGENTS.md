@@ -21,6 +21,7 @@ Operational entry point for any agent (Claude Code, Codex, Cursor) and for anyon
 ## Working mode
 
 <!-- Set by /start-project. -->
+- Path: **<short | full>** (`short`: `docs/plan.md` and `/build`; `full`: PRD and `/feature`).
 - Depth: **<simple | normal | advanced>** (how much discussion architecture, spec and research decisions get).
 - Human check: **<essential | complete>** (what the human check shows in the chat; the full script always goes to the file).
 - Integration: **<develop | trunk>** (`develop`: features merge into `develop` and `/release` promotes to `main`; `trunk`: features merge into `main`).
@@ -28,7 +29,11 @@ Operational entry point for any agent (Claude Code, Codex, Cursor) and for anyon
 
 ## Workflow (ai-dev-kit)
 
-**Start or resume the project: `/start-project`.** It checks the ground and leads, pausing between steps: analyst (`/prd-writer`) → architect (`/architect`, project decisions and their ADRs) → refinement → **F00 Project base** (tooling and environment, approved as one proposal document).
+**Start or resume the project: `/start-project`.** It sizes the project and picks the path.
+
+**Short path** (small projects): `docs/plan.md` holds the rules and deliveries; `/build` plans, builds the next delivery or makes a change, in one session and without role agents. The rest of this section does not apply.
+
+**Full path:** it leads, pausing between steps: analyst (`/prd-writer`) → architect (`/architect`, project decisions and their ADRs) → refinement → **F00 Project base** (tooling and environment, approved as one proposal document).
 
 The unit of work is the **PRD feature** (F00, F01, F02...). **One feature at a time: `/feature`**, one session for the spec and a new one to build and close (no argument = next feature ready to start). It creates the branch and leads, pausing between steps: research (if a technical choice is open) → spec, plan and contract → tests first (tester), implementation (developer), contract evaluation and code review, fixes → human check → `close-feature` (merge into the integration branch, `done`).
 
@@ -40,6 +45,7 @@ The unit of work is the **PRD feature** (F00, F01, F02...). **One feature at a t
 
 | What | Where |
 |---|---|
+| Short path: rules, deliveries, choices | `docs/plan.md` |
 | PRD and status | `docs/PRD.md`, `docs/prd_progress.json` |
 | Architecture (HLD + diagrams) | `docs/architecture.md` |
 | Technical decisions (per feature or `project`) | `docs/decisions/technical-decisions-<slug>.md` |
@@ -53,7 +59,7 @@ The unit of work is the **PRD feature** (F00, F01, F02...). **One feature at a t
 
 - **Decided decisions are constraints.** Do not contradict a TD in `docs/decisions/`; if you must, stop and ask (the path is `/decide`).
 - **Do not change the harness**: `.claude/` (settings, hooks, skills, agents) and existing gate files (git hooks, CI, lint and architecture configs). A hook blocks it; do not work around it. Ask the human.
-- **`done` only through `close-feature`**, after the human check. Never set `done` by hand.
+- **`done` only through `close-feature`**, after the human check (short path: only after the user approved the delivery). Never set `done` by hand.
 - **Done means verifiable**: run the gates, start the environment and show the evidence before saying something is finished.
 - Commits follow `.claude/skills/_shared/commit-format.md`. Never `--no-verify`, never rewrite history (`--force`, `reset --hard`).
 - Do not create temporary files in the project root.
@@ -63,7 +69,7 @@ The unit of work is the **PRD feature** (F00, F01, F02...). **One feature at a t
 Every shell command that is not on the allow list stops the work for a human approval. Keep commands simple and predictable:
 - **Read and search with the file tools** (Read, Grep, Glob), never with `cat`, `head`, `tail`, `sed -n`, `grep`, `find` or `ls` through the shell. **Edit with Edit or Write**, never with `sed -i`, `echo >` or `tee`.
 - **Run commands from the project root.** The shell already starts there: no `cd`. When another folder is needed, use the command's own option (`git -C <dir>`, `npm --prefix <dir>`).
-- **One command per call** when possible. Avoid chains, inline variable assignments and inline scripts (`python -c`, `node -e`).
+- **Group independent calls** in one message. A chain of commands is approved only if each part is; avoid inline variable assignments and inline scripts (`python -c`, `node -e`).
 - **Prefer the project's scripts** (`npm run ...`, see Quality gates and Environment): they are on the allow list. A helper script you need goes in the session's scratchpad and runs as `node <file>`.
 - **Anything that can hang runs with a timeout**, and you stop what you started.
 

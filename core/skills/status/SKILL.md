@@ -1,6 +1,6 @@
 ---
 name: status
-description: "Shows where the project stands: every PRD feature with wave, dependencies, status and the exact command to run next, the features ready to start, open questions that block them, and whether there are done features waiting for a release. Read-only; computed by a script, not by the model. Use when the user asks 'where are we?', 'what's next?', 'which features are ready?' or runs /status. Optionally regenerates docs/ROADMAP.md."
+description: "Shows where the project stands: every PRD feature (or, on the short path, every delivery of docs/plan.md) with wave, dependencies, status and the exact command to run next, the features ready to start, open questions that block them, and whether there are done features waiting for a release. Read-only; computed by a script, not by the model. Use when the user asks 'where are we?', 'what's next?', 'which features are ready?' or runs /status. Optionally regenerates docs/ROADMAP.md."
 ---
 
 # Status

@@ -3,7 +3,8 @@
 //
 // Usage: node .claude/skills/status/scripts/status.mjs [--json] [--write-roadmap]
 //
-// Reads docs/prd_progress.json, docs/PRD.md (outline markers, open questions) and git.
+// Reads docs/prd_progress.json, docs/PRD.md (outline markers, open questions) and git;
+// on the short path, the Deliveries table of docs/plan.md.
 // Deterministic: no model involved. --write-roadmap writes docs/ROADMAP.md.
 
 import fs from 'node:fs';
@@ -43,7 +44,26 @@ export function checkStack(rootDir) {
   return { ok: guideline && !missing.size && !outdated.size, guideline, missing: [...missing].sort(), outdated: [...outdated].sort() };
 }
 
-export function computeStatus({ progress, prd, branch, aheadOfMain }) {
+/** Short path: the Deliveries table of docs/plan.md. */
+export function planStatus(plan) {
+  const approved = /^Approved:[ \t]*[^\s<]/m.test(plan);
+  const section = plan.split(/^## Deliveries[ \t]*\r?$/m)[1]?.split(/^## /m)[0] || '';
+  const deliveries = section.split(/\r?\n/)
+    .filter(l => /^\|\s*\d+\s*\|/.test(l))
+    .map(l => l.split('|').slice(1, -1).map(c => c.trim()))
+    .map(c => ({ id: c[0], name: c[1], status: c[c.length - 1].toLowerCase() }));
+  const current = deliveries.find(d => d.status === 'check') || deliveries.find(d => d.status === 'building')
+    || deliveries.find(d => d.status !== 'done');
+  let next = '/build';
+  if (!approved) next = '/build (the plan waits for approval)';
+  else if (current?.status === 'check') next = `try delivery ${current.id} and answer, or /build to resume`;
+  else if (current) next = `/build (delivery ${current.id})`;
+  else if (deliveries.length) next = 'all deliveries done; /build <change> to change something';
+  return { stage: 'plan', approved, next, deliveries, features: [], openQuestions: [] };
+}
+
+export function computeStatus({ progress, prd, plan, branch, aheadOfMain }) {
+  if (!progress && plan) return { ...planStatus(plan), branch };
   if (!progress) return { stage: 'start', next: '/start-project', features: [], openQuestions: [] };
   const feats = progress.features || {};
   const outline = new Set([...(prd || '').matchAll(/^###\s+(F\d{2,3})\.[^\n]*\(outline\)/gim)].map(m => m[1]));
@@ -78,6 +98,9 @@ export function computeStatus({ progress, prd, branch, aheadOfMain }) {
 
 function render(s) {
   if (s.stage === 'start') return 'No docs/prd_progress.json yet. Next: /start-project';
+  if (s.stage === 'plan') {
+    return ['| # | Delivery | Status |', '|---|---|---|', ...s.deliveries.map(d => `| ${d.id} | ${d.name} | ${d.status} |`), '', `Next: ${s.next}`].join('\n');
+  }
   const lines = [];
   lines.push('| | ID | Feature | Wave | Depends on | Status | Next |', '|---|---|---|---|---|---|---|');
   for (const r of s.features) {
@@ -107,7 +130,7 @@ if (isMain) {
   if (raw) { try { progress = JSON.parse(raw); } catch { console.error('docs/prd_progress.json is not valid JSON'); process.exit(1); } }
   const integration = progress?.integration_branch || 'develop';
   const ahead = git('rev-list', '--count', `main..${integration}`);
-  const s = computeStatus({ progress, prd: read('docs/PRD.md'), branch: git('branch', '--show-current'), aheadOfMain: Number(ahead) > 0 });
+  const s = computeStatus({ progress, prd: read('docs/PRD.md'), plan: read('docs/plan.md'), branch: git('branch', '--show-current'), aheadOfMain: Number(ahead) > 0 });
   if (s.stage === 'features') s.stack = checkStack(root);
   if (args.includes('--json')) console.log(JSON.stringify(s, null, 2));
   else console.log(render(s));

@@ -92,12 +92,19 @@ function exists(filePath, root) {
   try { return fs.existsSync(path.resolve(root, String(filePath))); } catch { return true; }
 }
 
-/** True while the project base feature (F00) exists and is not done. */
+/** True while the project base (F00, or delivery 1 on the short path) is being built. */
 function baseOpen(root) {
   try {
     const progress = JSON.parse(fs.readFileSync(path.join(root, 'docs', 'prd_progress.json'), 'utf8'));
     const f00 = progress?.features?.F00;
     return Boolean(f00) && f00.status !== 'done';
+  } catch (e) {
+    if (e.code !== 'ENOENT') return false;
+  }
+  // Short path: the base is open until the first delivery of docs/plan.md is done.
+  try {
+    const plan = fs.readFileSync(path.join(root, 'docs', 'plan.md'), 'utf8');
+    return /^\|\s*1\s*\|/m.test(plan) && !/^\|\s*\d+\s*\|.*\|\s*done\s*\|\s*$/mi.test(plan);
   } catch { return false; }
 }
 
@@ -137,7 +144,7 @@ function checkBash(command, root) {
 function block(what, level) {
   const why = level === 'always'
     ? 'it is part of the harness that governs the agent (Claude Code settings/hooks or the installed kit skills/agents)'
-    : 'it is a quality gate that already exists (git hooks, CI, CODEOWNERS, gate or architecture config) and the project base feature (F00) is done; gates are tuned during F00, not weakened afterwards';
+    : 'it is a quality gate that already exists (git hooks, CI, CODEOWNERS, gate or architecture config) and the project base (F00, or delivery 1 on the short path) is done; gates are tuned while it is built, not weakened afterwards';
   return {
     exitCode: 2,
     stderr:

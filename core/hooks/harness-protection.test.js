@@ -78,6 +78,15 @@ for (const [desc, status, input, expected] of f00Cases) {
 }
 fs.rmSync(progressFile);
 
+// Short path: gates stay editable until a delivery of docs/plan.md is done.
+for (const [status, expected] of [['building', 0], ['done', 2]]) {
+  fs.writeFileSync(at('docs/plan.md'), `## Deliveries\n| 1 | a | R1 | no | ${status} |\n| 2 | b | R2 | no | pending |\n`);
+  const got = run(edit(at('.husky/pre-commit')), ROOT).exitCode;
+  if (got !== expected) fail++;
+  console.log(`${got === expected ? 'ok  ' : 'FAIL'}  exit=${got} (expected ${expected})  short path, delivery 1 ${status}: existing gate`);
+}
+fs.rmSync(at('docs/plan.md'));
+
 process.env.AI_DEV_KIT_HARNESS_PROTECTION = 'off';
 assert.strictEqual(run(edit(at('.claude/settings.json')), ROOT).exitCode, 0);
 console.log('ok    disabled by AI_DEV_KIT_HARNESS_PROTECTION=off');
