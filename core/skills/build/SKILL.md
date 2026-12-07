@@ -34,7 +34,7 @@ Then read it a second time looking only for what would make the product wrong:
 - **Consequences**: what else changes when a record is edited, cancelled or deleted; when two people act at once; when half of an operation fails; at the exact limit of a number or a date.
 - **Obsolete choices**: a requested version out of support.
 
-Ask **one round, at most 5 questions**, only those whose answer changes what the user would see. Each has a recommended answer, the simplest one that respects the request. Everything else becomes an assumption in the plan. If nothing qualifies, ask nothing.
+Ask **one round, at most 4 questions, with the question tool** (`AskUserQuestion`), so that the user answers by clicking, never by typing codes. Only those whose answer changes what the user would see. For a vague request, make one of them multiple choice, with the features people usually want in this kind of product. Each has a recommended answer, the simplest one that respects the request. Everything else becomes an assumption in the plan. If nothing qualifies, ask nothing.
 
 ## 2. Write the plan
 
