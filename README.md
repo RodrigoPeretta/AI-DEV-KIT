@@ -24,7 +24,7 @@ The kit is method only. It does not ship a catalog of stacks: each project build
 | For | small projects and changes in them | several people, many features, research or audit |
 | Before code | one round of questions and a one-page plan | PRD, architecture, refinement, project base |
 | Building | `/build`: one session, test and code in slices | `/feature`: tester, developer, evaluator, reviewers |
-| Following the work | live panel: each rule and whether it has a test | `/status` |
+| Following the work | `docs/progress.md`, updated by a hook: each rule and whether it has a test | `/status` |
 | Documents | plan, and an architecture page written from the real code | PRD, architecture, decisions, spec and contract |
 | Independent check | one agent, only on deliveries with risk | every feature |
 

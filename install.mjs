@@ -204,7 +204,7 @@ if (isGit) {
 // 6) .gitignore
 const giPath = path.join(PROJ, '.gitignore');
 const gi = fs.existsSync(giPath) ? fs.readFileSync(giPath, 'utf8') : '';
-const wanted = ['.claude/settings.local.json', '**/.orchestrate.lock', '.claude/settings.json.bak', '.worktrees/'];
+const wanted = ['.claude/settings.local.json', '**/.orchestrate.lock', '.claude/settings.json.bak', '.worktrees/', 'docs/progress.md'];
 const missing = wanted.filter(l => !gi.split(/\r?\n/).includes(l));
 if (missing.length) {
   const block = (gi && !gi.endsWith('\n') ? '\n' : '') + '\n# ai-dev-kit\n' + missing.join('\n') + '\n';

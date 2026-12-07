@@ -76,7 +76,7 @@ Show in the chat: for a vague request, **what you asked and what I understood** 
 1. Fill `Approved:`.
 2. Rewrite `AGENTS.md`: stack, structure, up to 10 coding rules; no placeholder and nothing of the full path left.
 3. Commit.
-4. Start the live panel in the background (`node .claude/skills/status/scripts/panel.mjs`) and give the user its address: each rule appears there as it gets a test.
+4. Tell the user to keep `docs/progress.md` open (in VS Code, `Ctrl+Shift+V`). A hook updates it by itself as each rule gets a test: never write it.
 
 ## 3. Set up (only what this delivery needs)
 
@@ -91,7 +91,7 @@ Configuration is proved by running it, not by writing tests for it. Generated AP
 
 One rule, or a few that live together, at a time: **test, code, green, next**. Never all tests first. Order: domain rules, then storage and API, then screens.
 
-Worth a test: rules with branches or limits, permissions, data integrity, concurrency, error paths. Each risky rule gets its refusal case too, through the API. **The test's name starts with the rule's number** (`R10_...` or `R10: ...`): the panel and the next person find it by that.
+Worth a test: rules with branches or limits, permissions, data integrity, concurrency, error paths. Each risky rule gets its refusal case too, through the API. **The test's name starts with the rule's number** (`R10_...` or `R10: ...`): `docs/progress.md` and the next person find it by that. When a group of rules turns green, say it in one line ("R7 to R9 done, 9 of 14").
 Not worth it: framework behavior, getters, static rendering, styles, configuration. More than 3 mocks in a test means it should be an integration test.
 
 - Permissions and rules are enforced on the server; the screen only reflects them. Money is never floating point.
@@ -120,7 +120,7 @@ Leave the app **running**, with realistic sample data, and show:
 - 3 to 6 things to try, in order;
 - what the checks said, including anything that did not pass;
 - only the assumptions made during the build;
-- the panel's address (start it again if it stopped) and the documents: `docs/plan.md`, `docs/architecture.md`.
+- the documents: `docs/plan.md`, `docs/progress.md`, `docs/architecture.md`.
 
 Status `check`, commit, and **wait**. Problems found: fix (reproducing test first when it is a rule) and hand over again. Approved: status `done`, merge the branch into the main branch, and stop. Say the next delivery is `/build`, in a new session if this one is long.
 

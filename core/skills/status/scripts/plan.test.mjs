@@ -1,7 +1,7 @@
-// Tests for plan.mjs and the panel's page. Run: node core/skills/status/scripts/plan.test.mjs
+// Tests for plan.mjs and progress.mjs. Run: node core/skills/status/scripts/plan.test.mjs
 import assert from 'node:assert';
 import { ruleNumbers, countRuleTests, isTestFile, parsePlan, ruleState } from './plan.mjs';
-import { renderPanel } from './panel.mjs';
+import { renderProgress } from './progress.mjs';
 
 let fail = 0;
 const check = (desc, fn) => { try { fn(); console.log(`ok    ${desc}`); } catch (e) { fail++; console.log(`FAIL  ${desc}: ${e.message}`); } };
@@ -21,10 +21,11 @@ check('rules, deliveries and states', () => {
   assert.deepStrictEqual(a.rules.map(r => ruleState(a, r)), ['untested', 'tested']);
   assert.deepStrictEqual(b.rules.map(r => ruleState(b, r)), ['todo', 'todo']);
 });
-check('the page escapes what it shows', () => {
-  const t = new Proxy({}, { get: (_, k) => String(k) });
-  const html = renderPanel({ stage: 'plan', next: '/build', ...parsePlan(PLAN) }, { title: '<i>', files: [], commits: [], docs: [] }, t);
-  assert.ok(!html.includes('<b>rule</b>') && !html.includes('<h1><i>') && html.includes('Second.'));
+check('progress file', () => {
+  const md = renderProgress(parsePlan(PLAN, ['R2_works']), ['x']);
+  assert.match(md, /1\/2 rules with a test/);
+  assert.match(md, /\| R2 \| Second\. \| 🧪 has test \|/);
+  assert.match(md, /## 2\. Pay\n\n\*\*⬜ not started/);
 });
 console.log(fail ? `\n${fail} failure(s)` : '\nall passed');
 process.exit(fail ? 1 : 0);
