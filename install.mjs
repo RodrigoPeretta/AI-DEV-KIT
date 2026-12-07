@@ -151,6 +151,7 @@ if (!fs.existsSync(settingsPath)) {
     if (list.size > before) { current.permissions[key] = [...list]; changes.push(`+${list.size - before} ${key} rules`); }
   }
   if (current.attribution === undefined) { current.attribution = kitSettings.attribution; changes.push('attribution'); }
+  if (current.autoCompactWindow === undefined) { current.autoCompactWindow = kitSettings.autoCompactWindow; changes.push('autoCompactWindow'); }
   if (changes.length) {
     if (!dryRun) fs.copyFileSync(settingsPath, settingsPath + '.bak');
     write(settingsPath, JSON.stringify(current, null, 2) + '\n');

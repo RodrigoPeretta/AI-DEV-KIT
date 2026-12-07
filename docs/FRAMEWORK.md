@@ -37,7 +37,7 @@ Coding agents are fast and capable, but left alone they drift. They invent requi
 ## Flow
 
 ```
-Project level (once)                         Feature level (per PRD feature, one session each)
+Project level (once)                         Feature level (per PRD feature)
 -----------------------------------          -------------------------------------------------
 1 Discovery      PRD with features           4 Spec        spec + plan + contract
 2 Refinement     features revisited            5 Build       tests first (tester), code (developer)
@@ -57,7 +57,7 @@ Project level (once)                         Feature level (per PRD feature, one
 3. **Architecture.** An interview produces the project decisions and the architecture document (context, containers, main flows, data). Decisions that are structural, will need explaining later and are expected to last become ADRs **at this point**, not after implementation.
 4. **F00 Project base.** Tooling (package manager, lint, format, architecture rules, dead-code detection, test infrastructure, pre-commit, commit checks, CI) and the local environment are always decided through **one proposal document** the user approves in a block, with exceptions. F00 then builds it, with its own contract: the environment starts from zero with one command, the gates run, a sample test passes, the pre-commit hook is active (a bad commit is actually rejected). Product features depend on F00, never contain it.
 
-**Feature level** (one session per feature)
+**Feature level** (one session for the spec, a new one to build and close, so the context stays small)
 
 4. **Spec.** The spec, the plan and the **contract** (the verifiable items the evaluator will check) are written from the PRD feature and the decisions that apply to it. Every requirement in the spec maps to at least one contract item, or says why it does not.
 5. **Build.** The tester writes failing tests first. The developer implements until they pass and may not weaken the tester's tests (disagreements go back to the tester and, if needed, to the human).

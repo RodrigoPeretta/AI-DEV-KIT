@@ -7,6 +7,7 @@ model: sonnet
 effort: medium
 disallowedTools:
   - Agent
+  - mcp__*
   - Edit
   - Write
   - MultiEdit

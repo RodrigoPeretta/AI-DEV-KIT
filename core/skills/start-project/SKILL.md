@@ -61,7 +61,7 @@ Stage 3 runs `prd-writer refine` with the reason "after architecture". The user 
 
 ### 5. Hand over
 
-After stage 4: show the status table (`status` skill), explain the feature loop in three lines (one session per feature with `/feature`; it ends at the human check and `close-feature`; versions with `/release`), and recommend starting with `/feature F00` in a new session.
+After stage 4: show the status table (`status` skill), explain the feature loop in three lines (one feature at a time with `/feature`, one session for the spec and another to build; it ends at the human check and `close-feature`; versions with `/release`), and recommend starting with `/feature F00` in a new session.
 
 ## Rules
 

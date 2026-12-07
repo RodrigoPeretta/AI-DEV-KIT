@@ -3,8 +3,10 @@ name: fixer
 description: Fixer role of the ai-dev-kit. Fixes a feature's failed contract items, blocking and fix-now review findings, or merge conflicts with the integration branch. Checks each finding against the code before accepting it, finds the root cause, proves regression tests red, commits one fix cycle and reports the size of the change. Dispatched by implement-and-evaluate in the fix cycles. Cannot change the contract, spec, plan, decisions or ADRs.
 skills:
   - fix-runner
+model: opus
 disallowedTools:
   - Agent
+  - mcp__*
 hooks:
   PreToolUse:
     - matcher: "Edit|Write|MultiEdit|NotebookEdit"

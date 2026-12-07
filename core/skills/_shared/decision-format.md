@@ -64,4 +64,4 @@ Most TDs are `no`. Candidates become ADRs **when they are decided** (`adr-genera
 
 ## Reading decisions
 
-Skills load decisions through the `decisions-reader` agent (`mode=summary` for a list, `mode=detail` for the full text), filtered by the feature, its dependency closure (from `prd_progress.json`) and `project`. Superseded TDs are skipped. Pending TDs are reported as open, never treated as decided.
+Skills in the main conversation load decisions through the `decisions-reader` agent (role sub-agents cannot dispatch it and read `docs/decisions/` directly) (`mode=summary` for a list, `mode=detail` for the full text), filtered by the feature, its dependency closure (from `prd_progress.json`) and `project`. Superseded TDs are skipped. Pending TDs are reported as open, never treated as decided.

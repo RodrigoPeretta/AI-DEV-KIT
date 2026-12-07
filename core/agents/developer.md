@@ -3,8 +3,10 @@ name: developer
 description: Developer role of the ai-dev-kit. Implements one feature phase by phase from spec.md, plan.md and contract.md until the tester's tests and the quality gates pass, honoring decided technical decisions. Dispatched by implement-and-evaluate after the tester. Cannot change tests, the contract, the spec, the plan, decisions or ADRs.
 skills:
   - implement-feature
+model: opus
 disallowedTools:
   - Agent
+  - mcp__*
 hooks:
   PreToolUse:
     - matcher: "Edit|Write|MultiEdit|NotebookEdit"

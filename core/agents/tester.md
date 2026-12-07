@@ -7,6 +7,7 @@ model: sonnet
 effort: high
 disallowedTools:
   - Agent
+  - mcp__*
 hooks:
   PreToolUse:
     - matcher: "Edit|Write|MultiEdit|NotebookEdit"

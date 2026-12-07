@@ -5,6 +5,7 @@ model: haiku
 effort: low
 disallowedTools:
   - Agent
+  - mcp__*
   - Edit
   - Write
   - MultiEdit

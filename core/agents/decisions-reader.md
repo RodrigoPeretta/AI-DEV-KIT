@@ -1,10 +1,11 @@
 ---
 name: decisions-reader
-description: Reads the project's technical decisions (docs/decisions/) filtered by a feature, its dependency closure and project-wide decisions, and returns either a compact summary or the full text of the decisions in force. Used by spec-writer, research, architect, the role agents and review to load constraints without reading every decision file. Read-only.
+description: Reads the project's technical decisions (docs/decisions/) filtered by a feature, its dependency closure and project-wide decisions, and returns either a compact summary or the full text of the decisions in force. Used by spec-writer, research, architect and other main-conversation skills to load constraints without reading every decision file. Read-only.
 model: haiku
 effort: low
 disallowedTools:
   - Agent
+  - mcp__*
   - Edit
   - Write
   - MultiEdit

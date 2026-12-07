@@ -1,11 +1,11 @@
 ---
 name: feature
-description: "Conducts one PRD feature from start to finish in a single session, pausing between stages: picks the feature (the next ready one if none is given), creates its branch, then research (only if a technical choice is open) → spec, plan and contract → tests first, implementation, evaluation and review with fixes → human check → close. Resumes a feature at the stage where it stopped and routes problems found in the human check back into the fix cycle. Use to work on a feature ('/feature', '/feature F02'). Do NOT use for project-level work (start-project) or to cut a version (release)."
+description: "Conducts one PRD feature from start to finish, pausing between stages: picks the feature (the next ready one if none is given), creates its branch, then research (only if a technical choice is open) → spec, plan and contract → tests first, implementation, evaluation and review with fixes → human check → close. Resumes a feature at the stage where it stopped and routes problems found in the human check back into the fix cycle. Use to work on a feature ('/feature', '/feature F02'). Do NOT use for project-level work (start-project) or to cut a version (release)."
 ---
 
 # Feature (conductor)
 
-One session per feature: everything this feature needs lives in its files (spec, contract, journal, reports), so a fresh session starts clean and the context stays small. The heavy work runs in role sub-agents.
+One feature per session, in two sessions: one to specify, one to build and close. Everything the feature needs lives in its files (spec, contract, journal, reports), so the second starts clean. Every call re-reads the whole conversation, so a long session is the largest cost of a feature. The heavy work runs in role sub-agents.
 
 Shared references: `../_shared/interaction-rules.md`, `../_shared/feature-state.md`.
 
@@ -51,6 +51,16 @@ To decide whether research is needed, look for pending TDs that list the feature
 
 After each stage: show what it produced, say what comes next and ask whether to continue (`interaction-rules.md`, pause between stages).
 
+**New session after the spec.** Once the user approves the contract, commit the feature's documents on its branch and recommend building in a new session. Give the steps exactly, with the feature's ID:
+
+1. `/clear` (or open a new session)
+2. `/model sonnet` (optional, cheaper: this session only coordinates; the developer and the fixer stay on their own model. It also becomes the default for new sessions, so go back to the previous model before the next spec)
+3. `/feature F<ID>`
+
+If the user prefers to go on here, go on.
+
+**Pauses.** The conversation stays cached for about an hour; after a longer pause, the next message pays for all of it again. When the user is leaving for longer than that, or the session is already long at the human check, suggest coming back with `/clear` and `/feature F<ID>`: the stage is recovered from the files.
+
 ### 4. Human check
 
 When the feature is `verified`, the app is running and the chat shows what needs human eyes (from `implement-and-evaluate`). Wait for the user.
@@ -59,7 +69,7 @@ When the feature is `verified`, the app is running and the chat shows what needs
 
 ### 5. End
 
-After `close-feature`: show the status table and recommend opening a **new session** for the next feature (`/feature`). If the context of this session grew large before the end, say so earlier and propose continuing in a new session: the stage is recoverable from the files.
+After `close-feature`: show the status table and recommend opening a **new session** for the next feature (`/feature`). If the user also wants a version, recommend a new session for `/release` too.
 
 ## Rules
 
