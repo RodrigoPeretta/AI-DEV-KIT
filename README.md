@@ -19,6 +19,10 @@ The kit is method only. It does not ship a catalog of stacks: each project build
 
 Say what you want: "I want a system for...", "fix this", "it also needs to...", "continue". A script computes the situation when the session starts (new or existing project, team, where the work stopped, what is missing) and the `request` skill does the rest without asking about it. **First it solves, then it suggests**: in a project without documentation it offers, once and after the work is done, to generate what is missing (architecture, rules, ADRs, tests, debt). Every change leaves a short record in `docs/changes/`.
 
+## One check
+
+`node .claude/check.mjs` says whether the work can be delivered: the project's own tests, types and lint (found by itself, editable in `.claude/check.json`), secrets in what changed, and a warning about vulnerable dependencies. People, the agent and the pull request (`--github` creates the workflow) run the same command. In a project that already had problems, they are recorded and do not block; new ones do, and a fixed one cannot come back.
+
 ## Two paths
 
 `/start-project` reads your request, however short, and sizes the project:
@@ -58,6 +62,7 @@ validate.mjs       validate the kit itself (frontmatter, settings, private refer
 core/
   skills/          one skill per step of the flow; _shared/ holds references used by several skills
   agents/          role agents
+  check/           the one check command
   hooks/           agent and git hooks (the enforcement layer)
   templates/       AGENTS.md, CLAUDE.md, settings.json
 docs/

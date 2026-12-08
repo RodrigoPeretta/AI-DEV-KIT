@@ -79,6 +79,7 @@ const MAP = [
   ['core/skills', '.claude/skills'],
   ['core/agents', '.claude/agents'],
   ['core/hooks', '.claude/hooks'],
+  ['core/check', '.claude'],
 ];
 const installed = [];
 /** The project's linter must not fail because of the kit's scripts. */

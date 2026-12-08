@@ -93,10 +93,16 @@ export function situation(root) {
     kitUncommitted,
     people: countPeople((run(root, 'log', '--since=180.days', '--format=%aN|%aE') || '').split('\n')),
     remote: Boolean(run(root, 'remote')),
+    github: /github\.com/i.test(run(root, 'remote', '-v') || ''),
     process: has('docs/prd_progress.json') ? 'full' : has('docs/plan.md') ? 'short' : 'none',
     missingDocs: [],
   };
   if (s.project === 'existing') s.missingDocs = missingDocs(files, readJson(path.join(root, 'docs', 'kit.json'))?.offered);
+  if (s.project === 'existing' && s.github) {
+    const dir = path.join(root, '.github', 'workflows');
+    const on = fs.existsSync(dir) && fs.readdirSync(dir).some(f => fs.readFileSync(path.join(dir, f), 'utf8').includes('.claude/check.mjs'));
+    if (!on && !('pr-check' in (readJson(path.join(root, 'docs', 'kit.json'))?.offered || {}))) s.missingDocs.push('pr-check');
+  }
   return s;
 }
 

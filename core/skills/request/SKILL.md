@@ -45,7 +45,8 @@ Ask only what is **about the business, changes the result and cannot be found in
 In every case:
 - **Do not touch what was not asked.** No reformatting, renaming, upgrading or cleaning. Other problems you see become suggestions.
 - **Write like the code around it**: its language, names, layers, test tool and commit style.
-- **Run the project's own checks before the first edit**, so that failures that were already there are not yours. Say which ones they were.
+- **Run `node .claude/check.mjs` before the first edit**, except for a trivial one. The first time in a project it finds the checks and records the problems that were already there: commit `.claude/check.json` and `.claude/check-known.json` with the kit. A check that could not run (dependencies not installed): install them and run it again.
+- **Run it again at the end** and show its result. It has to say that the work can be delivered; a known problem that you fixed leaves the list by itself, so commit the list. Never make it pass by weakening or skipping a check. The warnings are for the user to know, not for you to fix.
 - The user's uncommitted files are theirs: never commit, stash or discard them. If they are in files you must edit, edit and leave the commit to the user.
 - With commits in the repository, work on a branch named after the work. **If the kit is not committed yet, commit it first, alone** (`.claude` and what the installer created), so that the change can be reviewed without it. Without any commit in the repository, do not commit at all; say it at the end.
 - Commits: the project's style, plus `Agent-Role: developer` and `Assisted-by: <agent>:<model>` (`../_shared/commit-format.md`).
@@ -55,7 +56,7 @@ In every case:
 1. **Reproduce it.** A test that fails because of the problem, in the project's test tool. No test tool: reproduce by running, and do not add one now. Cannot reproduce: say what you tried and ask for the one thing that is missing.
 2. **Find the cause**, not the place where it shows. Look for the same cause elsewhere; fix it there only when it is the same behavior, otherwise report it.
 3. High risk: before changing, add tests for what that code does today and must keep doing.
-4. Fix with the smallest change. The test goes green and the checks are no worse than before.
+4. Fix with the smallest change. The test goes green and the check passes.
 5. Run the app and see it, when it can run.
 
 ### Change
@@ -77,7 +78,7 @@ Show, short: what was wrong or asked, what changed, how it was proved, what you 
 
 Only now, and only once per project. Skip it if the situation lists no missing document, or if the work is not finished.
 
-**Suggest from what you saw**, with the reason and the number: "nothing explains how the 42 files connect", "3 important choices without a record". At most 4 items, the most useful first, none you cannot justify with this project's code. What each document is and when it is worth it: `reference/documents.md`. The change you were asked for is already delivered in a message **before** this question.
+**Suggest from what you saw**, with the reason and the number: "nothing explains how the 42 files connect", "3 important choices without a record". At most 4 items, the most useful first, none you cannot justify with this project's code. What each document is and when it is worth it: `reference/documents.md` (`pr-check` is the automatic check on pull requests). The change you were asked for is already delivered in a message **before** this question.
 
 Ask with `AskUserQuestion`, multiple choice: "The project already has code, but some documentation is missing. What should I generate?" in the user's language. Without that tool, list them and wait.
 

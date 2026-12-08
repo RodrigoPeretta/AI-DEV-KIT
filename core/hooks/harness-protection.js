@@ -44,9 +44,12 @@ const ALWAYS = [
   '.claude/hooks/',
   '.claude/skills/',
   '.claude/agents/',
+  '.claude/check.mjs',
+  '.claude/check-known.json',
 ];
 
 const ONCE_CREATED = [
+  '.claude/check.json',
   '.husky/',
   '.github/workflows/',
   '.github/codeowners',
@@ -128,11 +131,23 @@ const WRITE_SIGNALS = [
   /\bperl\b[^|;&]*\s-p?i/,
 ];
 
+const READ_ONLY = /^\s*(cat|head|tail|ls|grep|rg|wc|cut|sort|uniq|node \.claude\/(check\.mjs|skills\/\S+\.mjs))(\s|$)/; // running it is not changing it either
+
+/** The command without what only reads: reading the harness next to a write is not writing to it. */
+function withoutReads(command) {
+  return command
+    .replace(/\d?>&\d|[12&]?>\s*\/dev\/null/g, ' ')
+    .split(/&&|\|\||[;\n]/)
+    .filter(part => !(part.split('|').every(stage => READ_ONLY.test(stage)) && !/[<>$`&(){}]/.test(part)))
+    .join('\n');
+}
+
 /** Bash heuristic: a protected path that already exists appears in a writing command. */
 function checkBash(command, root) {
-  const cmd = String(command || '');
+  if (/check\.mjs\b[^;&|\n]*--accept/.test(String(command))) return '.claude/check-known.json';
+  const cmd = withoutReads(String(command || ''));
   if (!WRITE_SIGNALS.some(re => re.test(cmd))) return null;
-  const tokens = cmd.split(/[\s'"`;|&()<>]+/).filter(Boolean);
+  const tokens = cmd.split(/[\s'"`;|&()<>=]+/).filter(Boolean);
   for (const t of tokens) {
     const hit = matchProtected(t);
     if (!hit) continue;

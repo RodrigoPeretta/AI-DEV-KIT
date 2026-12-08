@@ -83,6 +83,7 @@ Every shell command that is not on the allow list stops the work for a human app
 
 ## Quality gates [STACK]
 
+- **`node .claude/check.mjs`: whether the work can be delivered.** Everything below plus secrets and dependencies; the pull request runs the same. What it runs is in `.claude/check.json`.
 - `<command>`: typecheck, lint (zero warnings), architecture rules, dead code and tests. Use the existing gates; do not create parallel validation.
 - `<fast command>`: the same without test suites.
 - `<commit command>`: production code only; it is what the pre-commit hook runs, so tests can be committed before the code they test.

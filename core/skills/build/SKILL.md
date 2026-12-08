@@ -101,7 +101,7 @@ Not worth it: framework behavior, getters, static rendering, styles, configurati
 
 ## 5. Check
 
-1. Run all tests, lint and the production build.
+1. Run `node .claude/check.mjs --update` (tests, types, lint, secrets, dependencies) until it says that it can be delivered, and the production build. Commit `.claude/check.json`.
 2. Go through the delivery's rules one by one: each has code, and each risky one has a test. Fix what is missing.
 3. Start the app **the way the user will** and walk the main path and one refused path, in the browser when there is a tool for it, otherwise against the running API.
 4. One pass over the diff to simplify: duplication, dead code, needless layers. Rerun the tests.

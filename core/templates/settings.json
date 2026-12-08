@@ -72,7 +72,11 @@
       "PowerShell(node .claude/skills/*)",
       "PowerShell(node .claude/hooks/*)",
       "PowerShell(node --version)",
-      "PowerShell(node -v)"
+      "PowerShell(node -v)",
+      "Bash(node .claude/check.mjs)",
+      "Bash(node .claude/check.mjs --update)",
+      "PowerShell(node .claude/check.mjs)",
+      "PowerShell(node .claude/check.mjs --update)"
     ],
     "deny": [
       "Bash(git push --force *)",
@@ -103,7 +107,9 @@
       "PowerShell(git restore *)",
       "PowerShell(git filter-branch *)",
       "PowerShell(rm -rf *)",
-      "PowerShell(Remove-Item * -Recurse *)"
+      "PowerShell(Remove-Item * -Recurse *)",
+      "Bash(node .claude/check.mjs --accept*)",
+      "PowerShell(node .claude/check.mjs --accept*)"
     ]
   },
   "hooks": {
