@@ -29,7 +29,7 @@ Operational entry point for any agent (Claude Code, Codex, Cursor) and for anyon
 
 ## Workflow (ai-dev-kit)
 
-**Start or resume the project: `/start-project`.** It sizes the project and picks the path.
+**Any request, in any words: the `request` skill.** It works out the situation and does the work at the right size. To lead a project stage by stage: `/start-project`.
 
 **Short path** (small projects): `docs/plan.md` holds the rules and deliveries; `/build` plans, builds the next delivery or makes a change, in one session and without role agents. The rest of this section does not apply.
 
@@ -46,6 +46,7 @@ The unit of work is the **PRD feature** (F00, F01, F02...). **One feature at a t
 | What | Where |
 |---|---|
 | Short path: rules, deliveries, choices | `docs/plan.md` |
+| Record of each change | `docs/changes/` |
 | PRD and status | `docs/PRD.md`, `docs/prd_progress.json` |
 | Architecture (HLD + diagrams) | `docs/architecture.md` |
 | Technical decisions (per feature or `project`) | `docs/decisions/technical-decisions-<slug>.md` |

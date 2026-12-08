@@ -54,6 +54,14 @@ fs.writeFileSync(path.join(root, '.claude', 'commit-format.json'), JSON.stringif
 const withCfg = check('feat(hooks): add guard', { env: {}, root }).ok && !check('feat(F01): x', { env: {}, root }).ok;
 if (!withCfg) fail++;
 console.log(`${withCfg ? 'ok  ' : 'FAIL'}  project config overrides the scope pattern`);
+
+// Adopted project: its own style for everybody, trailers for agents only.
+fs.writeFileSync(path.join(root, '.claude', 'commit-format.json'), JSON.stringify({ adopted: true }));
+const agentEnv = { CLAUDE_CODE_SESSION_ID: 'x' };
+const adopted = check('Corrige o cálculo.', { env: {}, root }).ok && !check('Corrige o cálculo.', { env: agentEnv, root }).ok
+  && check(['Corrige o cálculo.', '', 'Agent-Role: developer', 'Assisted-by: Claude Code:m'].join(String.fromCharCode(10)), { env: agentEnv, root }).ok;
+if (!adopted) fail++;
+console.log(`${adopted ? 'ok  ' : 'FAIL'}  adopted project keeps its own commit style`);
 fs.rmSync(root, { recursive: true, force: true });
 
 console.log(fail ? `\n${fail} failure(s)` : '\nall passed');

@@ -5,6 +5,8 @@
 //
 // - Copies core/skills, core/agents and core/hooks (without tests) to <project>/.claude/.
 // - Creates AGENTS.md and CLAUDE.md in the project root only if they do not exist.
+// - A project that already has code is ADOPTED: its instructions, commit style and line
+//   endings stay as they are; AGENTS.md gets a short block and CLAUDE.md imports it.
 // - Creates .claude/settings.json or MERGES the kit's hooks and attribution into it.
 // - Installs the commit-msg git hook (unless the project already manages its hooks).
 // - Appends to .gitignore and .gitattributes what the kit needs.
@@ -20,6 +22,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { projectFiles, codeFiles } from './core/skills/request/scripts/situation.mjs';
 
 const KIT = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -66,6 +69,11 @@ if (isGit) {
   }
 }
 
+// A project that already had code before the kit keeps its own ways (see step 3).
+const manifestPath = path.join(PROJ, '.claude', 'ai-dev-kit.json');
+const prevManifest = (() => { try { return JSON.parse(fs.readFileSync(manifestPath, 'utf8')); } catch { return null; } })();
+const adopted = fs.existsSync(manifestPath) ? Boolean(prevManifest?.adopted) : codeFiles(projectFiles(PROJ)).length > 0;
+
 // 1) Kit files → .claude/
 const MAP = [
   ['core/skills', '.claude/skills'],
@@ -73,12 +81,18 @@ const MAP = [
   ['core/hooks', '.claude/hooks'],
 ];
 const installed = [];
+/** The project's linter must not fail because of the kit's scripts. */
+function kitFile(file) {
+  const raw = fs.readFileSync(file);
+  if (!/\.js$/.test(file)) return raw; // the CommonJS ones; the others pass
+  return raw.toString('utf8').replace(/^(#!.*\r?\n)?/, '$1/* eslint-disable */\n');
+}
 for (const [from, to] of MAP) {
   const src = path.join(KIT, from);
   for (const file of walk(src)) {
     if (/\.test\.(c|m)?js$/.test(file)) continue; // tests stay in the kit
     const dest = path.join(PROJ, to, path.relative(src, file));
-    write(dest, fs.readFileSync(file));
+    write(dest, kitFile(file));
     installed.push(rel(dest));
     log.copied.push(rel(dest));
   }
@@ -99,7 +113,6 @@ if (stackSkills) {
 }
 
 // 2) Remove what the kit installed before and no longer ships
-const manifestPath = path.join(PROJ, '.claude', 'ai-dev-kit.json');
 if (fs.existsSync(manifestPath)) {
   try {
     const prev = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
@@ -112,8 +125,24 @@ if (fs.existsSync(manifestPath)) {
   } catch { log.warnings.push('previous manifest unreadable; nothing removed'); }
 }
 
-// 3) Root templates — only if missing
-for (const name of ['AGENTS.md', 'CLAUDE.md']) {
+// 3) Root templates — only if missing; in an adopted project, a managed block
+if (adopted) {
+  const block = fs.readFileSync(path.join(KIT, 'core/templates/AGENTS-existing.md'), 'utf8').trim();
+  const agents = path.join(PROJ, 'AGENTS.md');
+  const old = fs.existsSync(agents) ? fs.readFileSync(agents, 'utf8') : '';
+  const managed = /<!-- ai-dev-kit:begin[\s\S]*?<!-- ai-dev-kit:end -->/;
+  const text = managed.test(old) ? old.replace(managed, () => block) : (old ? `${old.trimEnd()}\n\n` : '# AGENTS.md\n\n') + block + '\n';
+  const lf = t => t.replaceAll(String.fromCharCode(13), ''); // git may check the file out with CRLF
+  if (lf(text) !== lf(old)) { write(agents, text); (old ? log.merged : log.created).push(old ? 'AGENTS.md (kit block)' : 'AGENTS.md'); }
+  const claude = path.join(PROJ, 'CLAUDE.md');
+  const oldClaude = fs.existsSync(claude) ? fs.readFileSync(claude, 'utf8') : '';
+  if (!/@(\.\/)?AGENTS\.md/.test(oldClaude)) {
+    write(claude, oldClaude ? `${oldClaude.trimEnd()}\n\n@AGENTS.md\n` : '@AGENTS.md\n');
+    (oldClaude ? log.merged : log.created).push(oldClaude ? 'CLAUDE.md (imports AGENTS.md)' : 'CLAUDE.md');
+  }
+  const cf = path.join(PROJ, '.claude', 'commit-format.json');
+  if (!fs.existsSync(cf)) { write(cf, JSON.stringify({ adopted: true }, null, 2) + '\n'); log.created.push('.claude/commit-format.json'); }
+} else for (const name of ['AGENTS.md', 'CLAUDE.md']) {
   const dest = path.join(PROJ, name);
   if (fs.existsSync(dest)) { log.skipped.push(`${name} (exists; compare with core/templates/${name})`); continue; }
   write(dest, fs.readFileSync(path.join(KIT, 'core/templates', name)));
@@ -215,7 +244,8 @@ if (missing.length) {
 // 7) .gitattributes — LF line endings (shell scripts and hooks break with CRLF)
 const gaPath = path.join(PROJ, '.gitattributes');
 const ga = fs.existsSync(gaPath) ? fs.readFileSync(gaPath, 'utf8') : '';
-const gaWanted = ['* text=auto eol=lf', '*.ps1 text eol=crlf', '*.cmd text eol=crlf'];
+// An adopted project: only the kit's files, or every file of the team would show as changed.
+const gaWanted = adopted ? ['.claude/** text eol=lf'] : ['* text=auto eol=lf', '*.ps1 text eol=crlf', '*.cmd text eol=crlf'];
 const gaMissing = gaWanted.filter(l => !ga.split(/\r?\n/).includes(l));
 if (gaMissing.length) {
   const block = (ga && !ga.endsWith('\n') ? '\n' : '') + (ga ? '\n# ai-dev-kit\n' : '') + gaMissing.join('\n') + '\n';
@@ -231,6 +261,7 @@ try { kitVersion = execFileSync('git', ['-C', KIT, 'describe', '--tags', '--alwa
 write(manifestPath, JSON.stringify({
   kit: 'ai-dev-kit',
   kit_version: kitVersion,
+  adopted,
   installed_at: new Date().toISOString(),
   files: installed.sort(),
   stack_files: stackSkills ? stackInstalled.sort() : prevStackFiles,
@@ -251,9 +282,9 @@ if (!isGit) {
 }
 if (isGit && !dryRun) {
   console.log('\nCommit the installed files:');
-  console.log('  git add .claude');
+  console.log('  git add .claude AGENTS.md CLAUDE.md .gitignore .gitattributes');
   console.log(`  git commit -m "chore(project): ${stackSkills ? 'install stack skills' : 'install ai-dev-kit'}"`);
 }
 console.log('\nNext steps:');
 console.log('  1. Open Claude Code IN THE PROJECT FOLDER (skills and hooks load from the session folder).');
-console.log('  2. Run /start-project.');
+console.log('  2. Say what you want, in your own words: "I want to build...", "fix...", "continue".');

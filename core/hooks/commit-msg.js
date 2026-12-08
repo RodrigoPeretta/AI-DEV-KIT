@@ -23,7 +23,12 @@
  *
  * Optional project config: .claude/commit-format.json
  *   { "scopes": "^(F\\d{2,3}|project|release)$", "requireScope": true,
- *     "maxHeader": 72, "roles": ["..."], "extraTrailers": ["..."] }
+ *     "maxHeader": 72, "roles": ["..."], "extraTrailers": ["..."],
+ *     "adopted": true }
+ *
+ * "adopted" (written by the installer in projects that started without the kit): the
+ * project keeps its own commit style and people are not checked; only agent commits are,
+ * and only for their two trailers.
  *
  * Usage: node commit-msg.js <path-to-COMMIT_EDITMSG>   (exit 1 = rejected)
  */
@@ -88,7 +93,16 @@ function check(message, { env = process.env, root = process.cwd() } = {}) {
   const header = lines[0];
   if (/^(Merge |Revert ")/.test(header) || /^(fixup|squash|amend)! /.test(header)) return { ok: true, skipped: 'git-generated' };
 
+  const isAgent = Boolean(env.CLAUDE_CODE_SESSION_ID) || env.AI_DEV_KIT_AGENT === '1';
   const errors = [];
+  if (cfg.adopted) {
+    if (!isAgent) return { ok: true, skipped: 'adopted' };
+    const { trailers } = parseTrailers(lines);
+    for (const token of ['Agent-Role', 'Assisted-by']) {
+      if (!trailers.some(t => t.token.toLowerCase() === token.toLowerCase())) errors.push(`agent commits need an "${token}" trailer`);
+    }
+    return { ok: errors.length === 0, errors };
+  }
   const m = /^([a-z]+)(?:\(([^()\s]+)\))?(!)?: (.+)$/.exec(header);
   if (!m) {
     errors.push(`header "${header}" is not "<type>(<scope>): <subject>"`);
@@ -110,7 +124,6 @@ function check(message, { env = process.env, root = process.cwd() } = {}) {
   }
   const get = token => trailers.find(t => t.token.toLowerCase() === token.toLowerCase());
 
-  const isAgent = Boolean(env.CLAUDE_CODE_SESSION_ID) || env.AI_DEV_KIT_AGENT === '1';
   if (isAgent) {
     const role = get('Agent-Role');
     const roles = cfg.roles || ROLES;

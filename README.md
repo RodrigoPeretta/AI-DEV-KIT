@@ -15,6 +15,10 @@ The method behind it is described in [docs/FRAMEWORK.md](docs/FRAMEWORK.md).
 
 The kit is method only. It does not ship a catalog of stacks: each project builds its own (coding guideline, scripts, gates) with help from the kit, which keeps a list of vetted external guidelines per language.
 
+## One entry
+
+Say what you want: "I want a system for...", "fix this", "it also needs to...", "continue". A script computes the situation when the session starts (new or existing project, team, where the work stopped, what is missing) and the `request` skill does the rest without asking about it. **First it solves, then it suggests**: in a project without documentation it offers, once and after the work is done, to generate what is missing (architecture, rules, ADRs, tests, debt). Every change leaves a short record in `docs/changes/`.
+
 ## Two paths
 
 `/start-project` reads your request, however short, and sizes the project:
@@ -42,7 +46,9 @@ node ai-dev-kit/install.mjs <project-folder>          # --dry-run to only list
 - Installs the `commit-msg` git hook, or tells you how to wire it if the project already manages hooks (husky).
 - Reinstalling updates: kit files that are no longer in the kit are removed from the project.
 
-Then open Claude Code in the project folder and run `/start-project`.
+- A project that **already has code** is adopted: its instructions, commit style and line endings stay, and people's commits are not checked.
+
+Then open Claude Code in the project folder and say what you want, in your own words.
 
 ## Layout
 

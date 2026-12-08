@@ -129,5 +129,6 @@ Status `check`, commit, and **wait**. Problems found: fix (reproducing test firs
 1. Read `docs/plan.md` and `docs/architecture.md` first, then only the code they point to. Say which rules the change touches and what else they affect; ask only if two readings give different products.
 2. Update the rules in `docs/plan.md` first. A bug needs no rule change, only a test that fails because of it.
 3. A branch named after the change, steps 4 to 6. A trivial change (text, color, a field's label) goes straight to the code, with no plan edit.
+4. Except for a trivial one, record it in `docs/changes/` (format in `../request/SKILL.md`, Record).
 
 **When it stops being small** (several people working at the same time, many features still to come, outside audit), say so and offer the full path: `/start-project full`. It is the user's choice.
