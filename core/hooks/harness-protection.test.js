@@ -18,6 +18,8 @@ const edit = p => JSON.stringify({ tool_name: 'Edit', tool_input: { file_path: p
 const write = p => JSON.stringify({ tool_name: 'Write', tool_input: { file_path: p } });
 const bash = c => JSON.stringify({ tool_name: 'Bash', tool_input: { command: c } });
 
+const ps = c => JSON.stringify({ tool_name: 'PowerShell', tool_input: { command: c } });
+
 const cases = [
   // [description, input, expected exit]
   ['settings.json (always)', edit(at('.claude/settings.json')), 2],
@@ -51,6 +53,29 @@ const cases = [
   ['bash: accept problems (people only)', bash('node .claude/check.mjs --accept'), 2],
   ['known problems (always)', edit(at('.claude/check-known.json')), 2],
   ['bash: npm test', bash('npm test'), 0],
+  ['bash: document that mentions the check', bash("cat > docs/changes/a.md <<'E'\nVerified with `node .claude/check.mjs`.\nE\ngit add docs && git commit -q -F - <<'M'\nsee .claude/settings.json > x\nM"), 0],
+  ['bash: document, and then a write to the harness', bash("cat > docs/a.md <<'E'\nx\nE\nrm .claude/settings.json"), 2],
+  ['bash: script that writes to the harness', bash("cat > x.sh <<'E'\nrm .claude/settings.json\nE\nsh x.sh"), 2],
+  ['bash: move the whole folder', bash('mv .claude old'), 2],
+  ['bash: remove a folder without the slash', bash('rm -r .claude/hooks'), 2],
+  ['bash: script that writes', bash("node -e \"require('fs').writeFileSync('.claude/settings.json','{}')\""), 2],
+  ['bash: commit the kit and edit the project', bash("git add .claude && git commit -qm x; sed -i 's/a/b/' src/a.ts"), 0],
+  ['ps: Set-Content', ps('Set-Content -Path .claude\\settings.json -Value "{}"'), 2],
+  ['ps: lower case, full path', ps('"{}" | out-file "' + at('.claude\\settings.json') + '"'), 2],
+  ['ps: redirection', ps('"{}" > .\\.claude\\settings.json'), 2],
+  ['ps: Remove-Item hooks', ps('Remove-Item .claude\\hooks -Recurse -Force'), 2],
+  ['ps: alias', ps('del .claude\\hooks\\commit-msg.js'), 2],
+  ['ps: alias in a pipeline', ps('gci .claude\\hooks | ri -Force'), 2],
+  ['ps: rename the whole folder', ps('Rename-Item .claude old'), 2],
+  ['ps: read, change and write back', ps('(Get-Content .claude\\settings.json) -replace "a","b" | Set-Content .claude\\settings.json'), 2],
+  ['ps: .NET write', ps('[System.IO.File]::WriteAllText(".claude/settings.json", "{}")'), 2],
+  ['ps: existing workflow', ps('Add-Content ' + at('.github\\workflows\\ci.yml') + ' x'), 2],
+  ['ps: accept problems (people only)', ps('node .claude\\check.mjs --accept'), 2],
+  ['ps: read', ps('Get-Content .claude\\settings.json | Select-String hooks'), 0],
+  ['ps: read and edit the project', ps('Get-Content .claude\\settings.json; Set-Content src\\a.ts x'), 0],
+  ['ps: run the check', ps('node .claude/check.mjs 2>$null | Select-Object -Last 20'), 0],
+  ['ps: edit the project', ps('Set-Content src\\a.ts x; Remove-Item src\\b.ts'), 0],
+  ['ps: command about the project only', ps('copy src\\a.ts src\\b.ts'), 0],
   ['invalid input', 'not json', 0],
 ];
 

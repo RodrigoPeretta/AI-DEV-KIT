@@ -18,8 +18,8 @@
  *
  * Coverage:
  *   - Edit / Write / MultiEdit / NotebookEdit: every target path is checked.
- *   - Bash: best-effort heuristic — blocks commands that write (redirection,
- *     sed -i, tee, cp, mv, rm, truncate, git checkout --) to a protected path.
+ *   - Bash and PowerShell: best-effort heuristic — blocks commands that write
+ *     (redirection, sed -i, cp, rm, Set-Content, Remove-Item...) to a protected path.
  *     It does not prove that no bypass exists; the final guarantee is human review.
  *
  * Implementation inspired by ECC's config-protection hook (MIT), which protects
@@ -129,27 +129,49 @@ const WRITE_SIGNALS = [
   /\b(tee|cp|mv|rm|truncate|chmod|install)\b/,
   /\bgit\s+(checkout|restore)\b[^|;&]*\s--\s/,
   /\bperl\b[^|;&]*\s-p?i/,
+  // PowerShell
+  /\b(Set|Add|Clear)-Content\b|\bOut-File\b|\bTee-Object\b|\b(New|Copy|Move|Rename|Remove|Set|Clear)-Item\b|\bSet-ItemProperty\b|\bExpand-Archive\b|-OutFile\b/i,
+  /\bIO\.(File|Directory|StreamWriter)(Info)?\b.*(Write|Append|Delete|Copy|Move|Replace|Create|Open|new)/i,
+  // Scripts written in the command itself
+  /writeFile|appendFile|\bunlink|\brmSync|copyFile|\brename(Sync)?\(|write_text|write_bytes|\bopen\([^)]*,\s*['"][wa+]|\bshutil\b|\bos\.(remove|replace|rename)/,
 ];
+// Short names that only mean a write in PowerShell, and only where a command starts.
+const PS_ALIASES = /(^|[;|&({\n]\s*)(sc|ac|clc|ni|cpi|copy|mi|move|rni|ren|ri|del|erase|rd|rmdir|mkdir|md)\s/im;
 
-const READ_ONLY = /^\s*(cat|head|tail|ls|grep|rg|wc|cut|sort|uniq|node \.claude\/(check\.mjs|skills\/\S+\.mjs))(\s|$)/; // running it is not changing it either
+// Only reads, or only runs the kit: that is not changing it.
+const READ_ONLY = new RegExp('^\\s*(' + [
+  'cat|head|tail|ls|grep|rg|wc|cut|sort|uniq',
+  'git (add|status|diff|log|show)',
+  'node \\.claude[\\\\/](check\\.mjs|skills[\\\\/]\\S+\\.mjs)',
+  'Get-(Content|ChildItem|Item|FileHash)|gc|gci|dir|type|Select-(String|Object)|sls|select|Measure-Object|Sort-Object|Test-Path|Resolve-Path|Out-(Null|String|Host)|Format-(List|Table)|ConvertFrom-Json',
+].join('|') + ')(\\s|$)', 'i');
 
 /** The command without what only reads: reading the harness next to a write is not writing to it. */
 function withoutReads(command) {
   return command
-    .replace(/\d?>&\d|[12&]?>\s*\/dev\/null/g, ' ')
+    // A document or a commit message that mentions the harness is text, not a command.
+    .replace(/^(.*(?:\bcat\s*>>?\s*[^\s;|&<>]+\.(?:md|txt)|\bgit commit\b[^\n;|&<>]*-F -)\s*<<-?\s*(['"])(\w+)\2)([^\n]*)\n[\s\S]*?\n\3(?=\n|$)/gm, (_, head, q, tag, rest) => head.replace(/<<.*$/, '') + rest)
+    .replace(/\d?>&\d|[12&*]?>\s*(\/dev\/null|\$null)/gi, ' ')
     .split(/&&|\|\||[;\n]/)
     .filter(part => !(part.split('|').every(stage => READ_ONLY.test(stage)) && !/[<>$`&(){}]/.test(part)))
     .join('\n');
 }
 
-/** Bash heuristic: a protected path that already exists appears in a writing command. */
-function checkBash(command, root) {
-  if (/check\.mjs\b[^;&|\n]*--accept/.test(String(command))) return '.claude/check-known.json';
+/** A protected path written as a folder (".claude", ".claude/hooks"), which takes what is inside. */
+function matchFolder(token) {
+  const p = normalize(token).replace(/\/?\*?$/, '');
+  if (/(^|\/)\.claude$/.test(p)) return { entry: '.claude/hooks/', level: 'always' };
+  return matchProtected(p + '/');
+}
+
+/** Shell heuristic (Bash and PowerShell): a protected path that already exists appears in a writing command. */
+function checkShell(command, root, powershell) {
+  if (/check\.mjs\b[^;&|\n]*--accept/i.test(String(command))) return '.claude/check-known.json';
   const cmd = withoutReads(String(command || ''));
-  if (!WRITE_SIGNALS.some(re => re.test(cmd))) return null;
-  const tokens = cmd.split(/[\s'"`;|&()<>=]+/).filter(Boolean);
+  if (!WRITE_SIGNALS.some(re => re.test(cmd)) && !(powershell && PS_ALIASES.test(cmd))) return null;
+  const tokens = cmd.split(/[\s'"`;|&()<>=,{}[\]]+/).filter(Boolean);
   for (const t of tokens) {
-    const hit = matchProtected(t);
+    const hit = matchProtected(t) || matchFolder(t);
     if (!hit) continue;
     if (hit.level === 'always' || !gateWritable(t, root)) return hit.entry;
   }
@@ -175,8 +197,8 @@ function run(raw, root = process.env.CLAUDE_PROJECT_DIR || process.cwd()) {
   try { input = raw && raw.trim() ? JSON.parse(raw) : {}; } catch { return { exitCode: 0 }; }
   const tool = input.tool_name || '';
   const ti = input.tool_input || {};
-  if (tool === 'Bash') {
-    const hit = checkBash(ti.command, root);
+  if (tool === 'Bash' || tool === 'PowerShell') {
+    const hit = checkShell(ti.command, root, tool === 'PowerShell');
     return hit ? block(hit, matchProtected(hit).level) : { exitCode: 0 };
   }
   for (const p of targetPaths(ti)) {
@@ -187,7 +209,7 @@ function run(raw, root = process.env.CLAUDE_PROJECT_DIR || process.cwd()) {
   return { exitCode: 0 };
 }
 
-module.exports = { run, matchProtected, checkBash };
+module.exports = { run, matchProtected, checkShell };
 
 if (require.main === module) {
   let raw = '';
