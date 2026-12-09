@@ -33,6 +33,7 @@ Then read it a second time looking only for what would make the product wrong:
 - **Who sees and does what**, for each kind of user, and through the API as much as through the screen.
 - **Consequences**: what else changes when a record is edited, cancelled or deleted; when two people act at once; when half of an operation fails; at the exact limit of a number or a date.
 - **Obsolete choices**: a requested version out of support.
+- **Cheap now, expensive later** (`../_shared/cheap-now.md`): for a personal product, one question on whether others could use it one day; its defaults go to the technical choices either way.
 
 Ask **one round, at most 4 questions, with the question tool** (`AskUserQuestion`), so that the user answers by clicking, never by typing codes. Only those whose answer changes what the user would see. For a vague request, make one of them multiple choice, with the features people usually want in this kind of product. Each has a recommended answer, the simplest one that respects the request. Everything else becomes an assumption in the plan. If nothing qualifies, ask nothing.
 
@@ -127,7 +128,7 @@ Status `check`, commit, and **wait**. Problems found: fix (reproducing test firs
 ## Changes
 
 1. Read `docs/plan.md` and `docs/architecture.md` first, then only the code they point to. Say which rules the change touches and what else they affect; ask only if two readings give different products.
-2. Update the rules in `docs/plan.md` first. **A change that goes against a rule** is a question by click before any edit (change it for everyone, an exception, or leave it), unless the request itself says the rule changes. A bug needs no rule change, only a test that fails because of it. The check then puts the tests of the touched rules to the proof (`../request/SKILL.md`, Rules).
+2. Update the rules in `docs/plan.md` first. **A change that goes against a rule** is a question by click before any edit (change it for everyone, an exception, or leave it), unless the request itself says the rule changes. A bug needs no rule change, only a test that fails because of it. The check then puts the tests of the touched rules to the proof (`../_shared/rules-format.md`).
 3. A branch named after the change, steps 4 to 6. A trivial change (text, color, a field's label) goes straight to the code, with no plan edit.
 4. Except for a trivial one, record it in `docs/changes/` (format in `../request/SKILL.md`, Record).
 

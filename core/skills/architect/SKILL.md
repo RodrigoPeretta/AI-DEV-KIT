@@ -22,7 +22,7 @@ Read the whole PRD and any existing project decisions (`decisions-reader`, `feat
 Cover these topics in order, skipping what the PRD, the code or a decided TD already settles:
 1. **Shape**: one deployable full-stack app, separate frontend and backend, or services; workers.
 2. **Stack**: language, framework, database, data access, frontend approach, with versions. Respect a stated preference and confirm it.
-3. **Data**: main entities and ownership; per-user or multi-tenant isolation.
+3. **Data**: main entities and ownership; per-user or multi-tenant isolation. Apply `../_shared/cheap-now.md`: its defaults are clear decisions, recorded with their reason, even for a product with one user.
 4. **Identity**: authentication, session model, authorization model.
 5. **Integration and asynchrony**: external services, background work, real-time delivery (polling, SSE, WebSocket), queues.
 6. **Cross-cutting**: security boundaries, configuration and secrets, logging and errors, performance expectations.

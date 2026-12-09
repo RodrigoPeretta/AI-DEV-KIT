@@ -16,7 +16,7 @@ Read `## Language` in `AGENTS.md`. Talk with the user in the conversation langua
 
 - Anything the user must approve (an understanding, a summary, a list of decisions, a proposal) goes in a **visible chat message first**, complete, and the approval is asked in the chat right after. Never ask for approval of something the user cannot see on the screen (a collapsed summary, a file they did not open, a dialog that hides the text).
 - Long understandings are shown **in parts** (one block per area, about 200–300 words) and confirmed part by part, then summarized once at the end.
-- Decision dialogs (`AskUserQuestion`) are fine for **choices**, as long as each question carries its own context: one line of why it matters, the recommended option first with "(Recommended)", and the trade-off of each option in its description. The dialog can cover earlier text, so the question must stand on its own.
+- **A choice is asked with the question tool** (`AskUserQuestion`), never as a numbered list to answer by typing: yes or no, one of a few options, accept, reject or later. Text only for what needs the user's own words (an idea, a name, an example). Decision dialogs are fine for **choices** as long as each question carries its own context: one line of why it matters, the recommended option first with "(Recommended)", and the trade-off of each option in its description. The dialog can cover earlier text, so the question must stand on its own.
 
 ## Depth
 

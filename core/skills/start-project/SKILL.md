@@ -52,7 +52,7 @@ An existing codebase (brownfield): say so; the analyst and architect stages desc
 ### 4. Stage 0: language and working mode
 
 Only what `AGENTS.md` still has as `<to be defined>`:
-1. **Language**: conversation and documents (commit messages are always English).
+1. **Language**: conversation and documents (commit messages are always English). Take it from how the user writes, without asking, and **say it in one line** ("I will talk and write the documents in Portuguese; commits stay in English") so the user can change it.
 2. **Depth**: `simple`, `normal` (recommended) or `advanced` (see `interaction-rules.md`).
 3. **Human check**: `essential` (recommended) or `complete`.
 4. **Integration**: `develop` (recommended: features merge into `develop`, `/release` promotes versions to `main`) or `trunk`.

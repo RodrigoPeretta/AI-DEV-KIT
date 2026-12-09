@@ -71,20 +71,7 @@ In every case:
 
 ### Rules
 
-A change or fix that creates, changes or restores a **business rule** (who can, when, how much, what is refused; not texts, looks or technical details) leaves it in `docs/rules.md`, or in the Rules of `docs/plan.md` if the project has one. Only the rules that this work touches; never a survey of the system.
-
-```markdown
-# Rules
-
-## <area>
-- **R7.** Who has a late loan cannot renew, not even the items on time. (`src/domain/loans.ts`; since 2026-12-08, before: renewing freed the person)
-```
-
-- One verifiable sentence in the user's language; what comes between parentheses is where it lives and its history. Next free number; a number is never used again. No heading of area until there are several.
-- **The number goes in the name of each test of the rule**: `it('R7: ...')`, `R7_Refuses...()` in C#, `test_R7_...` in Python. Existing tests of it are renamed, not duplicated.
-- A rule's test has **the refused case, the accepted one and the exact limit**, and checks the reason of the refusal, not only that something failed.
-- **The check puts those tests to the proof**: in a copy, it undoes the change and breaks the new code on purpose. `✗` on a line: the test does not notice that line's lock being taken away; write the missing case. `!` on a line: look at it; a limit of the rule needs its case, the rest can stay. A line that is certainly not a rule may get the comment `check:not-a-rule`, and you tell the user.
-- **High risk only**: dispatch the `checker` agent once with the rules touched, their tests and the diff's base, asking for the case that the rule implies and no test covers. Write a test for each one that it proves.
+A change or fix that creates, changes or restores a **business rule** leaves it numbered, with its tests named by the number: `../_shared/rules-format.md` (format, tests, what the check says, high risk). Only the rules that this work touches.
 
 ### Record
 

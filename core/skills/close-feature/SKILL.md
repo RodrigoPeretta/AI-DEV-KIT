@@ -34,6 +34,8 @@ List this feature's entries in `docs/tech-debt.md` with a recommendation for eac
 
 ### 3. As built
 
+In `docs/rules.md`, each rule of this feature says where it lives (the file between the parentheses), as built.
+
 Append `## As built` to the feature's `spec.md`: what changed between plan and code, from the fix commits, the `Ruling:` trailers (`git log <base>..HEAD`), the debt entries and the human check. Short, factual, one line per change.
 
 ### 4. Rulings → decisions
@@ -58,7 +60,7 @@ On the feature branch: `docs(F<ID>): close feature` (`Agent-Role: orchestrator`,
 
 1. Integration branch from `prd_progress.json` (`develop` or `main`). If the feature lives in a linked worktree, run the merge in the main worktree (`git -C <main worktree path>`).
 2. `git switch <integration>` and `git merge --no-ff --no-commit <feature branch>`.
-3. **Re-test the merge result** before committing it: the full gate (`check`). If it fails, `git merge --abort`, leave the feature `verified`, and report the failure (it usually means the integration branch moved; resume the feature cycle to sync).
+3. **Re-test the merge result** before committing it: the full gate (`check`) and `node .claude/check.mjs`, which must say that it can be delivered (business rules included). If it fails, `git merge --abort`, leave the feature `verified`, and report the failure (it usually means the integration branch moved; resume the feature cycle to sync).
 4. With the merge still uncommitted, update the feature in `prd_progress.json`: `status: done`, `completed_at`, `updated_at`. Regenerate `docs/ROADMAP.md` (`status --write-roadmap`) if the project keeps it.
 5. Commit the merge with the feature-merge message from `commit-format.md` (summary, verified criteria, evidence, resolved findings, ADRs, risks, `Human-check:` trailer, `Agent-Role: orchestrator`, `Assisted-by`).
 6. Delete the feature branch with `git branch -d` (only merged branches). For a linked worktree, offer to remove it when it is clean.

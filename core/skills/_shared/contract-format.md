@@ -17,6 +17,7 @@
 ## Gates
 - **<name>**: `<command>`. <what passing means>
 (Prefer the project's single wrapper command when one exists.)
+- **kit check**: `node .claude/check.mjs`. Always present: it adds secrets, dependencies and the business rules (each with tests that notice when the code is broken).
 
 ## Coverage
 | Requirement | Source | Items |

@@ -15,10 +15,15 @@ What this feature delivers and how it fits the architecture (components touched 
 **Excluded:** ... (with where it lives instead, if anywhere)
 
 ## 3. Requirements
-Numbered, testable statements. The contract's Coverage table references them.
-- **R1** <behavior>
-- **R2** <error case: when ..., the user sees ...>
-- **R3** <UI requirement: the time zone select is searchable>
+Testable statements. The contract's Coverage table references them.
+
+**Business rules** (who can, when, how much, what is refused): the project's numbers, the same as in `docs/rules.md`; their tests carry the number.
+- **R14** <a date that only becomes more precise is not a delay>
+
+**Other requirements** (behavior, error cases, UI, constraints): numbered in this spec only.
+- **S1** <behavior>
+- **S2** <error case: when ..., the user sees ...>
+- **S3** <UI requirement: the time zone select is searchable>
 
 ## 4. Design
 - **Components:** modules, routes, jobs and their responsibilities (paths and exported names the tests will import).

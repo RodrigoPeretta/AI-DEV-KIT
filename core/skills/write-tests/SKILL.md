@@ -42,7 +42,7 @@ For each contract item, choose the lowest test level that proves the behavior be
 | `UI` | Component test if the project has that setup; otherwise "evaluator only" |
 | `E2E` | Automated end-to-end test only if the testing strategy asks for them in the repository; otherwise "evaluator only" |
 
-Also cover the spec's error-handling cases and the boundaries the items imply (empty, invalid, unauthorized, someone else's data). Name or comment each test with the item it proves (`covers API-TASKS-03`). Keep the item → test list for the report.
+Also cover the spec's error-handling cases and the boundaries the items imply (empty, invalid, unauthorized, someone else's data). Name or comment each test with the item it proves (`covers API-TASKS-03`). **A test of a business rule starts its name with the rule's number** (`R14: ...`, `R14_...` in C#), as in `../_shared/rules-format.md`, and has the refused case, the accepted one and the exact limit. Keep the item → test list for the report.
 
 ### 4. Write
 

@@ -5,7 +5,7 @@ description: "Writes a PRD feature's spec.md, plan.md and contract.md from the P
 
 # Spec Writer
 
-Shared references: `../_shared/contract-format.md`, `../_shared/decision-format.md`, `../_shared/prd-format.md`, `../_shared/interaction-rules.md`. Templates: `reference/spec-and-plan.md`.
+Shared references: `../_shared/contract-format.md`, `../_shared/decision-format.md`, `../_shared/prd-format.md`, `../_shared/interaction-rules.md`, `../_shared/rules-format.md`. Templates: `reference/spec-and-plan.md`.
 
 ## Input
 
@@ -24,6 +24,7 @@ Stop and explain when:
 
 - The feature in the PRD (story, capabilities, experience, errors, provides, acceptance criteria) and the cross-feature criteria it owns.
 - `docs/architecture.md`, `AGENTS.md`, `docs/tech-debt.md` (open items scheduled for this feature).
+- `docs/rules.md`: the business rules already in force. A behavior of this feature that goes against one is a question before writing (`rules-format.md`, Contradictions).
 - Decisions in force for the feature, its dependency closure and `project` (`decisions-reader`, `mode=detail`). They are constraints.
 - The project guideline (`.claude/skills/project-guideline/SKILL.md`): where things go, the reference file to copy for each kind, the base components.
 - The code that exists (patterns to follow, modules to reuse) and the specs and contracts of earlier features (conventions for fixtures, test data, configuration: reuse them, never invent a parallel one).
@@ -42,7 +43,8 @@ Show in a visible message, in parts: scope (included and excluded), the main beh
 ### 5. Write the documents
 
 In `docs/F<ID>-<slug>/`, in the document language, using `reference/spec-and-plan.md` and `../_shared/contract-format.md`:
-- `spec.md`: what will be built and how it fits the architecture, with numbered requirements (so they can be referenced from the contract).
+- `spec.md`: what will be built and how it fits the architecture, with its **business rules** (`R<n>`, the project's numbers) and its other requirements (`S1`, `S2`...), so they can be referenced from the contract.
+- `docs/rules.md`: add this feature's business rules, or update the ones it changes, in the format of `rules-format.md` (with `F<ID>` and the PRD's reference). The tester names their tests by those numbers, and the check blocks the delivery while one has no test.
 - `plan.md`: phases small enough for one commit each, each with its steps, files, what it reuses (components, reference files) and done criterion. Phases are ordered so each one leaves the build green.
 - `contract.md`: observable items per surface, the Prerequisites and the Gates.
 
