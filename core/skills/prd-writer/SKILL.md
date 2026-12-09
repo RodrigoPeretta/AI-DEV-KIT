@@ -63,7 +63,7 @@ Show the understanding in a visible message, **one part at a time** (why, users,
 - `docs/prd_progress.json` with every feature `pending` (schema in `feature-state.md`), `integration_branch` from `AGENTS.md` (`develop` by default).
 - Commit both: `docs(project): add PRD and feature tracking` with `Agent-Role: analyst` and `Assisted-by`.
 
-End with the feature table (ID, name, wave, depends on) and the open questions, and say what comes next (architecture, normally through `start-project`).
+End with the feature table (ID, name, wave, depends on) and the open questions, and say what comes next as the command to type: the architecture, `/architect`, in a new session. After `refine`, the next is `/project-base`.
 
 ## Refine mode
 

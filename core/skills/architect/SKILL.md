@@ -64,7 +64,7 @@ Before saving: diagram components match the Components section; every decided TD
 
 1. Update `## Project` in `AGENTS.md`: the stack line with versions and the architecture link.
 2. Commit: `docs(project): add architecture, decisions and ADRs` (`Agent-Role: architect`, `Assisted-by`), staging the architecture, the decisions file, the ADRs and `AGENTS.md`.
-3. Report: decisions (refs, assumed defaults), ADRs created, open risks. Next step: refinement of the PRD (`prd-writer refine`) and then `project-base`, normally through `start-project`.
+3. Report: decisions (refs, assumed defaults), ADRs created, open risks. Next step, said as the command to type: refinement of the PRD (`/prd-writer refine`), then the project base (`/project-base`). Offer to continue in this session when it is still small; otherwise recommend a new session with that command.
 
 ## Rules
 
