@@ -15,10 +15,14 @@
 // - Writes .claude/ai-dev-kit.json (kit version + installed files). Reinstalling updates;
 //   files the kit installed before and no longer ships are removed.
 //
+// node install.mjs --machine   once per computer: installs the personal skill "install-kit", so that
+// "install the kit here" works in any project. --dry-run shows what it would write.
+//
 // Run by the human (or with their approval): once installed, the harness-protection hook
 // stops the agent from editing .claude/. Skill changes are made in the kit and reinstalled.
 
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -31,6 +35,15 @@ const stackSkills = args.includes('--stack-skills');
 const target = args.find(a => !a.startsWith('--'));
 
 function die(msg) { console.error(`error: ${msg}`); process.exit(1); }
+
+if (args.includes('--machine')) {
+  const dest = path.join(os.homedir(), '.claude', 'skills', 'install-kit', 'SKILL.md');
+  const text = fs.readFileSync(path.join(KIT, 'core/templates/install-kit-skill.md'), 'utf8').replaceAll('{{KIT}}', KIT.split(path.sep).join('/'));
+  if (fs.existsSync(dest) && !fs.readFileSync(dest, 'utf8').includes('ai-dev-kit')) die(`${dest} exists and is not the kit's`);
+  if (!dryRun) { fs.mkdirSync(path.dirname(dest), { recursive: true }); fs.writeFileSync(dest, text); }
+  console.log(`${dryRun ? 'would write' : 'wrote'} ${dest}\nIn any project, say "install the kit here".`);
+  process.exit(0);
+}
 if (!target) die('give the project folder: node install.mjs <project-folder> [--dry-run]');
 const PROJ = path.resolve(target);
 if (!fs.existsSync(PROJ) || !fs.statSync(PROJ).isDirectory()) die(`folder not found: ${PROJ}`);
@@ -162,17 +175,26 @@ if (!fs.existsSync(settingsPath)) {
   catch { die('.claude/settings.json exists but is not valid JSON; fix it and run again'); }
   const changes = [];
   current.hooks ??= {};
-  let added = 0;
+  let added = 0, updated = 0;
   for (const [event, entries] of Object.entries(kitSettings.hooks)) {
     current.hooks[event] ??= [];
     const existingCmds = new Set(current.hooks[event].flatMap(e => (e.hooks || []).map(h => h.command)));
     for (const entry of entries) {
-      if (entry.hooks.every(h => existingCmds.has(h.command))) continue;
+      if (entry.hooks.every(h => existingCmds.has(h.command))) {
+        // The kit's own hook, installed by an older version that watched fewer tools.
+        const same = current.hooks[event].find(e => JSON.stringify((e.hooks || []).map(h => h.command)) === JSON.stringify(entry.hooks.map(h => h.command)));
+        if (same && entry.matcher) {
+          const tools = new Set([...(same.matcher || '').split('|'), ...entry.matcher.split('|')].filter(Boolean));
+          if (same.matcher && same.matcher !== '*' && tools.size > same.matcher.split('|').length) { same.matcher = [...tools].join('|'); updated++; }
+        }
+        continue;
+      }
       current.hooks[event].push(entry);
       added++;
     }
   }
   if (added) changes.push(`+${added} hooks`);
+  if (updated) changes.push(`${updated} hooks watch more tools`);
   current.permissions ??= {};
   for (const key of ['allow', 'deny']) {
     const list = new Set(current.permissions[key] || []);

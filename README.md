@@ -17,7 +17,7 @@ The kit is method only. It does not ship a catalog of stacks: each project build
 
 ## One entry
 
-Say what you want: "I want a system for...", "fix this", "it also needs to...", "continue". A script computes the situation when the session starts (new or existing project, team, where the work stopped, what is missing) and the `request` skill does the rest without asking about it. **First it solves, then it suggests**: in a project without documentation it offers, once and after the work is done, to generate what is missing (architecture, rules, ADRs, tests, debt). Every change leaves a short record in `docs/changes/`.
+Say what you want: "I want a system for...", "fix this", "it also needs to...", "continue". A script computes the situation when the session starts (new or existing project, team, where the work stopped, what is missing) and the `request` skill does the rest without asking about it. **First it solves, then it suggests**: in a project without documentation it offers, once and after the work is done, one page that explains how the project works; ADRs, rules and tests are offered when the work shows the need. Every change leaves a short record in `docs/changes/`.
 
 ## One check
 
@@ -51,6 +51,8 @@ node ai-dev-kit/install.mjs <project-folder>          # --dry-run to only list
 - Reinstalling updates: kit files that are no longer in the kit are removed from the project.
 
 - A project that **already has code** is adopted: its instructions, commit style and line endings stay, and people's commits are not checked.
+
+`node ai-dev-kit/install.mjs --machine`, once per computer, lets you say "install the kit here" in any project instead of typing the command.
 
 Then open Claude Code in the project folder and say what you want, in your own words.
 

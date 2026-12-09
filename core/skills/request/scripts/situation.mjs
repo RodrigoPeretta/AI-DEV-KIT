@@ -12,7 +12,7 @@ import { pathToFileURL } from 'node:url';
 
 const CODE = /\.(cs|fs|vb|[cm]?[jt]sx?|vue|svelte|py|java|kt|go|rb|php|rs|dart|swift|scala|c|cc|cpp|h|hpp|sql|pas|dpr|razor|cshtml|aspx)$/i;
 const NOT_CODE = /(^|\/)(\.claude|node_modules|vendor|dist|build|bin|obj|\.next|\.git)\//;
-const TEST = /(^|[\/_.-])(tests?|specs?|__tests__|e2e)([\/_.-]|$)|tests?\.cs$|test\.(java|kt)$/i;
+export const TEST = /(^|[\/_.-])(tests?|specs?|__tests__|e2e)([\/_.-]|$)|tests?\.cs$|test\.(java|kt)$/i;
 const MAIN = ['main', 'master', 'develop', 'trunk'];
 
 const run = (root, ...a) => {
@@ -51,15 +51,11 @@ export function countPeople(lines) {
   return groups.length;
 }
 
-/** Documents that a project with code should have and this one does not. */
+/** What is offered first to a project with code. The rest comes when the work shows the need (reference/documents.md). */
 export function missingDocs(files, offered = {}) {
   const has = re => files.some(f => re.test(f));
   const found = {
     architecture: has(/(^|\/)(architecture|arquitetura|hld)[^/]*\.(md|adoc)$/i),
-    rules: has(/(^|\/)(plan|prd|regras|rules|requirements|requisitos)[^/]*\.md$/i) || has(/(^|\/)(openspec|specs)\/.*\.md$/i),
-    adr: has(/(^|\/)(adrs?|decisions|decisoes)\/.*\.md$/i),
-    tests: files.some(f => TEST.test(f) && CODE.test(f)),
-    debt: has(/(^|\/)(tech-debt|debt|divida)[^/]*\.md$/i),
   };
   return Object.keys(found).filter(k => !found[k] && !(k in offered));
 }

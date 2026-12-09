@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { detect, problems, compare, passed, secretIn, scanSecrets, vulnerable } from './check.mjs';
+import { detect, problems, compare, passed, staleRefs, secretIn, scanSecrets, vulnerable } from './check.mjs';
 
 let fail = 0;
 const check = (name, fn) => { try { fn(); console.log('ok   ' + name); } catch (e) { fail++; console.log('FAIL ' + name + ' ' + e.message.replace(/\n/g, ' ')); } };
@@ -50,6 +50,10 @@ check('problems: each tool, without line numbers', () => {
 });
 check('compare: new, old and fixed', () => {
   assert.deepStrictEqual(compare(['a', 'a', 'b'], { a: 1, c: 1 }), { fresh: ['a', 'b'], old: 1, left: { a: 1 } });
+});
+check('a document that cites files that are gone', () => {
+  const doc = 'See `src/a.ts`, `src/gone.ts:12`, [x](src/gone2.cs), `npm run x/y.z w`, `a.ts`, `src/*.ts`, `GET /api/x`.\n```\n`src/in-block.ts`\n```\n';
+  assert.deepStrictEqual(staleRefs(doc, f => f === 'src/a.ts'), ['src/gone.ts', 'src/gone2.cs']);
 });
 check('number of tests', () => {
   assert.strictEqual(passed('      Tests  36 passed (36)'), 36);

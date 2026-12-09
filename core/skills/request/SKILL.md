@@ -34,7 +34,7 @@ The session starts with the project's situation already computed. If it is not i
 
 In doubt between two sizes, take the lighter one, and go up when the code shows risk. Going up is announced in one line.
 
-Find the code with one or two quick searches. Then, **before running checks or editing anything, write one line to the user** with what you understood, and go on without waiting. It is their chance to correct you:
+If `docs/architecture.md` exists, read it first: it says how this project does things. Find the code with one or two quick searches. Then, **before running checks or editing anything, write one line to the user** with what you understood, and go on without waiting. It is their chance to correct you:
 
 > Fix in the late fee calculation; existing project, 3 people; it involves money, so I will test the limits too.
 
@@ -44,9 +44,10 @@ Ask only what is **about the business, changes the result and cannot be found in
 
 In every case:
 - **Do not touch what was not asked.** No reformatting, renaming, upgrading or cleaning. Other problems you see become suggestions.
-- **Write like the code around it**: its language, names, layers, test tool and commit style.
-- **Run `node .claude/check.mjs` before the first edit**, except for a trivial one. The first time in a project it finds the checks and records the problems that were already there: commit `.claude/check.json` and `.claude/check-known.json` with the kit. A check that could not run (dependencies not installed): install them and run it again.
-- **Run it again at the end** and show its result. It has to say that the work can be delivered; a known problem that you fixed leaves the list by itself, so commit the list. Never make it pass by weakening or skipping a check. The warnings are for the user to know, not for you to fix.
+- **Write like the code around it**: its language, names, layers, test tool and commit style. Before creating something the project already has others of (a screen, a rule, an endpoint), open **one** of them, the one `docs/architecture.md` points to or the best recent one, and follow it. Two ways of doing it in the code: follow the newer one and say so at the end.
+- **The full check runs once, at the end**: `node .claude/check.mjs`. While working, run only the tests of what you are changing. It has to say that the work can be delivered: show its result. A known problem that you fixed leaves the list by itself, so commit the list. Never make it pass by weakening or skipping a check. Its warnings are for the user to know, not for you to fix.
+- **Only when `.claude/check.json` does not exist yet**, run it also before the first edit (except for a trivial one): it finds the checks and records the problems that were already there. Commit both files with the kit. A check that could not run (dependencies not installed): install them and run it again.
+- A test that fails and has nothing to do with the change: run **that test** again. It passes: one line at the end saying that it is unstable, nothing more.
 - The user's uncommitted files are theirs: never commit, stash or discard them. If they are in files you must edit, edit and leave the commit to the user.
 - With commits in the repository, work on a branch named after the work. **If the kit is not committed yet, commit it first, alone** (`.claude` and what the installer created), so that the change can be reviewed without it. Without any commit in the repository, do not commit at all; say it at the end.
 - Commits: the project's style, plus `Agent-Role: developer` and `Assisted-by: <agent>:<model>` (`../_shared/commit-format.md`).
@@ -57,18 +58,18 @@ In every case:
 2. **Find the cause**, not the place where it shows. Look for the same cause elsewhere; fix it there only when it is the same behavior, otherwise report it.
 3. High risk: before changing, add tests for what that code does today and must keep doing.
 4. Fix with the smallest change. The test goes green and the check passes.
-5. Run the app and see it, when it can run.
+5. Run the app **only if the tests do not prove it**: a screen, configuration, startup, something between systems. A rule covered by a test that failed before is proved.
 
 ### Change
 
 1. Say which existing behavior it affects. Several screens or rules at once, or more than a day of a person's work: invoke the `build` skill with a plan of **this change only**, never of the whole system.
-2. Before changing existing code that has risk and no test, add tests for what it does today.
+2. Before changing existing code that has risk and no test, add tests for what it does today, only around what will change, and see them pass **before** the change. What looks wrong in it is kept and reported, unless it is what was asked.
 3. One behavior at a time: test, code, green, next.
-4. Run the app and walk the new path and one old path.
+4. Run the app and walk the new path, **only if the tests do not prove it**: a screen, configuration, startup, something between systems.
 
 ### Record
 
-Except for a trivial edit (a text, a color), write `docs/changes/<yyyy-mm-dd>-<name>.md` in the user's language, about 10 lines: **what** changed, **why** (the request), **rules** affected, **how it was verified**, **risk** and what to look at in review. One file per change, so that people do not collide. If the project has `docs/plan.md` rules or ADRs that the change touches, update them in the same commit.
+Except for a trivial edit (a text, a color), write `docs/changes/<yyyy-mm-dd>-<name>.md` in the user's language, about 10 lines: **what** changed, **why** (the request), **rules** affected, **how it was verified**, **risk** and what to look at in review. One file per change, so that people do not collide. If the change touches something that `docs/architecture.md`, `docs/plan.md`, `docs/rules.md` or an ADR says, update it in the same commit.
 
 ## 3. Deliver
 
@@ -76,10 +77,10 @@ Show, short: what was wrong or asked, what changed, how it was proved, what you 
 
 ## 4. Suggest
 
-Only now, and only once per project. Skip it if the situation lists no missing document, or if the work is not finished.
+Only now, each thing once per project, and not if the work is not finished. Two sources: what the situation lists as missing, and what **this work** showed to be missing (the second table of `reference/documents.md`). Neither: skip.
 
-**Suggest from what you saw**, with the reason and the number: "nothing explains how the 42 files connect", "3 important choices without a record". At most 4 items, the most useful first, none you cannot justify with this project's code. What each document is and when it is worth it: `reference/documents.md` (`pr-check` is the automatic check on pull requests). The change you were asked for is already delivered in a message **before** this question.
+**Suggest from what you saw**, with the reason and the number: "nothing explains how the 42 files connect", "3 important choices without a record". At most 3 items, the most useful first, none you cannot justify with this project's code. What each document is and when it is worth it: `reference/documents.md` (`pr-check` is the automatic check on pull requests). The change you were asked for is already delivered in a message **before** this question.
 
 Ask with `AskUserQuestion`, multiple choice: "The project already has code, but some documentation is missing. What should I generate?" in the user's language. Without that tool, list them and wait.
 
-**Before asking**, write `docs/kit.json`, `{"offered": {"<document>": "asked"}}`, with **every** missing document the situation listed, and commit it: someone who does not answer is not asked again either. After the answer, change each to `accepted` or `declined` and generate what was accepted, in a commit of its own. What was not accepted comes back only if the user asks.
+**Before asking**, write `docs/kit.json`, `{"offered": {"<key>": "asked"}}`, adding what you are about to offer **and** everything the situation listed, and commit it: someone who does not answer is not asked again either. After the answer, change each to `accepted` or `declined` and generate what was accepted, in a commit of its own. What was not accepted comes back only if the user asks.

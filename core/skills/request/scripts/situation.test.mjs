@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { hotspots, parseLog } from './hotspots.mjs';
 import { situation, render, countPeople, missingDocs } from './situation.mjs';
 
 let fail = 0;
@@ -30,14 +31,19 @@ check('empty folder, even with the kit installed', () => {
 check('existing code without documents', () => {
   const s = situation(project({ 'src/a.ts': '1', 'src/a.test.ts': '1', '.claude/ai-dev-kit.json': '{"adopted":true}' }, [A]).dir);
   assert.deepStrictEqual([s.project, s.startedWithoutKit, s.testFiles, s.process], ['existing', true, 1, 'none']);
-  assert.deepStrictEqual(s.missingDocs, ['architecture', 'rules', 'adr', 'debt']);
+  assert.deepStrictEqual(s.missingDocs, ['architecture']);
 });
 check('what was already offered is not offered again', () => {
-  const s = situation(project({ 'a.py': '1', 'docs/kit.json': '{"offered":{"adr":"declined","tests":"declined"}}' }).dir);
-  assert.deepStrictEqual(s.missingDocs, ['architecture', 'rules', 'debt']);
+  const s = situation(project({ 'a.py': '1', 'docs/kit.json': '{"offered":{"architecture":"declined"}}' }).dir);
+  assert.deepStrictEqual(s.missingDocs, []);
 });
 check('documents in Portuguese and in other layouts count', () => {
-  assert.deepStrictEqual(missingDocs(['doc/Arquitetura.md', 'openspec/specs/a/spec.md', 'doc/adr/0001.md', 'tests/a.py', 'docs/tech-debt.md']), []);
+  assert.deepStrictEqual(missingDocs(['doc/Arquitetura.md']), []);
+});
+check('delicate files: changed and fixed a lot, and in no test', () => {
+  const commits = parseLog(['fix: a', 'corrige a', 'add b', 'change b', 'change b', 'mass'].map((m, i) => `\u0001${m}\n\n${i < 2 ? 'src/a.ts' : i < 5 ? 'src/b.ts' : Array.from({ length: 60 }, (_, n) => `src/${n}.ts`).join('\n')}\n`).join(''));
+  const top = hotspots(commits, ['src/a.ts', 'src/b.ts', 'src/1.ts', 'src/b.test.ts'], f => (f.includes('test') ? "import './b'" : 'x'));
+  assert.deepStrictEqual(top.map(t => [t.file, t.changes, t.fixes, t.inTests]), [['src/a.ts', 2, 2, false], ['src/b.ts', 3, 0, true]]);
 });
 check('one person and a team', () => {
   assert.strictEqual(situation(project({ 'a.go': '1' }, [A, A]).dir).people, 1);

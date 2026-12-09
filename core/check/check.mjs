@@ -29,7 +29,7 @@ const TEXT = {
     passed: 'passed', ok: 'no errors', old: 'already there, not blocking', fresh: 'new', failed: 'failed without saying why; its last lines are below',
     noSecret: 'none exposed in what changed', secret: 'possibly exposed', suspect: 'suspicious, please look', noGit: 'not checked: no git repository',
     vulnerable: 'with a known serious vulnerability (warning)', clean: 'no known serious vulnerability', unknownDeps: 'could not be checked now',
-    none: 'this project has none', detected: 'new check found in the project; add it with --update',
+    none: 'this project has none', stale: 'cites files that no longer exist; update it', detected: 'new check found in the project; add it with --update',
     good: 'CAN BE DELIVERED', bad: 'CANNOT BE DELIVERED', more: 'more', nothing: 'no check found for this project: write them in ' + CONFIG,
     created: 'created ' + CONFIG, recorded: 'problems that were already there recorded in ' + KNOWN,
     dirty: 'there are changes not committed, so existing problems could not be told from new ones. Commit or set them aside and run again, or a person runs --accept.',
@@ -39,7 +39,7 @@ const TEXT = {
     passed: 'passaram', ok: 'sem erro', old: 'antigo(s), não bloqueia(m)', fresh: 'novo(s)', failed: 'falhou sem dizer o motivo; últimas linhas abaixo',
     noSecret: 'nenhuma exposta no que mudou', secret: 'possivelmente exposta(s)', suspect: 'suspeita(s), confira', noGit: 'não verificado: sem repositório git',
     vulnerable: 'com falha grave conhecida (aviso)', clean: 'nenhuma falha grave conhecida', unknownDeps: 'não foi possível verificar agora',
-    none: 'não existe neste projeto', detected: 'verificação nova no projeto; inclua com --update',
+    none: 'não existe neste projeto', stale: 'cita arquivos que não existem mais; atualize', detected: 'verificação nova no projeto; inclua com --update',
     good: 'PODE ENTREGAR', bad: 'NÃO PODE ENTREGAR', more: 'a mais', nothing: 'nenhuma verificação encontrada: escreva em ' + CONFIG,
     created: CONFIG + ' criado', recorded: 'problemas que já existiam registrados em ' + KNOWN,
     dirty: 'há alterações sem commit, então não dá para separar os problemas antigos dos novos. Faça commit ou guarde-as e rode de novo, ou uma pessoa roda --accept.',
@@ -219,6 +219,15 @@ export function passed(output) {
   if ((m = /^(?:# |ℹ )pass (\d+)/m.exec(o))) return Number(m[1]);                   // node --test
   if ((m = /(\d+) passed.* in [\d.]+s/.exec(o))) return Number(m[1]);               // pytest
   return null;
+}
+
+// ---------------------------------------------------------------- documents
+
+/** Files that a document cites in backticks or links and that do not exist. */
+export function staleRefs(text, exists) {
+  const refs = [...text.replace(/^```[\s\S]*?^```/gm, '').matchAll(/`([^`\n]+)`|\]\(([^)\s#]+)/g)].map(m => (m[1] || m[2]).trim().replace(/^\.\//, '').replace(/(:\d+(-\d+)?|#.*)$/, ''));
+  // Only what is certainly a path of the project: a folder and an extension, no spaces or patterns.
+  return [...new Set(refs)].filter(r => /^[\w@().[\]-]+(\/[\w@().[\]-]+)*\/[\w@().[\]-]+\.[a-z]\w{0,6}$/i.test(r) && !/^(node_modules|dist|bin|obj|\.next|https?)\b/.test(r) && !exists(r));
 }
 
 // ---------------------------------------------------------------- secrets
@@ -450,6 +459,13 @@ function main(args) {
     if (!config.steps.some(s => s.name.startsWith(t[k]) || s.name.startsWith(t.Check))) say('-', t[k], t.none);
   }
   for (const s of extra) say('!', s.name, `${t.detected}: ${s.run}`);
+
+  // The page that explains the project: a warning when it got old
+  for (const doc of ['docs/architecture.md']) {
+    const ignored = r => git(root, 'check-ignore', '-q', r) !== null;
+    const gone = staleRefs(read(at(doc)), r => fs.existsSync(at(r)) || fs.existsSync(path.join(root, path.dirname(doc), r)) || ignored(r));
+    if (gone.length) say('!', doc, t.stale, gone);
+  }
 
   // 2) Secrets
   const secrets = scanSecrets(root);
