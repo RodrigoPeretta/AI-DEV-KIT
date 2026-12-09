@@ -41,6 +41,8 @@ When the user says "you choose", apply the recommendation and record it as `assu
 
 ### 3. Review the set and record
 
+Before showing it, dispatch the `plan-reviewer` agent once with the PRD and the proposed decisions (in the scratchpad), asking it to look mostly at "when it runs for real". Fix what holds, and say which decisions changed because of it.
+
 Show the full list of decisions in one table (decision, choice, reversibility, ADR candidate) and confirm it. Then write `docs/decisions/technical-decisions-architecture.md` (`features: [project]`) in the format of `decision-format.md`, filling **Trade-offs accepted**, **Reversibility** and **ADR candidate** with its justification for every TD.
 
 ### 4. ADRs now

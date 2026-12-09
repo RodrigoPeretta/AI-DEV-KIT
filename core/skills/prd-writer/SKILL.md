@@ -21,6 +21,8 @@ Create mode with an existing `docs/PRD.md`: ask whether to refine it or start ov
 
 Read what the user gave you. Restate the product in a few lines (what, for whom, why now) and confirm it in the chat before going further.
 
+When the user gave a written request (a document, not a sentence), dispatch the `plan-reviewer` agent once with its path, while you prepare the interview. Its items that hold become questions of the interview or features to propose; say in one line which came from it.
+
 ### 2. Interview
 
 Cover, in this order, asking only what you do not know yet:
@@ -33,6 +35,8 @@ Cover, in this order, asking only what you do not know yet:
 7. **Growth** (only for a personal product): whether other people could use it one day (`cheap-now.md`). The answer is not a feature: it goes to users or out of scope, and to the architect as input.
 
 Rules (see `interaction-rules.md`): ask instead of inventing; recommend when you ask for a choice; up to four short independent questions at a time, **with the question tool whenever the answer is a choice** (yes or no, one of a few options, accept, reject or later); in text only what needs the user's own words. When the user does not know an answer, it becomes an **open question** with the wave it must be answered by. Do not turn it into a requirement.
+
+Then read your understanding a second time looking only for what would make the product wrong: contradictions between two sentences, or between a rule and an example; dead ends (a state nobody can leave, a mistake nobody can undo); who sees and does what; consequences (what else changes when a record is edited or deleted, when an operation stops halfway, at the exact limit of a number or a date, when data is imported twice); and `cheap-now.md`. A rule changed during the interview is looked for in every other feature it touches, the import of old data included.
 
 ### 3. Propose features
 
@@ -59,7 +63,8 @@ Show the understanding in a visible message, **one part at a time** (why, users,
 
 ### 6. Write
 
-- `docs/PRD.md` in the format of `prd-format.md`, in the document language.
+- `docs/PRD.md` in the format of `prd-format.md`, in the document language. **It is the analyst's complete hand-over**: every technical fact of the request (stack, hosting, sources and how they are reached, keys, endpoints) goes to its inputs for the architect, so that nobody needs the original request again; say in the PRD that it prevails over it.
+- Before asking for the final approval, dispatch the `plan-reviewer` agent once with the PRD's draft (write it to the scratchpad if it is not saved yet) and the request. Bring the items that hold, each with your recommendation, and fix the draft.
 - `docs/prd_progress.json` with every feature `pending` (schema in `feature-state.md`), `integration_branch` from `AGENTS.md` (`develop` by default).
 - Commit both: `docs(project): add PRD and feature tracking` with `Agent-Role: analyst` and `Assisted-by`.
 

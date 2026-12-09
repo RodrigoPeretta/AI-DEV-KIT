@@ -21,6 +21,8 @@ Read the PRD, `docs/architecture.md`, the project decisions (`decisions-reader`,
 
 For the decided stack, check the current stable versions of the tools you are going to propose.
 
+**In parallel, the guideline's reading.** The stack is already decided, so the slow part of the guideline does not need to wait for this proposal. Right away, dispatch one agent **in the background** with the stack decisions and `../guideline/reference/sources.md`: it reads the external source of each language and framework (every file of it) and writes to `stack/skills/project-guideline/draft/<topic>.md` only the rules that apply to this project, at most 10 per topic, each with its origin, its license and the enforcer it would need (a lint rule, a type setting, a test, or the reviewer), plus what it left out and why. It installs nothing and changes nothing else. Meanwhile you write the proposal and talk with the user. If the session must end before it finishes, the guideline simply reads the sources itself later.
+
 ### 2. Write `docs/project-base-proposal.md`
 
 In the document language. Start with a **summary table**, then one short section per area. For each item: the proposal, one line of why, the main alternative, and a mark ⚠️ when it is expensive to reverse.
@@ -45,6 +47,8 @@ In the document language. Start with a **summary table**, then one short section
 | Coding guideline | Which external source the `guideline` skill will start from (`../guideline/reference/sources.md`) and the choices it should make. The guideline itself is written after approval (step 5) |
 | Stack permissions | The commands the agents will run all the time (package scripts, container, database CLI), proposed as an allow list in `stack/permissions.json`, installed by the human together with the guideline |
 | AGENTS.md | The text of the `[STACK]` sections (Environment, Quality gates, Code, Tests) |
+
+Before showing it, dispatch the `plan-reviewer` agent once with the proposal, the architecture and its decisions, asking for what is heavier than this project needs as much as for what is missing. Fix what holds.
 
 ### 3. Approve
 
@@ -72,7 +76,7 @@ On approval:
 ### 5. Hand over
 
 1. Write `stack/permissions.json` from the approved proposal (format in `reference/stack-checklist.md`).
-2. Run the `guideline` skill. It ends with the user installing the guideline and the permissions, so F00 is already built with both.
+2. Run the `guideline` skill, with the drafts of step 1 when they exist: what is left is to confirm each enforcer against the approved tooling and ask what is open, not to read the sources again. It ends with the user installing the guideline and the permissions, so F00 is already built with both.
 3. Next step: build F00 like any feature (`/feature F00`).
 
 ## Rules

@@ -1,0 +1,26 @@
+# Known misses (shared reference)
+
+Problems that reached a document approved by the user in a real project, because nobody looked at them. The `plan-reviewer` agent looks for them again. Add a line when a new one happens: what went wrong, in general words, and the example that showed it. Never a project's private details.
+
+## A decision against the old ones
+
+- **A rule changed in one feature and not in the import of old data.** The year of a watch list became the release year; the import still sent an old queued game to the watch list of 2017.
+- **Two rules on the same case.** Delayed games moved to the next year by themselves, and the year-end review still offered "keep all" for the same games.
+- **An action left without a role** after the others changed: "Remove" next to "Not interested" and "Delete".
+- **A list kept for one person's convenience** (stores per platform) that misses one of the cases the product has: a PC game with no store link.
+
+## At the limit
+
+- **Dates without an exact day** ("2026", "Q3 2026", "TBD") compared as if they were dates: is "2026" → "15/11/2026" a delay? Rule that works: compare by the last possible day; a date that only becomes more precise is not a change.
+- **Importing twice**, or importing over data that changed in the app: which one wins?
+- **A missing value in a ranking** (no score, no duration): first or last?
+
+## When it runs for real
+
+- **Sites without an API refuse requests from cloud servers** (Cloudflare, anti-bot): it works on the developer's machine and fails once published. Test the published function before building on it.
+- **Free plans pause or forget**: a database paused after a week without use; no backup to download; serverless memory lost between calls.
+- **Keys and accounts someone has to create** (developer accounts, two-factor authentication) before the first run.
+
+## When it grows
+
+- **A personal app with no login**, published at a public address: anyone with the link reads and changes the data. Login only for the owner, every record with its owner, and the access rule written as "each one sees their own".

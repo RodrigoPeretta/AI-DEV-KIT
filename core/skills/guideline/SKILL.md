@@ -19,7 +19,8 @@ Nothing (create), or `update` (bring an existing guideline in line with new deci
 
 - Decisions in force (`decisions-reader`, `feature=project`, `mode=detail`), `docs/architecture.md`, `AGENTS.md` and, when it exists, `docs/project-base-proposal.md`.
 - **Existing code.** Find the conventions it already follows, with one file as evidence for each. Where the code is inconsistent, list the variants: that is a question for the user, not something to average.
-- **External source.** Look up each language and framework of the stack in `reference/sources.md`. Not listed, or marked weak: research the official style guide and current tool documentation instead.
+- **Drafts.** If `stack/skills/project-guideline/draft/` exists (read in parallel by `project-base`), start from it: check each rule's enforcer against the approved tooling, drop what no longer applies, and do not read those sources again. Delete the drafts when the guideline is written.
+- **External source.** Look up each language and framework of the stack in `reference/sources.md` (only those without a draft). Not listed, or marked weak: research the official style guide and current tool documentation instead.
 
 ### 2. Ask what is open
 

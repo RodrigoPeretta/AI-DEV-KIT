@@ -35,6 +35,8 @@ Then read it a second time looking only for what would make the product wrong:
 - **Obsolete choices**: a requested version out of support.
 - **Cheap now, expensive later** (`../_shared/cheap-now.md`): for a personal product, one question on whether others could use it one day; its defaults go to the technical choices either way.
 
+When the request is a written document, dispatch the `plan-reviewer` agent once with its path while you read it, and use what holds in the questions and the plan.
+
 Ask **one round, at most 4 questions, with the question tool** (`AskUserQuestion`), so that the user answers by clicking, never by typing codes. Only those whose answer changes what the user would see. For a vague request, make one of them multiple choice, with the features people usually want in this kind of product. Each has a recommended answer, the simplest one that respects the request. Everything else becomes an assumption in the plan. If nothing qualifies, ask nothing.
 
 ## 2. Write the plan
