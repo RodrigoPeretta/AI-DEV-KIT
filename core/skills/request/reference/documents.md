@@ -25,10 +25,9 @@ One at a time, at the end of the delivery that showed it, with that reason, if `
 | Key | What | The need |
 |---|---|---|
 | `adr` | `docs/adrs/ADR-NNNN-<slug>.md` | This change made, or ran into, a choice that is expensive to undo and that someone new would question |
-| `rules` | `docs/rules.md` | Two places of the code disagreed about a business rule, or the rule had to be dug out of the code |
 | `tests` | the first tests | You changed code with risk and the project has no test tool |
 
-`docs/changes/` is not suggested: every change already writes there.
+`docs/changes/` and `docs/rules.md` are not suggested: the work already writes there.
 
 ## How
 
@@ -42,8 +41,6 @@ One at a time, at the end of the delivery that showed it, with that reason, if `
 Never list every file or repeat what a name already says.
 
 **Pull request check**: on a branch of its own, run `node .claude/check.mjs --github`, read the file it created, adjust what the project needs to run (a database service, environment variables that are not secrets) and commit. If another workflow already runs the same tests, say it and let the user choose. Tell the user, in plain words, what the command printed: it only blocks after an administrator requires it, and private repositories on GitHub's free plan cannot require it.
-
-**Rules**: number them `R1`, `R2`...; one verifiable sentence each, with file, and the test that covers it or "no test". Start with the area that was just changed; say in the first line which areas are covered. Two places that disagree are a finding, not a rule: list them at the end.
 
 **ADR**: status `Deduced from the code` (or `Accepted`, if it was decided now), date, context, the decision, what else could have been chosen, consequences seen in the code, reason (see above).
 

@@ -45,6 +45,7 @@ const ALWAYS = [
   '.claude/skills/',
   '.claude/agents/',
   '.claude/check.mjs',
+  '.claude/rules.mjs',
   '.claude/check-known.json',
 ];
 

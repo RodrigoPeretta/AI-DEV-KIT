@@ -23,6 +23,10 @@ Say what you want: "I want a system for...", "fix this", "it also needs to...", 
 
 `node .claude/check.mjs` says whether the work can be delivered: the project's own tests, types and lint (found by itself, editable in `.claude/check.json`), secrets in what changed, and a warning about vulnerable dependencies. People, the agent and the pull request (`--github` creates the workflow) run the same command. In a project that already had problems, they are recorded and do not block; new ones do, and a fixed one cannot come back.
 
+## Living rules
+
+A business rule that the work touches becomes a numbered line in `docs/rules.md`, and the number goes in the name of its tests. The check then blocks a rule that lost its test, shows every rule that changed, and **puts the tests to the proof**: in a copy of the project it undoes the change and breaks the new code on purpose. A test that keeps passing proves nothing, and blocks.
+
 ## Two paths
 
 `/start-project` reads your request, however short, and sizes the project:

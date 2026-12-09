@@ -59,6 +59,7 @@ The unit of work is the **PRD feature** (F00, F01, F02...). **One feature at a t
 ## Inviolable rules
 
 - **Decided decisions are constraints.** Do not contradict a TD in `docs/decisions/`; if you must, stop and ask (the path is `/decide`).
+- **Business rules have numbers** (`docs/plan.md` or `docs/rules.md`), and the number is in the name of their tests. Never erase or bend one of those tests to make a change fit: ask.
 - **Do not change the harness**: `.claude/` (settings, hooks, skills, agents) and existing gate files (git hooks, CI, lint and architecture configs). A hook blocks it; do not work around it. Ask the human.
 - **`done` only through `close-feature`**, after the human check (short path: only after the user approved the delivery). Never set `done` by hand.
 - **Done means verifiable**: run the gates, start the environment and show the evidence before saying something is finished.

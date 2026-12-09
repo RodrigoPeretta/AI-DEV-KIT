@@ -18,6 +18,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
+import { readRules, prove } from './rules.mjs';
 
 const CONFIG = '.claude/check.json';
 const KNOWN = '.claude/check-known.json';
@@ -25,7 +26,9 @@ const WORKFLOW = '.github/workflows/check.yml';
 
 const TEXT = {
   en: {
-    Tests: 'Tests', Types: 'Types', Build: 'Build', Lint: 'Lint', Check: 'Checks', secrets: 'Secrets', deps: 'Dependencies',
+    Tests: 'Tests', Types: 'Types', Build: 'Build', Lint: 'Lint', Check: 'Checks', secrets: 'Secrets', deps: 'Dependencies', Rules: 'Rules',
+    ruleOrphan: 'in the list without a test that has its number', ruleTwice: 'number used twice; renumber one', ruleNew: 'new', ruleChanged: 'changed', ruleWas: 'before', ruleNow: 'now', ruleRemoved: 'removed', ruleFewer: 'lost a test',
+    ruleWeak: 'weak test: the code was broken on purpose and it still passed', ruleSurvive: 'can be broken without a rule test noticing', ruleBefore: 'its test passes even without this change', ruleOk: 'tests noticed when the code was broken', ruleUnsure: 'test not proved: nothing in the code to break', ruleTool: 'tests not proved: no known way to run only them (set "ruleTests" in ' + CONFIG + ')', ruleRun: 'tests not proved: they do not run alone in a copy of the project', ruleTests: 'all with a test', ruleNoBase: 'tests not proved: no main branch to compare with (main, master or develop)',
     passed: 'passed', ok: 'no errors', old: 'already there, not blocking', fresh: 'new', failed: 'failed without saying why; its last lines are below',
     noSecret: 'none exposed in what changed', secret: 'possibly exposed', suspect: 'suspicious, please look', noGit: 'not checked: no git repository',
     vulnerable: 'with a known serious vulnerability (warning)', clean: 'no known serious vulnerability', unknownDeps: 'could not be checked now',
@@ -35,7 +38,9 @@ const TEXT = {
     dirty: 'there are changes not committed, so existing problems could not be told from new ones. Commit or set them aside and run again, or a person runs --accept.',
   },
   pt: {
-    Tests: 'Testes', Types: 'Tipos', Build: 'Compilação', Lint: 'Lint', Check: 'Verificações', secrets: 'Senhas e chaves', deps: 'Dependências',
+    Tests: 'Testes', Types: 'Tipos', Build: 'Compilação', Lint: 'Lint', Check: 'Verificações', secrets: 'Senhas e chaves', deps: 'Dependências', Rules: 'Regras',
+    ruleOrphan: 'está na lista sem nenhum teste com o número dela', ruleTwice: 'número usado duas vezes; renumere uma', ruleNew: 'nova', ruleChanged: 'mudou', ruleWas: 'antes', ruleNow: 'agora', ruleRemoved: 'saiu da lista', ruleFewer: 'perdeu teste',
+    ruleWeak: 'teste fraco: o código foi estragado de propósito e ele continuou passando', ruleSurvive: 'pode ser estragado sem nenhum teste de regra perceber', ruleBefore: 'o teste passa até sem esta mudança', ruleOk: 'os testes perceberam quando o código foi estragado', ruleUnsure: 'teste não provado: não havia código para estragar', ruleTool: 'testes não provados: não sei rodar só eles (defina "ruleTests" em ' + CONFIG + ')', ruleRun: 'testes não provados: não rodam sozinhos numa cópia do projeto', ruleTests: 'todas com teste', ruleNoBase: 'testes não provados: não há branch principal para comparar (main, master ou develop)',
     passed: 'passaram', ok: 'sem erro', old: 'antigo(s), não bloqueia(m)', fresh: 'novo(s)', failed: 'falhou sem dizer o motivo; últimas linhas abaixo',
     noSecret: 'nenhuma exposta no que mudou', secret: 'possivelmente exposta(s)', suspect: 'suspeita(s), confira', noGit: 'não verificado: sem repositório git',
     vulnerable: 'com falha grave conhecida (aviso)', clean: 'nenhuma falha grave conhecida', unknownDeps: 'não foi possível verificar agora',
@@ -331,12 +336,14 @@ export function scanSecrets(root) {
 
 // ---------------------------------------------------------------- running
 
-function shell(run, cwd, quiet) {
+function shell(run, cwd, quiet, minutes = 20) {
   // Some tools on Windows break with a lower case drive letter (the VS Code terminal uses one).
   const r = spawnSync(run, {
-    shell: true, cwd: cwd.replace(/^[a-z]:/, d => d.toUpperCase()), encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, timeout: 20 * 60 * 1000,
+    shell: true, cwd: cwd.replace(/^[a-z]:/, d => d.toUpperCase()), encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, timeout: Math.round(Math.max(1, minutes) * 60000),
     stdio: quiet ? ['ignore', 'pipe', 'pipe'] : ['ignore', 'inherit', 'inherit'],
-    env: { ...process.env, CI: process.env.CI || '1', NO_COLOR: '1', FORCE_COLOR: '0', DOTNET_CLI_UI_LANGUAGE: 'en', VSLANG: '1033' },
+    env: { ...process.env, CI: process.env.CI || '1', NO_COLOR: '1', FORCE_COLOR: '0', DOTNET_CLI_UI_LANGUAGE: 'en', VSLANG: '1033',
+      // .NET leaves build servers running that hold the output open: the check would wait for them.
+      MSBUILDDISABLENODEREUSE: '1', DOTNET_CLI_USE_MSBUILD_SERVER: '0', UseSharedCompilation: 'false' },
   });
   return { code: r.status ?? 1, out: r.stdout || '', all: `${r.stdout || ''}\n${r.stderr || ''}${r.error ? `\n${r.error.message}` : ''}` };
 }
@@ -465,6 +472,44 @@ function main(args) {
     const ignored = r => git(root, 'check-ignore', '-q', r) !== null;
     const gone = staleRefs(read(at(doc)), r => fs.existsSync(at(r)) || fs.existsSync(path.join(root, path.dirname(doc), r)) || ignored(r));
     if (gone.length) say('!', doc, t.stale, gone);
+  }
+
+  // 1b) Business rules: each keeps its tests, and the tests of those that this change touches are put to the proof
+  if (git(root, 'rev-parse', '-q', '--verify', 'HEAD') !== null) {
+    const ref = baseRef(root);
+    const base = ref && (git(root, 'merge-base', ref, 'HEAD') || ref);
+    const r = readRules(root, base, git);
+    if (r) {
+      const text = (n, side) => `R${n}: ${r[side].rules[n]}`.slice(0, 160);
+      const errors = [...r.twice.map(n => `R${n}: ${t.ruleTwice}`), ...r.orphan.map(n => `R${n}: ${t.ruleOrphan}`)];
+      const news = [
+        ...r.added.map(n => `${t.ruleNew} ${text(n, 'now')}`),
+        ...r.changed.flatMap(n => [`R${n} ${t.ruleChanged}`, `  ${t.ruleWas}: ${r.before.rules[n].slice(0, 160)}`, `  ${t.ruleNow}: ${r.now.rules[n].slice(0, 160)}`]),
+        ...r.removed.map(n => `${t.ruleRemoved} ${text(n, 'before')}`),
+        ...r.fewer.map(n => `R${n} ${t.ruleFewer}: ${r.before.cited[n]} -> ${r.now.cited[n]}`),
+        ...r.untested.map(n => `R${n}: ${t.ruleOrphan}`),
+      ];
+      const touched = [...new Set([...r.added, ...r.changed, ...r.fewer])].filter(n => r.now.cited[n]);
+      const notes = [];
+      let sure = '';
+      if (touched.length && !base) notes.push(t.ruleNoBase);
+      if (touched.length && !bad && !errors.length && base) {
+        const p = prove(root, touched, r.now.rules, base, config.steps, config, { git, shell, problems, passed, addedLines });
+        if (p.problem) notes.push(t[p.problem === 'tool' ? 'ruleTool' : 'ruleRun']);
+        else {
+          const old = p.asBefore.filter(n => !p.weak.includes(n));
+          const what = w => (t === TEXT.pt ? w.replace('line removed', 'linha apagada').replace('condition never true', 'trava desligada').replace('comparison never true', 'comparação nunca verdadeira').replace('number plus 1', 'número mais 1').replace(' became ', ' virou ') : w);
+          const spot = s => `${s.file}:${s.n} ${t.ruleSurvive} (${what(s.what)}): ${s.text}`.slice(0, 220);
+          errors.push(...p.weak.map(n => `R${n}: ${t.ruleWeak}`), ...old.filter(n => r.changed.includes(n)).map(n => `R${n}: ${t.ruleBefore}`), ...p.survivors.filter(s => s.guard).map(spot));
+          notes.push(...old.filter(n => r.added.includes(n)).map(n => `R${n}: ${t.ruleBefore}`), ...p.survivors.filter(s => !s.guard).map(spot), ...p.unsure.map(n => `R${n}: ${t.ruleUnsure}`));
+          if (p.proved.length) sure = `${p.proved.map(n => `R${n}`).join(', ')}: ${t.ruleOk}`;
+        }
+      }
+      bad += errors.length;
+      if (errors.length) say('✗', t.Rules, `${errors.length}`, errors);
+      if (news.length || notes.length) say('!', t.Rules, `${news.length ? [...new Set([...r.added, ...r.changed, ...r.removed, ...r.fewer, ...r.untested])].map(n => `R${n}`).join(', ') : notes.length}`, [...news, ...notes]);
+      if (!errors.length && (sure || !(news.length || notes.length))) say('✓', t.Rules, sure || t.ruleTests);
+    }
   }
 
   // 2) Secrets

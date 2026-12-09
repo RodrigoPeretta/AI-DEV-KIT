@@ -127,7 +127,7 @@ Status `check`, commit, and **wait**. Problems found: fix (reproducing test firs
 ## Changes
 
 1. Read `docs/plan.md` and `docs/architecture.md` first, then only the code they point to. Say which rules the change touches and what else they affect; ask only if two readings give different products.
-2. Update the rules in `docs/plan.md` first. A bug needs no rule change, only a test that fails because of it.
+2. Update the rules in `docs/plan.md` first. **A change that goes against a rule** is a question by click before any edit (change it for everyone, an exception, or leave it), unless the request itself says the rule changes. A bug needs no rule change, only a test that fails because of it. The check then puts the tests of the touched rules to the proof (`../request/SKILL.md`, Rules).
 3. A branch named after the change, steps 4 to 6. A trivial change (text, color, a field's label) goes straight to the code, with no plan edit.
 4. Except for a trivial one, record it in `docs/changes/` (format in `../request/SKILL.md`, Record).
 
