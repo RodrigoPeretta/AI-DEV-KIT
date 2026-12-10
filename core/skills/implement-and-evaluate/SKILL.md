@@ -11,7 +11,7 @@ Shared references: `../_shared/role-protocol.md`, `../_shared/feature-state.md`,
 
 ## Input
 
-`F<ID>` (or folder, file or feature name; if absent, infer it from the current branch or the most recent spec). Options: `max-cycles=<N>` (default 3), `from=<step>` (resume), `human-findings=<list>` (problems found in the human check, `H-01`...: with `from=5` they enter the fix cycle as blocking findings, and the re-verification uses the full lane, or `scope=full` when the fixer cannot name the items touched).
+`F<ID>` (or folder, file or feature name; if absent, infer it from the current branch or the most recent spec). Options: `lane=light` (`../_shared/lane.md`; read it from `prd_progress.json` when not given), `max-cycles=<N>` (default 3, light 2), `from=<step>` (resume), `human-findings=<list>` (problems found in the human check, `H-01`...: with `from=5` they enter the fix cycle as blocking findings, and the re-verification uses the full lane, or `scope=full` when the fixer cannot name the items touched).
 
 ## Visibility (applies to every step)
 
@@ -68,6 +68,10 @@ In **one message**, dispatch the evaluator (`scope=full gate-ok=<gate sha>`) and
 
 Nothing to fix: go to step 6. Otherwise, if the evaluator already wrote `verified`, set the status back to `implemented`: an interrupted run must not look ready for the human check.
 
+**Light lane.** No evaluator run. Run the full gate and `node .claude/check.mjs` (it must say the work can be delivered) on the gate sha, and dispatch the review (`review-feature` orchestrate mode) in the same message. Gate or check red: back to the developer. Nothing left to fix: set `verified` yourself in `prd_progress.json` and go to step 6.
+
+**Trigger found (light lane).** If the developer, the fixer or the review reports a trigger of `lane.md` (a migration, a new dependency, an external call, a change to access), stop the run, record it in the journal and return `aborted` with reason `promote`: the conductor promotes the feature, `spec-writer promote` completes the documents, and the run resumes in the full lane.
+
 ### 5. Fix cycles (proportional)
 
 Repeat while there is something to fix, up to `max-cycles`:
@@ -81,6 +85,7 @@ Repeat while there is something to fix, up to `max-cycles`:
    | **fast** | ≤ 5 files and ≤ 150 lines, no schema or migration, no contract or spec, no shared config, no other feature touched | Fast gate; evaluator `scope=items:<items_touched + previously failed>`; review `scope=fix-diff` with one reviewer: `security` when it fixes security findings, `general` otherwise. In parallel. |
    | **full** | anything else | Full gate; evaluator `scope=items:<items_touched + previously failed>`; review `scope=fix-diff` with `general`, plus `security` when the fix diff touches a trigger. In parallel. The whole contract runs again in step 7. |
 
+   **Light lane:** every re-verification is the fast gate, `node .claude/check.mjs` and the review of the fix diff; the evaluator does not run.
 3. **Stopping rules.** In re-reviews, only findings in the fix diff and at least MEDIUM enter the next cycle; the rest is debt. If two consecutive cycles fail on the same items or findings with no progress, stop as `stuck`. When cycles run out, stop as `exhausted`.
 
 ### 6. Sync with the integration branch
@@ -89,6 +94,7 @@ If the integration branch has commits the feature branch does not, merge it into
 
 ### 7. Confirm the contract once
 
+- **Light lane:** run the full gate and `node .claude/check.mjs` once more when product code changed; green keeps `verified`.
 - **Product code changed** since the last clean full evaluation (a fix or the sync): run the evaluator once with `scope=full`, no review. It must come back `clean`; otherwise return to step 5 (it counts as a cycle).
 - **Only tests changed:** the product is the one already evaluated. Run the full gate; the earlier verdict stands, so set `verified` again.
 - **Nothing changed:** go on.

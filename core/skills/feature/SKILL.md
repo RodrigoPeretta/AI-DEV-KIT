@@ -7,7 +7,7 @@ description: "Conducts one PRD feature from start to finish, pausing between sta
 
 One feature per session, in two sessions: one to specify, one to build and close. Everything the feature needs lives in its files (spec, contract, journal, reports), so the second starts clean. Every call re-reads the whole conversation, so a long session is the largest cost of a feature. The heavy work runs in role sub-agents.
 
-Shared references: `../_shared/interaction-rules.md`, `../_shared/feature-state.md`.
+Shared references: `../_shared/interaction-rules.md`, `../_shared/feature-state.md`, `../_shared/lane.md`.
 
 ## Input
 
@@ -26,6 +26,14 @@ node <kit folder>/install.mjs . --stack-skills
 git add .claude
 git commit -m "chore(project): install stack skills"
 ```
+
+### 1b. Lane
+
+When the feature has no `lane` yet in `prd_progress.json`, choose it by `lane.md` before any stage. Read the feature in the PRD, the decisions in force and the code it will touch, and list the triggers found.
+- **A trigger holds:** say in one line which ones and that the full lane is required; do not offer the light lane.
+- **No trigger:** recommend the light lane with one line of why, and ask with `AskUserQuestion` (light recommended, full as the alternative).
+
+Record the lane (`lane.md`, Recording). Pass `lane=light` to `spec-writer` and `implement-and-evaluate` when it applies. If a stage reports a trigger later, promote the feature (`lane.md`, Promotion) and continue in the full lane.
 
 ### 2. Branch
 
@@ -51,7 +59,7 @@ To decide whether research is needed, look for pending TDs that list the feature
 
 After each stage: show what it produced, say what comes next and ask whether to continue (`interaction-rules.md`, pause between stages).
 
-**New session after the spec.** Once the user approves the contract, commit the feature's documents on its branch and recommend building in a new session. Give the steps exactly, with the feature's ID:
+**New session after the spec** (full lane only; the light lane builds in the same session). Once the user approves the contract, commit the feature's documents on its branch and recommend building in a new session. Give the steps exactly, with the feature's ID:
 
 1. `/clear` (or open a new session)
 2. `/model sonnet` (optional, cheaper: this session only coordinates; the developer and the fixer stay on their own model. It also becomes the default for new sessions, so go back to the previous model before the next spec)

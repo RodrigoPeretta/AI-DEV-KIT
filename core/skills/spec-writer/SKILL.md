@@ -9,7 +9,7 @@ Shared references: `../_shared/contract-format.md`, `../_shared/decision-format.
 
 ## Input
 
-`F<ID>` (or feature name; if absent, the next feature ready to start per `prd_progress.json`). Optional: `regenerate` (rewrite an existing spec after a decision changed).
+`F<ID>` (or feature name; if absent, the next feature ready to start per `prd_progress.json`). Optional: `regenerate` (rewrite an existing spec after a decision changed); `lane=light` (`../_shared/lane.md`); `promote` (complete the documents of a light feature that moved to the full lane).
 
 ## Procedure
 
@@ -35,6 +35,9 @@ Read only this list. Each extra document is paid again on every turn of the sess
 
 ### 3. Interview (only what is open)
 
+**Light lane:** one round at most, with the question tool, only what changes what the user sees; the rest becomes assumptions. If the interview or the code shows a trigger of `lane.md`, stop and report it to the conductor: the feature goes to the full lane.
+
+
 Ask about what the PRD and the decisions do not settle and that changes the spec: edge cases, limits, UI states, error messages, data rules. Follow the depth setting. Classify each answer:
 - a **strategic** technical choice (affects other features, hard to reverse, picks a library or pattern): record it as a TD in `docs/decisions/technical-decisions-<slug>.md` (`features: [F<ID>]`), as `research` does, with ADR candidate;
 - a **local** choice: write it in the spec's assumptions.
@@ -50,6 +53,8 @@ In `docs/F<ID>-<slug>/`, in the document language, using `reference/spec-and-pla
 - `docs/rules.md`: add this feature's business rules, or update the ones it changes, in the format of `rules-format.md` (with `F<ID>` and the PRD's reference). The tester names their tests by those numbers, and the check blocks the delivery while one has no test.
 - `plan.md`: phases small enough for one commit each, each with its steps, files, what it reuses (components, reference files) and done criterion. Phases are ordered so each one leaves the build green.
 - `contract.md`: observable items per surface, the Prerequisites and the Gates.
+
+**Light lane:** `Lane: light (<reason>)` under the spec's title; plan of at most 3 phases; contract items only for the PRD acceptance criteria, the business rules and the main error of each flow, with the `kit check` gate as always. **Promote:** keep what exists and add what the full lane needs (the remaining requirements, phases and items), then run the coverage gate on the whole.
 
 ### 6. Coverage gate
 

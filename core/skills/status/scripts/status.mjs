@@ -78,7 +78,7 @@ export function computeStatus({ progress, prd, plan, testTexts, branch, aheadOfM
     else if (questions.length) next = `open questions ${questions.join(', ')}: /prd-writer refine`;
     else if (blockedBy.length) next = `waits for ${blockedBy.join(', ')}`;
     else { ready = true; next = `/feature ${id}`; }
-    return { id, name: f.name, wave: f.wave ?? '', depends_on: deps, status: f.status, icon: ICON[f.status] || '?', ready, next, branch: f.branch || null };
+    return { id, name: f.name, wave: f.wave ?? '', depends_on: deps, status: f.status, icon: ICON[f.status] || '?', ready, next, branch: f.branch || null, lane: f.lane || null };
   }).sort((a, b) => (a.wave - b.wave) || a.id.localeCompare(b.id, undefined, { numeric: true }));
 
   const inFlight = rows.find(r => ['implementing', 'implemented', 'fail', 'merge-blocked', 'verified'].includes(r.status));
@@ -103,9 +103,9 @@ function render(s) {
     return lines.join('\n');
   }
   const lines = [];
-  lines.push('| | ID | Feature | Wave | Depends on | Status | Next |', '|---|---|---|---|---|---|---|');
+  lines.push('| | ID | Feature | Wave | Depends on | Status | Lane | Next |', '|---|---|---|---|---|---|---|---|');
   for (const r of s.features) {
-    lines.push(`| ${r.icon} | ${r.id} | ${r.name} | ${r.wave} | ${r.depends_on.join(', ') || '-'} | ${r.status}${r.ready ? ' (ready)' : ''} | ${r.next || '-'} |`);
+    lines.push(`| ${r.icon} | ${r.id} | ${r.name} | ${r.wave} | ${r.depends_on.join(', ') || '-'} | ${r.status}${r.ready ? ' (ready)' : ''} | ${r.lane || '-'} | ${r.next || '-'} |`);
   }
   if (s.openQuestions.length) {
     lines.push('', 'Open questions:');

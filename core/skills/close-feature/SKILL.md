@@ -16,7 +16,7 @@ Shared references: `../_shared/feature-state.md`, `../_shared/commit-format.md`,
 Stop and explain when:
 - the feature's status is not `verified` (show the status and the way forward);
 - the current branch is not the feature's branch, or the working tree has unrelated changes;
-- the last full evaluation report is not `clean`, or there is no `human-check-*.md`.
+- the last full evaluation report is not `clean` (light lane, `../_shared/lane.md`: the journal shows no green full gate and kit check after the last change, or the last review is not clean), or there is no `human-check-*.md`.
 
 ## Procedure
 

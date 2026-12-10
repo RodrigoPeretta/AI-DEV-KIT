@@ -32,6 +32,8 @@ Each PRD feature has a folder `docs/F<ID>-<slug>/`:
       "cycles": 0,
       "report_path": null,
       "failure_reason": null,
+      "lane": null,
+      "lane_reason": null,
       "started_at": null,
       "updated_at": null,
       "completed_at": null
@@ -47,7 +49,7 @@ Each PRD feature has a folder `docs/F<ID>-<slug>/`:
 | `pending` | Not started | `prd-writer` |
 | `implementing` | Developer at work | developer (`implement-feature`) |
 | `implemented` | All plan phases committed, gates green | developer |
-| `verified` | Contract satisfied and no blocking or fix-now findings left; waiting for the human check | evaluator (clean run), confirmed by the orchestrator |
+| `verified` | Contract satisfied and no blocking or fix-now findings left; waiting for the human check | evaluator (clean run), confirmed by the orchestrator; in the light lane, the orchestrator after a green full gate, a green kit check and a clean review (`lane.md`) |
 | `fail` | Contract failures, gate failure or unresolved blocking findings | evaluator or orchestrator |
 | `merge-blocked` | Syncing with the integration branch produced conflicts that could not be resolved | orchestrator |
 | `done` | Human check approved, merged into the integration branch | **only** `close-feature` |
