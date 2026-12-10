@@ -23,11 +23,14 @@ Stop and explain when:
 ### 2. Load
 
 - The feature in the PRD (story, capabilities, experience, errors, provides, acceptance criteria) and the cross-feature criteria it owns.
-- `docs/architecture.md`, `AGENTS.md`, `docs/tech-debt.md` (open items scheduled for this feature).
+- `AGENTS.md`, and in `docs/tech-debt.md` only the open items scheduled for this feature. Not the whole `docs/architecture.md`: the decisions below already bring what applies; open a section of it only when a decision points there.
 - `docs/rules.md`: the business rules already in force. A behavior of this feature that goes against one is a question before writing (`rules-format.md`, Contradictions).
 - Decisions in force for the feature, its dependency closure and `project` (`decisions-reader`, `mode=detail`). They are constraints.
 - The project guideline (`.claude/skills/project-guideline/SKILL.md`): where things go, the reference file to copy for each kind, the base components.
-- The code that exists (patterns to follow, modules to reuse) and the specs and contracts of earlier features (conventions for fixtures, test data, configuration: reuse them, never invent a parallel one).
+- `docs/conventions.md` (test helpers, factories, fixtures, data and configuration conventions that earlier features created: reuse them, never invent a parallel one).
+- In the code, only the files this feature will touch or extend and the reference file of each kind from the guideline (find them by search, do not read folders whole). Earlier specs and contracts only when a decision or a convention points to one.
+
+Read only this list. Each extra document is paid again on every turn of the session, and the list stays the same size as the project grows.
 - For **F00**: `docs/project-base-proposal.md` and `technical-decisions-project-base.md` are the scope.
 
 ### 3. Interview (only what is open)

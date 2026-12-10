@@ -28,6 +28,8 @@ Stop with the fix when something is wrong:
 - **Kit not installed** (`.claude/ai-dev-kit.json` missing) or hooks missing in `.claude/settings.json`: run the installer.
 - **commit-msg hook not active** (`.git/hooks/commit-msg` without the kit's marker and no `core.hooksPath`): say how to wire it.
 
+Then, when the repository has **no commit yet**, check the author e-mail (`git config user.email`) before the first commit. If it is a personal address (not a `noreply` one) and the project may be pushed to GitHub or any public place, say so in one line: every commit carries that e-mail forever, GitHub refuses pushes that expose a private e-mail, and changing it later means rewriting history. Ask with `AskUserQuestion`: keep it, or set the project's `user.email` to the user's noreply address (GitHub: Settings > Emails), which the user gives. Set it with `git config user.email` (this repository only). Skip silently when the e-mail is already a `noreply` one or the repository has commits.
+
 ### 2. Size the project
 
 Skip this when `docs/prd_progress.json` exists (full path, step 3) or `docs/plan.md` exists (invoke the `build` skill; with the argument `full`, take the full path and use the plan as the analyst's input).

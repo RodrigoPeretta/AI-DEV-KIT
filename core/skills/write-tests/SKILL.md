@@ -23,7 +23,7 @@ The feature folder must contain `spec.md`, `plan.md` and `contract.md`. If any i
 - `spec.md`: testing strategy (levels, files, frameworks), components (module paths and exported names), data model, API shapes, error handling.
 - Decisions in force for the feature, its dependencies and `project` (read the files in `docs/decisions/` whose `features` list names one of them; skip superseded TDs). The testing-strategy decision is the one that matters most: runner, end-to-end tool, how tests get a database.
 - **The project guideline**, `.claude/skills/project-guideline/SKILL.md`, and the reference files it points to for what you are about to write. Follow it; decided TDs win over it.
-- `AGENTS.md` (Tests, Quality gates, Gotchas) and the existing test setup: config files, folders, helpers, factories, tests of earlier features.
+- `AGENTS.md` (Tests, Quality gates, Gotchas) `docs/conventions.md` and the existing test setup: config files, folders, the helpers and factories it names. Open tests of earlier features only to copy a pattern you need, not to survey them.
 
 ### 2. Test infrastructure (only if missing)
 

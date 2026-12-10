@@ -15,6 +15,7 @@ Read `## Language` in `AGENTS.md`. Talk with the user in the conversation langua
 ## Show before asking for approval
 
 - Anything the user must approve (an understanding, a summary, a list of decisions, a proposal) goes in a **visible chat message first**, complete, and the approval is asked in the chat right after. Never ask for approval of something the user cannot see on the screen (a collapsed summary, a file they did not open, a dialog that hides the text).
+- **Approving files: say where they are.** When the thing to approve was written to files (spec, plan, contract, PRD, decisions, a proposal), the message lists each file with its path as a clickable link, plus a summary of what is in it (the decisions or rules it introduces, anything the user should know before approving). The question itself repeats the main path, because the dialog can hide the message.
 - Long understandings are shown **in parts** (one block per area, about 200–300 words) and confirmed part by part, then summarized once at the end.
 - **A choice is asked with the question tool** (`AskUserQuestion`), never as a numbered list to answer by typing: yes or no, one of a few options, accept, reject or later. Text only for what needs the user's own words (an idea, a name, an example). Decision dialogs are fine for **choices** as long as each question carries its own context: one line of why it matters, the recommended option first with "(Recommended)", and the trade-off of each option in its description. The dialog can cover earlier text, so the question must stand on its own.
 
@@ -37,6 +38,10 @@ A discussion is a conversation, not a dialog box: present it in the chat, let th
 The user can change depth at any time, for one decision ("let's discuss TD-04") or for the rest ("the rest can be quick"). Whatever the depth, finish with a review of the whole set before recording it.
 
 **Tooling and project foundation are always decided by a proposal document** (`project-base`), whatever the depth.
+
+## Commands the user must run
+
+When something must be run by the user (a step the permissions block on purpose, or one that needs the user's credentials), collect every such command of the stage into **one block at the end**, in run order, with the folder to run it in and one line on why it is the user's. Never scatter them across the session. Before handing a command over, try the safe version yourself when it is allowed (for example `git branch -d`, which refuses unmerged work); hand over only what was refused or needs credentials. A step that repeats in every feature and only needs a credential the user stored once belongs in CI, not in this block (`project-base`, Hosted services).
 
 ## Pause between stages
 

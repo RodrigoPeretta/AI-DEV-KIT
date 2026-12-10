@@ -52,9 +52,13 @@ From what actually went wrong in this feature (journal investigations, fixer roo
 
 First a **visible message** that explains the step ("`AGENTS.md` grows only from observed errors; each line below prevents a repeat of something that happened in F<ID>") and lists each line with: the line, what happened, the target section (Gotchas, Code, Environment, Tests) and your recommendation. Then an `AskUserQuestion` (multi-select) whose options are the lines, the recommended ones labeled "(Recommended)". Add the chosen lines to their sections. A line that is a coding rule goes to the project guideline instead (`stack/skills/project-guideline/`), with its enforcer (`../_shared/checks.md`); the user then reinstalls it (`/status` shows the command).
 
+### 6b. Conventions
+
+List the conventions this feature created that later features must reuse instead of reinventing: test helpers and factories, fixtures and seed data, how a kind of data is stored, a new environment variable pattern. Add each, one line with the file where it lives, to `docs/conventions.md` (create it with a short header if missing). This file, not the earlier specs, is what `spec-writer` and the tester read for conventions, so the cost of a spec stays flat as features pile up. Nothing to add: say so in one line.
+
 ### 7. Commit the closing documents
 
-On the feature branch: `docs(F<ID>): close feature` (`Agent-Role: orchestrator`, `Assisted-by`) with the human-check file, debt, as built, decisions, ADRs and `AGENTS.md`.
+On the feature branch: `docs(F<ID>): close feature` (`Agent-Role: orchestrator`, `Assisted-by`) with the human-check file, debt, as built, decisions, ADRs, `AGENTS.md` and `docs/conventions.md`.
 
 ### 8. Merge, re-test, done
 
@@ -63,13 +67,14 @@ On the feature branch: `docs(F<ID>): close feature` (`Agent-Role: orchestrator`,
 3. **Re-test the merge result** before committing it: the full gate (`check`) and `node .claude/check.mjs`, which must say that it can be delivered (business rules included). If it fails, `git merge --abort`, leave the feature `verified`, and report the failure (it usually means the integration branch moved; resume the feature cycle to sync).
 4. With the merge still uncommitted, update the feature in `prd_progress.json`: `status: done`, `completed_at`, `updated_at`. Regenerate `docs/ROADMAP.md` (`status --write-roadmap`) if the project keeps it.
 5. Commit the merge with the feature-merge message from `commit-format.md` (summary, verified criteria, evidence, resolved findings, ADRs, risks, `Human-check:` trailer, `Agent-Role: orchestrator`, `Assisted-by`).
-6. Delete the feature branch with `git branch -d` (only merged branches). For a linked worktree, offer to remove it when it is clean.
+6. Delete the local feature branch yourself with `git branch -d` (it refuses unmerged work, so it is safe). If the tool refuses it, put it in the final command block (step 9). For a linked worktree, offer to remove it when it is clean.
+7. Remote branch: if the branch was pushed, ask once with `AskUserQuestion` whether to delete it on the remote too (recommended once merged) and run `git push origin --delete <branch>` on yes.
 
-With `Remote: pr` in `AGENTS.md`, do not merge locally: push the feature branch when the user agrees and give them the merge message as the pull request body. The status becomes `done` when the pull request is merged and this skill is run again.
+With `Remote: pr` in `AGENTS.md`, do not merge locally: push the feature branch when the user agrees and give them the merge message as the pull request body. The status becomes `done` when the pull request is merged and this skill is run again; that run also does items 6 and 7 (local and remote branch cleanup).
 
 ### 9. Environment and next step
 
-Restart the environment on the integration branch (the project's stop, reset and start commands), so the running app matches what was merged. Show the status table (`status` skill). Recommend a **new session** for the next feature, and `/release` when the user wants a version.
+Restart the environment on the integration branch (the project's stop, reset and start commands), so the running app matches what was merged. Show the status table (`status` skill). If anything must still be run by the user (refused cleanup, a credential step), give it as **one block** with the folder and why (`interaction-rules.md`, Commands the user must run); housekeeping that changes nothing (old backup refs, scratch branches of the evaluator) you do yourself or leave alone, never hand it over. Recommend a **new session** for the next feature, and `/release` when the user wants a version.
 
 ## Rules
 
