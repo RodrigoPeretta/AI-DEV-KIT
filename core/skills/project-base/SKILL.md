@@ -41,12 +41,12 @@ In the document language. Start with a **summary table**, then one short section
 | Reference files | One real, working file of each kind the features will repeat (page, endpoint, use case, data access, each test level). Agents copy what exists, so the first one sets the standard |
 | Git hooks | Pre-commit (`check:commit`) and commit-msg (the kit's `.claude/hooks/commit-msg.js`), and the hook manager. They must be **active after a fresh clone and install**, not only configured |
 | CI | Only if there is a remote: what runs on push and on pull requests |
-| Hosted services | When the architecture has hosted pieces (cloud database, functions, storage): how each change reaches them **without the human running commands every feature and without agents holding production keys**. Database migrations are applied by CI with a secret the user stores once in the remote (for example a job that runs the database CLI's push on pushes that change the migrations folder); the deploy platform deploys on push. The gate blocks a destructive migration (drop, delete, truncate, a column type change that loses data) unless the migration carries an explicit approval marker the human adds. One person: the CI targets the single cloud project, migrations additive. A team: a staging project on feature branches, production only on the release. The one-time setup (create the projects, store the secrets) is a short guide for the user, not a per-feature step |
+| Hosted services | When the architecture has hosted pieces (cloud database, functions, storage): how each change reaches them **without the human running commands every feature and without agents holding production keys**. Database migrations are applied by CI with a secret the user stores once in the remote (for example a job that runs the database CLI's push on pushes that change the migrations folder); the deploy platform deploys on push. The gate blocks a destructive migration (drop, delete, truncate, a column type change that loses data) unless the migration carries an explicit approval marker the human adds; it reads the whole file without comments, not line by line, and has a test with the statement split over lines. One person: the CI targets the single cloud project, migrations additive. A team: a staging project on feature branches, production only on the release. The one-time setup (create the projects, store the secrets) is a short guide for the user, not a per-feature step |
 | Where development runs ⚠️ | A **trade-off decision**, discussed even at simple depth. (1) Services in containers, app native: fast reload, simple debugging, short command allow list (recommended for small projects). (2) App and tests in containers too: matches CI, but slow file watching on Windows and longer, slower agent commands (rarely worth it locally). (3) Dev container with the agent inside: isolates the agent from the machine, so more commands can be allowed safely; needs WSL2 on Windows and more setup (recommended when the team wants agent isolation or fewer approvals) |
 | Local environment | How services run (container, local install); start, stop, reset and status commands; **database per branch**; **port fallback when the default is busy**; seed and test user; health URL; machine-specific values (ports, paths) only in untracked env files |
 | Gate commands | `check` (everything), `check:fast` (no test suites) and `check:commit` (production code; what pre-commit runs). What goes in each: `../_shared/checks.md` |
 | Coding guideline | Which external source the `guideline` skill will start from (`../guideline/reference/sources.md`) and the choices it should make. The guideline itself is written after approval (step 5) |
-| Stack permissions | The commands the agents will run all the time (package scripts, container, database CLI), proposed as an allow list in `stack/permissions.json`, installed by the human together with the guideline |
+| Stack permissions | The commands the agents will run all the time (package scripts, container, database CLI), proposed as an allow list in `stack/permissions.json`, installed by the human |
 | AGENTS.md | The text of the `[STACK]` sections (Environment, Quality gates, Code, Tests) |
 
 Before showing it, dispatch the `plan-reviewer` agent once with the proposal, the architecture and its decisions, asking for what is heavier than this project needs as much as for what is missing. Fix what holds.
@@ -70,14 +70,14 @@ On approval:
    - with screens: the base components and theme tokens exist, the home page uses them, and the gate rejects a raw color in feature code;
    - the guideline's "Copy from" column points to a reference file for each kind;
    - the health URL answers;
-   - the guideline and permissions in `stack/` match what was built and are installed;
+   - the guideline and permissions in `stack/` match what was built, and the permissions are installed;
    - the `[STACK]` sections of `AGENTS.md` are filled.
 4. Commit: `docs(project): approve project base proposal` (`Agent-Role: architect`, `Assisted-by`).
 
 ### 5. Hand over
 
 1. Write `stack/permissions.json` from the approved proposal (format in `reference/stack-checklist.md`).
-2. Run the `guideline` skill, with the drafts of step 1 when they exist: what is left is to confirm each enforcer against the approved tooling and ask what is open, not to read the sources again. It ends with the user installing the guideline and the permissions, so F00 is already built with both.
+2. Run the `guideline` skill, with the drafts of step 1 when they exist: what is left is to confirm each enforcer against the approved tooling and ask what is open, not to read the sources again. It ends with the user installing the permissions, so F00 is already built with both.
 3. Next step: build F00 like any feature (`/feature F00`).
 
 ## Rules

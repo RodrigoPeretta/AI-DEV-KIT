@@ -19,7 +19,7 @@ Shared references: `../_shared/interaction-rules.md`, `../_shared/feature-state.
 
 Run `node .claude/skills/status/scripts/status.mjs --json`. With no input, take the feature in progress if there is one, otherwise the first ready one, and say which. With an input, check that it can start: not an outline, no open questions due by its wave, dependencies `done`. If a dependency is not done, offer to work against a stub of it (the spec records the stub and what replaces it later) or to pick another feature.
 
-**Stack check.** If `stack.ok` in the same JSON is `false`, do not start: agents would write code without the project's guideline. With `guideline: false`, offer to run the `guideline` skill now. Otherwise ask the user to run, from the project folder, and wait:
+**Stack check.** If `stack.ok` in the same JSON is `false`, do not start: agents would write code without the guideline, or stop at every command. With `guideline: false`, offer to run the `guideline` skill now. Otherwise ask the user to run, from the project folder, and wait:
 
 ```
 node <kit folder>/install.mjs . --stack-skills

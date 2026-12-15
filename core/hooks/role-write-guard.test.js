@@ -12,6 +12,7 @@ const TESTER = { role: 'tester', deny: [], allow: [
   'vitest.config.*', 'jest.config.*', 'playwright.config.*', 'package.json', 'package-lock.json', '.env.test',
   '**/*.*tests/**', '**/*tests.cs', '**/test_*.py', '**/conftest.py'] };
 const DEV = { role: 'developer', allow: [], deny: [
+  'stack/**',
   'docs/**/contract.md', 'docs/**/spec.md', 'docs/**/plan.md', 'docs/decisions/**', 'docs/adrs/**', 'docs/prd.md',
   '**/*.test.*', '**/*.spec.*', '**/tests/**', '**/__tests__/**',
   '**/*.*tests/**', '**/*tests.cs', '**/test_*.py', '**/conftest.py'] };
@@ -27,6 +28,8 @@ const cases = [
   ['tester: temp file outside the project', TESTER, edit(path.resolve('/tmp/x.ts')), 0],
   ['dev: code', DEV, edit(at('src/app/page.tsx')), 0],
   ['dev: prd_progress.json', DEV, edit(at('docs/prd_progress.json')), 0],
+  ['dev: project guideline', DEV, edit(at('stack/skills/project-guideline/SKILL.md')), 2],
+  ['dev: folder named stack inside src', DEV, edit(at('src/stack/index.ts')), 0],
   ['dev: contract', DEV, edit(at('docs/F01-login/contract.md')), 2],
   ['dev: decision', DEV, edit(at('docs/decisions/technical-decisions-auth.md')), 2],
   ['dev: tester test file (TDD enforced)', DEV, edit(at('tests/integration/login.test.ts')), 2],

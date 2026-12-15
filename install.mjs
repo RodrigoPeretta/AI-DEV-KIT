@@ -10,7 +10,7 @@
 // - Creates .claude/settings.json or MERGES the kit's hooks and attribution into it.
 // - Installs the commit-msg git hook (unless the project already manages its hooks).
 // - Appends to .gitignore and .gitattributes what the kit needs.
-// - --stack-skills: also installs what the project staged in stack/ (built in F00):
+// - --stack-skills: also installs what the project staged in stack/, except the guideline (read in place):
 //   stack/skills/* → .claude/skills/, and stack/permissions.json merged into settings.
 // - Writes .claude/ai-dev-kit.json (kit version + installed files). Reinstalling updates;
 //   files the kit installed before and no longer ships are removed.
@@ -116,14 +116,20 @@ for (const [from, to] of MAP) {
 const stackInstalled = [];
 if (stackSkills) {
   const src = path.join(PROJ, 'stack', 'skills');
-  const files = walk(src);
-  if (!files.length) log.warnings.push('--stack-skills: nothing found in stack/skills/');
+  const files = walk(src).filter(f => path.relative(src, f).split(path.sep)[0] !== 'project-guideline');
   for (const file of files) {
     const dest = path.join(PROJ, '.claude', 'skills', path.relative(src, file));
     write(dest, fs.readFileSync(file));
     stackInstalled.push(rel(dest));
   }
   if (files.length) log.created.push(`stack skills (${new Set(stackInstalled.map(f => f.split('/')[2])).size}) from stack/skills/`);
+}
+
+// 1c) The guideline is read from stack/; an installed copy of older versions would go stale
+const oldGuideline = path.join(PROJ, '.claude', 'skills', 'project-guideline');
+if (fs.existsSync(oldGuideline) && fs.existsSync(path.join(PROJ, 'stack', 'skills', 'project-guideline', 'SKILL.md'))) {
+  if (!dryRun) fs.rmSync(oldGuideline, { recursive: true });
+  log.removed.push('.claude/skills/project-guideline (read from stack/skills/ now)');
 }
 
 // 2) Remove what the kit installed before and no longer ships

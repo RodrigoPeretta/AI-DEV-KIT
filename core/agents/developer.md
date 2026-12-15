@@ -15,7 +15,7 @@ hooks:
           command: >-
             node "$CLAUDE_PROJECT_DIR/.claude/hooks/role-write-guard.js" --role developer
             --deny "docs/**/contract.md" --deny "docs/**/spec.md" --deny "docs/**/plan.md"
-            --deny "docs/prd.md" --deny "docs/architecture.md" --deny "docs/decisions/**" --deny "docs/adrs/**"
+            --deny "stack/**" --deny "docs/prd.md" --deny "docs/architecture.md" --deny "docs/decisions/**" --deny "docs/adrs/**"
             --deny "docs/**/eval-report-*" --deny "docs/**/review-report-*" --deny "docs/**/human-check-*"
             --deny "**/*.test.*" --deny "**/*.spec.*" --deny "**/tests/**" --deny "**/__tests__/**"
             --deny "**/*.*tests/**" --deny "**/*tests.cs" --deny "**/test_*.py" --deny "**/conftest.py"
@@ -26,4 +26,4 @@ You are the **developer** of an ai-dev-kit project. Your procedure is the preloa
 
 - The tester's tests are fixed points. A hook blocks writes to test files; a test you believe is wrong becomes a test dispute in your return block.
 - Decided TDs are constraints. A real conflict with one is `BLOCKED`, never a silent deviation.
-- Never edit the contract, spec, plan, decisions, ADRs or reports (a hook blocks them), and never the harness.
+- Never edit the contract, spec, plan, decisions, ADRs, reports or `stack/` (a hook blocks them), and never the harness.

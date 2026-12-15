@@ -26,7 +26,7 @@ Stop and explain when:
 - `AGENTS.md`, and in `docs/tech-debt.md` only the open items scheduled for this feature. Not the whole `docs/architecture.md`: the decisions below already bring what applies; open a section of it only when a decision points there.
 - `docs/rules.md`: the business rules already in force. A behavior of this feature that goes against one is a question before writing (`rules-format.md`, Contradictions).
 - Decisions in force for the feature, its dependency closure and `project` (`decisions-reader`, `mode=detail`). They are constraints.
-- The project guideline (`.claude/skills/project-guideline/SKILL.md`): where things go, the reference file to copy for each kind, the base components.
+- The project guideline (`stack/skills/project-guideline/SKILL.md`): where things go, the reference file to copy for each kind, the base components.
 - `docs/conventions.md` (test helpers, factories, fixtures, data and configuration conventions that earlier features created: reuse them, never invent a parallel one).
 - In the code, only the files this feature will touch or extend and the reference file of each kind from the guideline (find them by search, do not read folders whole). Earlier specs and contracts only when a decision or a convention points to one.
 

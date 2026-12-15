@@ -14,7 +14,7 @@ What F00 must deliver, and how its contract proves each point. `project-base` pr
 | 8 | **Git hooks active after a fresh clone and install**: pre-commit runs `check:commit`; commit-msg runs `.claude/hooks/commit-msg.js` | A commit with a lint error and a commit with a bad message are both rejected |
 | 9 | The browser tool the evaluator uses is installed and can open the app | Open the home page and take a screenshot |
 | 10 | Health URL that checks the app and its database | Returns OK when up, an error when the database is down |
-| 11 | The guideline (`stack/skills/project-guideline/`) and `stack/permissions.json` match what was built | Every command and path they name exists; `status.mjs --json` reports `stack.ok: true`. If F00 changed them, the human installs again at close |
+| 11 | The guideline (`stack/skills/project-guideline/`) and `stack/permissions.json` match what was built | Every command and path they name exists; `status.mjs --json` reports `stack.ok: true`. If F00 changed the permissions, the human installs again at close |
 | 12 | `AGENTS.md` `[STACK]` sections filled (Environment, Quality gates, Code, Tests) | Sections contain the real commands and rules |
 | 13 | No unreviewed agent files left by scaffolding tools (`.claude/skills/*` not installed by the kit, `.cursor/`, `.windsurf/`, `.agents/`...) | `git status` and the kit manifest show only kit-installed or human-approved agent files |
 | 14 | **UI base** (products with screens): theme tokens in one file; base components for what every screen needs (button, text input, field with label and error, page shell, feedback message); the app's first page built with them | The first page renders using only them; the gate fails on a feature file with a raw color and passes without it |

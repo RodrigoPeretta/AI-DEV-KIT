@@ -25,7 +25,9 @@ const ICON = { pending: '⏳', implementing: '🔨', implemented: '🔨', verifi
 
 /**
  * Compares what the project staged in stack/skills/ with what is installed in
- * .claude/skills/. Returns { ok, missing, outdated, guideline }.
+ * .claude/skills/, and stack/permissions.json with the settings. The project
+ * guideline is read from stack/ itself, so it only has to exist.
+ * Returns { ok, missing, outdated, permissions, guideline }.
  */
 export function checkStack(rootDir) {
   const src = path.join(rootDir, 'stack', 'skills');
@@ -37,12 +39,16 @@ export function checkStack(rootDir) {
   for (const file of walk(src)) {
     const rel = path.relative(src, file);
     const skill = rel.split(path.sep)[0];
+    if (skill === 'project-guideline') continue;
     const dest = path.join(rootDir, '.claude', 'skills', rel);
     if (!fs.existsSync(dest)) missing.add(skill);
     else if (text(dest) !== text(file)) outdated.add(skill);
   }
   const guideline = fs.existsSync(path.join(src, 'project-guideline', 'SKILL.md'));
-  return { ok: guideline && !missing.size && !outdated.size, guideline, missing: [...missing].sort(), outdated: [...outdated].sort() };
+  const json = f => { try { return JSON.parse(fs.readFileSync(path.join(rootDir, f), 'utf8')); } catch { return {}; } };
+  const wanted = json('stack/permissions.json'), has = json('.claude/settings.json').permissions || {};
+  const permissions = ['allow', 'deny'].flatMap(k => (wanted[k] || []).filter(p => !(has[k] || []).includes(p)));
+  return { ok: guideline && !missing.size && !outdated.size && !permissions.length, guideline, permissions, missing: [...missing].sort(), outdated: [...outdated].sort() };
 }
 
 /** Short path: the Deliveries table of docs/plan.md. */
@@ -115,7 +121,7 @@ function render(s) {
   const st = s.stack;
   if (st && !st.ok) {
     lines.push('', st.guideline
-      ? `Stack skills not installed or outdated (${[...new Set([...st.missing, ...st.outdated])].join(', ')}). Run: node <kit folder>/install.mjs . --stack-skills`
+      ? `Stack skills or permissions not installed (${[...new Set([...st.missing, ...st.outdated, ...st.permissions])].join(', ')}). Run: node <kit folder>/install.mjs . --stack-skills`
       : 'No project guideline yet: run /guideline before the next feature.');
   }
   lines.push('', `Next: ${s.next}`);

@@ -27,7 +27,7 @@ Stop with `BLOCKED` and the reason when:
 - `spec.md`: components, data model, API shapes, error handling, assumptions.
 - `contract.md`: items and **Prerequisites**. Producing the prerequisites (config keys, seed data, fixture files, services) is part of your work.
 - Decisions in force for the feature, its dependencies and `project` (read the files in `docs/decisions/` whose `features` list names one of them; skip superseded TDs). **They are constraints**: decided libraries, patterns and layers are not up for reinterpretation.
-- **The project guideline**, `.claude/skills/project-guideline/SKILL.md`, and the reference files it points to for what you are about to write. Follow it; decided TDs win over it.
+- **The project guideline**, `stack/skills/project-guideline/SKILL.md`, and the reference files it points to for what you are about to write. Follow it; decided TDs win over it.
 - `AGENTS.md` (Code, Environment, Quality gates, Gotchas) and `docs/tech-debt.md`.
 - The tester's notes, passed in your prompt by the orchestrator.
 

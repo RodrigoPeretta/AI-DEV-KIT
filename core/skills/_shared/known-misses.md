@@ -21,6 +21,10 @@ Problems that reached a document approved by the user in a real project, because
 - **Free plans pause or forget**: a database paused after a week without use; no backup to download; serverless memory lost between calls.
 - **Keys and accounts someone has to create** (developer accounts, two-factor authentication) before the first run.
 
+## A check that can be fooled
+
+- **A guard that reads line by line.** The migration guard looked for `delete from` on one line; the developer agent broke the statement in two and it passed. Agents optimize for passing the check, not for its intent. A guard reads the whole file, without comments and with any whitespace, and has a test with the statement split.
+
 ## When it grows
 
 - **A personal app with no login**, published at a public address: anyone with the link reads and changes the data. Login only for the owner, every record with its owner, and the access rule written as "each one sees their own".

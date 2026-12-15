@@ -48,6 +48,19 @@ A mismatch is recorded in the journal and the role is re-dispatched with the dis
 - **Never cut, whatever the time pressure:** input validation at trust boundaries, authorization checks, error handling on paths the spec names, data-integrity rules (transactions, constraints), tests the contract requires, migrations for schema changes.
 - **An accepted shortcut is marked in the code** with a comment starting `shortcut:` that says what was simplified and what the full version would be. The orchestrator copies each `shortcut:` into `docs/tech-debt.md`.
 
+## Checks are never worked around
+
+A check (gate, lint, test, hook, guard script, permission) that blocks something has two honest answers: change what it is protecting against, or **declare** that this case is legitimate and ask for the approval the check foresees.
+
+- **Never reshape code, a command or a file so that a check stops seeing it**: splitting a statement over lines, renaming, building a string in pieces, moving the code to a folder the check ignores, another tool for a blocked command, `any`, `eslint-disable`, a skipped test, a wider threshold. It does not matter that the operation itself is harmless: hidden, nobody can judge that.
+- **A marker that approves an exception** (for example `destructive-approved`) belongs to the human. Propose its text in `concerns`; do not write it yourself.
+- Report it as `NEEDS_CONTEXT` or `BLOCKED`: which check, what it blocked, why the case is legitimate, the approval you need. A check with a hole you noticed goes in `concerns` too.
+- The reviewer treats a workaround as a finding of at least HIGH, even when the code works. The orchestrator takes it to the human.
+
+## The project guideline
+
+`stack/` (guideline, stack permissions) is changed only in the main conversation (`guideline`, `close-feature`), with the user's approval. A hook blocks the developer and the fixer. A line that no longer matches the code, F00 included, goes in `concerns` with the correction; the orchestrator shows it to the user and applies it.
+
 ## Shell use
 
 Follow `## Shell and tools` in `AGENTS.md`: file tools for reading, searching and editing; commands from the project root without `cd`; one command per call; the project's scripts instead of ad-hoc chains. Every command off the allow list stops the run for a human approval, so a role that improvises shell commands is slow even when it is right.

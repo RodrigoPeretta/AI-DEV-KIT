@@ -80,16 +80,24 @@ check('stack: no guideline is not ok', () => {
   const s = checkStack(project({}));
   assert.deepStrictEqual([s.ok, s.guideline], [false, false]);
 });
-check('stack: guideline staged but not installed', () => {
-  const s = checkStack(project({ [`stack/${G}`]: 'a' }));
-  assert.deepStrictEqual([s.ok, s.missing], [false, ['project-guideline']]);
+check('stack: the guideline is read in place, no installed copy needed', () => {
+  assert.strictEqual(checkStack(project({ [`stack/${G}`]: 'a' })).ok, true);
 });
-check('stack: installed copy is outdated', () => {
-  const s = checkStack(project({ [`stack/${G}`]: 'b', [`.claude/${G}`]: 'a' }));
-  assert.deepStrictEqual([s.ok, s.outdated], [false, ['project-guideline']]);
+const X = 'skills/react/SKILL.md';
+check('stack: external skill staged but not installed', () => {
+  const s = checkStack(project({ [`stack/${G}`]: 'a', [`stack/${X}`]: 'a' }));
+  assert.deepStrictEqual([s.ok, s.missing], [false, ['react']]);
 });
-check('stack: installed, only line endings differ', () => {
-  assert.strictEqual(checkStack(project({ [`stack/${G}`]: 'a\r\nb', [`.claude/${G}`]: 'a\nb' })).ok, true);
+check('stack: external skill outdated', () => {
+  const s = checkStack(project({ [`stack/${G}`]: 'a', [`stack/${X}`]: 'b', [`.claude/${X}`]: 'a' }));
+  assert.deepStrictEqual([s.ok, s.outdated], [false, ['react']]);
+});
+check('stack: external skill installed, only line endings differ', () => {
+  assert.strictEqual(checkStack(project({ [`stack/${G}`]: 'a', [`stack/${X}`]: 'a\r\nb', [`.claude/${X}`]: 'a\nb' })).ok, true);
+});
+check('stack: permission staged but not installed', () => {
+  const s = checkStack(project({ [`stack/${G}`]: 'a', 'stack/permissions.json': '{"allow":["Bash(x)"],"deny":["Bash(y)"]}', '.claude/settings.json': '{"permissions":{"allow":["Bash(x)"]}}' }));
+  assert.deepStrictEqual([s.ok, s.permissions], [false, ['Bash(y)']]);
 });
 
 console.log(fail ? `\n${fail} failure(s)` : '\nall passed');

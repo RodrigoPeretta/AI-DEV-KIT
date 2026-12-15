@@ -27,7 +27,7 @@ For each failed item or finding:
 
 ### 2. Fix
 
-- Follow the project guideline (`.claude/skills/project-guideline/SKILL.md`); decided TDs win over it.
+- Follow the project guideline (`stack/skills/project-guideline/SKILL.md`); decided TDs win over it.
 - Write or extend a test that fails because of the problem, and **prove it red** before the fix (see role protocol). If the failure is already covered by a red tester test, that test is your proof; do not modify it.
 - Make the smallest change that removes the root cause, in the layer where the cause lives.
 - Then run the tests around the change and the fast gate. Iterate until green.

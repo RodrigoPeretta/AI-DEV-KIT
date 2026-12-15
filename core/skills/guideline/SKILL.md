@@ -30,7 +30,7 @@ A choice that is structural or hard to reverse is a TD: record it with `decide`,
 
 ### 3. Write
 
-Write `stack/skills/project-guideline/SKILL.md` from the template. The name is always `project-guideline`, so every role finds it.
+Write `stack/skills/project-guideline/SKILL.md` from the template. The name is always `project-guideline`, and every role reads it from this path: there is no installed copy.
 
 - **At most 200 lines.** Detail that only some tasks need goes to `reference/<topic>.md` beside it.
 - **Only what the model would not do by itself here.** "Use meaningful names" changes nothing; "expected failures return `Result`, never throw" does.
@@ -46,7 +46,7 @@ Show in a visible message: the Golden Rules, the choices made, and any external 
 ### 5. Commit and install
 
 1. Commit `docs(project): add coding guideline` (or `update`), `Agent-Role: architect`, `Assisted-by`.
-2. The agent cannot write to `.claude/`. Ask the user to run, from the project folder, and wait:
+2. Only when there is an external skill to install, or `stack/permissions.json` has something that `.claude/settings.json` does not (`stack.permissions` in the status JSON lists it): the agent cannot write to `.claude/`, so ask the user to run, from the project folder, and wait. A change to the guideline alone needs no installation:
 
    ```
    node <kit folder>/install.mjs . --stack-skills

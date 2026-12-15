@@ -50,7 +50,7 @@ For each ADR of this feature with status `Proposed`, invoke `adr-generate promot
 
 From what actually went wrong in this feature (journal investigations, fixer root causes, discrepancies, human-check issues), propose new lines for `AGENTS.md`. Only difficulties that happened and will happen again; no preventive advice.
 
-First a **visible message** that explains the step ("`AGENTS.md` grows only from observed errors; each line below prevents a repeat of something that happened in F<ID>") and lists each line with: the line, what happened, the target section (Gotchas, Code, Environment, Tests) and your recommendation. Then an `AskUserQuestion` (multi-select) whose options are the lines, the recommended ones labeled "(Recommended)". Add the chosen lines to their sections. A line that is a coding rule goes to the project guideline instead (`stack/skills/project-guideline/`), with its enforcer (`../_shared/checks.md`); the user then reinstalls it (`/status` shows the command).
+First a **visible message** that explains the step ("`AGENTS.md` grows only from observed errors; each line below prevents a repeat of something that happened in F<ID>") and lists each line with: the line, what happened, the target section (Gotchas, Code, Environment, Tests) and your recommendation. Then an `AskUserQuestion` (multi-select) whose options are the lines, the recommended ones labeled "(Recommended)". Add the chosen lines to their sections. A line that is a coding rule goes to the project guideline instead (`stack/skills/project-guideline/`), with its enforcer (`../_shared/checks.md`). Roles read it from there, so nothing is reinstalled.
 
 ### 6b. Conventions
 
