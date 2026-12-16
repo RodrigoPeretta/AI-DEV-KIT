@@ -9,7 +9,7 @@ Shared references: `../_shared/role-protocol.md`, `../_shared/commit-format.md`,
 
 ## Input
 
-`F<ID>` (or the feature folder, a file in it, or the feature name). Optional: `phase <N>` (only that phase), `resume` (continue from the first phase not yet committed; this is also the default behavior).
+`F<ID>` (or the feature folder, a file in it, or the feature name). Optional: `phase <N>` (only that phase), `resume` (continue from the first phase not yet committed; this is also the default behavior), `look=<H-list>` (appearance changes the user asked for in the human check: do only them, as in "Look changes" below).
 
 ## Preconditions
 
@@ -60,6 +60,10 @@ For each remaining phase, in plan order:
    ```
 
    If the commit-msg or pre-commit hook rejects the commit, read the message, fix the cause and commit again. Never use `--no-verify`.
+
+### 3b. Look changes (`look=`)
+
+Change only what is seen (color, font, spacing, icon, position, label), reusing the tokens and base components. Do not touch tests: some will fail because they describe the old look, and that is expected. Do not commit yet. Run typecheck and lint, capture each changed screen at the project's sizes, and return the captures and the list of tests that now fail, with why. If the request turns out to change behavior, data, access or a rule, stop with `NEEDS_CONTEXT`. The orchestrator calls you again with the user's answer: adjust, or commit (`feat(F<ID>): ...` with `Finding: H-01`).
 
 ### 4. Final verification
 

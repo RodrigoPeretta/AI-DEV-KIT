@@ -19,6 +19,8 @@ What F00 must deliver, and how its contract proves each point. `project-base` pr
 | 13 | No unreviewed agent files left by scaffolding tools (`.claude/skills/*` not installed by the kit, `.cursor/`, `.windsurf/`, `.agents/`...) | `git status` and the kit manifest show only kit-installed or human-approved agent files |
 | 14 | **UI base** (products with screens): theme tokens in one file; base components for what every screen needs (button, text input, field with label and error, page shell, feedback message); the app's first page built with them | The first page renders using only them; the gate fails on a feature file with a raw color and passes without it |
 | 15 | **Reference files**: one real file of each kind the features will repeat, used by the app (the health endpoint, the first page, the sample tests: no demo code to delete later), listed in the guideline's "Copy from" column | Every path in "Copy from" exists and is used by the app or run by the gate |
+| 16 | **The published app answers**, when the project is hosted: the base is deployed once and its health URL is opened at the public address, functions included. The local server forgives what the host refuses (module resolution, missing variables, bundling) | The public health URL returns OK; a test loads the server code the way the host does, when the host does not bundle it |
+| 17 | **Every automation ran for real once**: the migrations job, the deploy, the scheduled calls. With the secret stored, and with the option that skips a confirmation nobody can answer on a runner (the project's own guard runs before it) | `ci-status.mjs` of `close-feature` shows each workflow green; the job's log says what it applied |
 
 ## Stack permissions (`stack/permissions.json`)
 

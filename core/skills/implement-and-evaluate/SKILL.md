@@ -88,6 +88,18 @@ Repeat while there is something to fix, up to `max-cycles`:
    **Light lane:** every re-verification is the fast gate, `node .claude/check.mjs` and the review of the fix diff; the evaluator does not run.
 3. **Stopping rules.** In re-reviews, only findings in the fix diff and at least MEDIUM enter the next cycle; the rest is debt. If two consecutive cycles fail on the same items or findings with no progress, stop as `stuck`. When cycles run out, stop as `exhausted`.
 
+### 5b. Look changes from the human check
+
+For a finding of the human that changes **only what is seen** (color, font, spacing, icon, position, label) and no behavior, data, access or business rule. The user sees it before anyone pays for tests:
+
+1. Set the status back to `implemented`. Dispatch `developer` with `look=<H-list>`: it changes the screens, does not touch tests and does not commit.
+2. **Show the user**: the captures at each size (or the address of the running app) and what changed, and ask with `AskUserQuestion`: approved, or adjust. Repeat until approved; these rounds do not count as fix cycles.
+3. Approved: the developer commits. Update the sentences of spec, contract and decisions that describe the old look (`docs(F<ID>): ...`), and only those.
+4. **Tester, only for what broke**: dispatch `tester` with the failing tests and the approved look. It adjusts or removes those tests and adds none for the look itself, except contrast.
+5. Full gate, review with `scope=fix-diff` (`general`) and evaluator with `scope=items:<items of the changed screens>`, in parallel. Clean: set `verified` again and go to step 6; the earlier full evaluation stands, so step 7 does not repeat it for a look change. Not clean: step 5.
+
+A finding that mixes look and behavior is split: the behavior goes through step 5 as always. In doubt, it is behavior.
+
 ### 6. Sync with the integration branch
 
 If the integration branch has commits the feature branch does not, merge it into the feature branch (`git merge --no-edit <integration>`). Conflicts go to `fixer` (`merge=<integration>`). Conflicts the fixer cannot resolve: set `merge-blocked` and stop. Never merge the feature into the integration branch; that is `close-feature`'s job, after the human check.
@@ -95,7 +107,7 @@ If the integration branch has commits the feature branch does not, merge it into
 ### 7. Confirm the contract once
 
 - **Light lane:** run the full gate and `node .claude/check.mjs` once more when product code changed; green keeps `verified`.
-- **Product code changed** since the last clean full evaluation (a fix or the sync): run the evaluator once with `scope=full`, no review. It must come back `clean`; otherwise return to step 5 (it counts as a cycle).
+- **Product code changed** since the last clean full evaluation (a fix or the sync; not a look change verified in step 5b): run the evaluator once with `scope=full`, no review. It must come back `clean`; otherwise return to step 5 (it counts as a cycle).
 - **Only tests changed:** the product is the one already evaluated. Run the full gate; the earlier verdict stands, so set `verified` again.
 - **Nothing changed:** go on.
 
@@ -103,7 +115,7 @@ If the integration branch has commits the feature branch does not, merge it into
 
 1. **Debt.** Append to `docs/tech-debt.md` every debt finding and every `shortcut:` comment added by this feature (`git diff <base>...HEAD` lines containing `shortcut:`). Commit as `docs(F<ID>): record technical debt` (`Agent-Role: orchestrator`).
 2. **Environment.** Make sure the app is running with this branch's code and data (the project's start and reset commands from `AGENTS.md`), and check its health URL or first page.
-3. **Human-check script.** Write `human-check-<ts>.md` with: how to open the app (URL, test user); what only a human can judge (manual items, visual and UX points, interpreted items); deviations from the spec; coverage gaps; disputed findings; debt recorded; a short regression list of the main flows. Commit it with the debt file or on its own.
+3. **Human-check script.** Write `human-check-<ts>.md` with: how to open the app (URL, test user); what only a human can judge (manual items, visual and UX points with the links to the evaluator's captures, interpreted items); deviations from the spec; coverage gaps; disputed findings; debt recorded; a short regression list of the main flows. Commit it with the debt file or on its own.
 4. **What the chat shows** depends on `Human check` in `AGENTS.md`:
    - `essential` (default): URL and test user, then only what needs human eyes (manual items, deviations, coverage gaps, disputed findings), with the file path for the full script;
    - `complete`: the full script.

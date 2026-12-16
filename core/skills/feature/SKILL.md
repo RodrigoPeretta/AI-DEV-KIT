@@ -27,6 +27,8 @@ git add .claude
 git commit -m "chore(project): install stack skills"
 ```
 
+**GitHub check.** With a GitHub remote, run `node .claude/skills/close-feature/scripts/ci-status.mjs <integration>`. A failed workflow is said before starting, with what it means; the user decides whether it is solved first. Recommend solving first when this feature depends on it (migrations, deploy).
+
 ### 1b. Lane
 
 When the feature has no `lane` yet in `prd_progress.json`, choose it by `lane.md` before any stage. Read the feature in the PRD, the decisions in force and the code it will touch, and list the triggers found.
@@ -59,6 +61,8 @@ To decide whether research is needed, look for pending TDs that list the feature
 
 After each stage: show what it produced, say what comes next and ask whether to continue (`interaction-rules.md`, pause between stages).
 
+**Approving the spec.** Show the approval message of `interaction-rules.md` (what will be built, the decisions that are the user's, what it touches, what was left out, the links with `spec.md` first) and only then ask. An option of the question that changes the product is a decision: explain it in the message, not only in the dialog.
+
 **New session after the spec** (full lane only; the light lane builds in the same session). Once the user approves the contract, commit the feature's documents on its branch and recommend building in a new session. Give the steps exactly, with the feature's ID:
 
 1. `/clear` (or open a new session)
@@ -73,7 +77,7 @@ If the user prefers to go on here, go on.
 
 When the feature is `verified`, the app is running and the chat shows what needs human eyes (from `implement-and-evaluate`). Wait for the user.
 - **Approved**: run `close-feature F<ID>`.
-- **Problems found**: write each one as a finding from the human (`H-01`: what was expected, what happened, where), add them to the human-check file, and run `implement-and-evaluate F<ID> from=5` with those findings as blocking. Then back to the human check.
+- **Problems found**: write each one as a finding from the human (`H-01`: what was expected, what happened, where), mark each as `look` (changes only what is seen) or `behavior`, add them to the human-check file, and run `implement-and-evaluate F<ID>`: `from=5` with the behavior findings as blocking, `from=5b` with the look ones, which the user sees and approves **before** any test is redone. Then back to the human check.
 
 ### 5. End
 

@@ -6,6 +6,7 @@
 
 ```markdown
 # Contract: <Feature name>
+Size: <N> items (<reason>)        (only above the limit, see Rules)
 
 ## Prerequisites
 **Runtime:** services, binaries and the browser the items need.
@@ -48,5 +49,7 @@
 - **One action per item.** `then` has up to about five bullets, each a single observation. More than that usually means two items.
 - **IDs** are `<SURFACE>-<CAPABILITY>-<NN>` with surface codes `SVC`, `API`, `CLI`, `UI`, `WRK`, `EVT`, `E2E`, `MAN`. They are stable: regenerating the contract keeps the IDs of unchanged items.
 - **Subjective items** (look and feel) carry `notes: subjective: human check`. The evaluator marks them `MANUAL` and the human check covers them.
+- **Appearance is looked at, not measured.** Colors, spacing, gradients, fonts, icons and likeness to a design are one item per screen (`UI-LOOK-<NN>`, with the sizes in its `given`) with `notes: visual: screenshot`: the evaluator captures the screen and compares it with the bullets and the reference image, and the user sees the captures in the human check. No item measures pixels or fixes a color value. Contrast is one item proven by a unit test over the theme's tokens, not screen by screen. What breaks the use is a normal item: navigation, keyboard, content cut or scrolling sideways, losing what was typed.
+- **Size has a limit: 40 items.** More than that is usually the same behavior written several times (one item per platform, per screen, per size) or two features in one. Join items that share the action, split the feature, or write the `Size:` line with a reason that is about this feature. Every item is paid when it is written, tested, evaluated, and again in every run of the suite.
 - **Prerequisites are forward-looking.** They describe what the finished feature provides, not the current state. Every data or file handle used in an item is declared there, and every declaration is used by some item.
 - **Items must be verifiable with this feature and its dependencies.** Behavior that only a later feature can show belongs to that feature's contract.

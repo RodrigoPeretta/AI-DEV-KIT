@@ -11,7 +11,7 @@ Shared references: `../_shared/contract-format.md`, `../_shared/role-protocol.md
 
 ## Input
 
-`F<ID>` (or the feature folder, a file in it, or the feature name). Optional: `only <surface>`; `add <item IDs>` (write tests only for those items, used by the orchestrator for test-only fixes).
+`F<ID>` (or the feature folder, a file in it, or the feature name). Optional: `only <surface>`; `add <item IDs>` (write tests only for those items, used by the orchestrator for test-only fixes); `look=<failing tests>` (the user approved a new look: adjust or remove only those tests, keep what they prove about behavior, add none for the look itself).
 
 The feature folder must contain `spec.md`, `plan.md` and `contract.md`. If any is missing, stop with `BLOCKED: run spec-writer for F<ID> first`.
 
@@ -40,7 +40,10 @@ For each contract item, choose the lowest test level that proves the behavior be
 | `WRK`, `EVT` | Unit or integration test of the handler with a controlled trigger |
 | `CLI` | Integration test that runs the command |
 | `UI` | Component test if the project has that setup; otherwise "evaluator only" |
+| `UI` with `notes: visual` | None in the repository: evaluator only, by screenshot. Contrast: a unit test over the theme's tokens |
 | `E2E` | Automated end-to-end test only if the testing strategy asks for them in the repository; otherwise "evaluator only" |
+
+**A browser test is the most expensive kind:** it runs again in every gate of every later feature. Write one for what breaks the use (a main flow, navigation, keyboard, content cut, data lost) and only when no lower level proves it; variations of the same behavior (each platform, each status, each color) go in one unit or component test with a table of cases. Never assert an exact color, pixel or measure in a browser test: the next change of taste would break it.
 
 Also cover the spec's error-handling cases and the boundaries the items imply (empty, invalid, unauthorized, someone else's data). Name or comment each test with the item it proves (`covers API-TASKS-03`). **A test of a business rule starts its name with the rule's number** (`R14: ...`, `R14_...` in C#), as in `../_shared/rules-format.md`, and has the refused case, the accepted one and the exact limit. Keep the item → test list for the report.
 

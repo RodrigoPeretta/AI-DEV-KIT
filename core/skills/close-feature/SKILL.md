@@ -72,6 +72,16 @@ On the feature branch: `docs(F<ID>): close feature` (`Agent-Role: orchestrator`,
 
 With `Remote: pr` in `AGENTS.md`, do not merge locally: push the feature branch when the user agrees and give them the merge message as the pull request body. The status becomes `done` when the pull request is merged and this skill is run again; that run also does items 6 and 7 (local and remote branch cleanup).
 
+### 8b. What runs on GitHub
+
+Skip when the project has no GitHub remote. A merge is not finished while a workflow is red: a migration or a deploy that fails in silence leaves the published app behind the code.
+
+1. When the integration branch was pushed (or the pull request merged), run `node .claude/skills/close-feature/scripts/ci-status.mjs <integration> --sha=<merge commit> --wait`. Not pushed yet: run it without `--sha` and `--wait`, and say that the result of this merge comes only after the push.
+2. **It looks at every workflow, not only the tests**, and at the last run of each, because some run only when certain files change.
+3. **Something failed:** read the log (`gh run view <id> --log-failed`), say in plain words what failed, since when, and what it means for the published app. A code problem goes to `fix-runner`; a missing secret or account goes to the user as a step with the exact name and page. Never report the feature as finished without this line, and record it in `docs/tech-debt.md` if the user leaves it for later.
+4. **The published app answers:** with a public address in `AGENTS.md`, open its health URL after the deploy of this merge. An error there is treated like a failed workflow.
+5. Could not check (`gh` missing or not logged in): say so; do not assume it passed.
+
 ### 9. Environment and next step
 
 Restart the environment on the integration branch (the project's stop, reset and start commands), so the running app matches what was merged. Show the status table (`status` skill). If anything must still be run by the user (refused cleanup, a credential step), give it as **one block** with the folder and why (`interaction-rules.md`, Commands the user must run); housekeeping that changes nothing (old backup refs, scratch branches of the evaluator) you do yourself or leave alone, never hand it over. Recommend a **new session** for the next feature, and `/release` when the user wants a version.

@@ -44,6 +44,7 @@ Order: `SVC` → `API` → `CLI` → `WRK` → `EVT` → `UI` → `E2E`, documen
 
 For each item:
 1. **Subjective** (`notes: subjective`): mark `MANUAL` and move on.
+   **Visual** (`notes: visual: screenshot`): capture the screen at each size named, with realistic content, and look at it next to the reference image, if there is one. `FAIL` for what anyone would call a defect (a bullet not met, text unreadable or cut, elements overlapping); taste is the user's. List the captures in the report for the human check.
 2. **Blocked prerequisite**: mark `BLOCKED`, naming it.
 3. **Reset** data to the seed state, unless `keep-state`.
 4. **Reach the `given`** state through the system's own interface or the project's factories.

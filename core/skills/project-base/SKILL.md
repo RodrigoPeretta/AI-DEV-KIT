@@ -69,7 +69,7 @@ On approval:
    - the browser tool opens the app;
    - with screens: the base components and theme tokens exist, the home page uses them, and the gate rejects a raw color in feature code;
    - the guideline's "Copy from" column points to a reference file for each kind;
-   - the health URL answers;
+   - the health URL answers, locally and, when the project is hosted, at the public address; every workflow has run green once;
    - the guideline and permissions in `stack/` match what was built, and the permissions are installed;
    - the `[STACK]` sections of `AGENTS.md` are filled.
 4. Commit: `docs(project): approve project base proposal` (`Agent-Role: architect`, `Assisted-by`).

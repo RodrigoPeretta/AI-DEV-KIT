@@ -20,6 +20,8 @@ Problems that reached a document approved by the user in a real project, because
 - **Sites without an API refuse requests from cloud servers** (Cloudflare, anti-bot): it works on the developer's machine and fails once published. Test the published function before building on it.
 - **Free plans pause or forget**: a database paused after a week without use; no backup to download; serverless memory lost between calls.
 - **Keys and accounts someone has to create** (developer accounts, two-factor authentication) before the first run.
+- **A workflow that fails and nobody sees.** The job that applies the migrations failed in every feature because its secret was never stored; the tests were green, so each feature was closed as finished. Look at the last result of every workflow when closing. With the secret in place it failed again: the tool asked for a confirmation nobody could give. An automation is ready when it has run for real once.
+- **The published server never worked, and every test was green.** The host did not bundle the functions and refused imports that the local server accepted; every function answered 500 for six features, and only the pages were looked at. Open the public health URL after the first deploy and after each feature that touches the server.
 
 ## A check that can be fooled
 
