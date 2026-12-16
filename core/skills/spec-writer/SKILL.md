@@ -42,9 +42,16 @@ Ask about what the PRD and the decisions do not settle and that changes the spec
 - a **strategic** technical choice (affects other features, hard to reverse, picks a library or pattern): record it as a TD in `docs/decisions/technical-decisions-<slug>.md` (`features: [F<ID>]`), as `research` does, with ADR candidate;
 - a **local** choice: write it in the spec's assumptions.
 
-### 4. Confirm the understanding
+### 4. Review and confirm the understanding
 
-Show in a visible message, in parts: scope (included and excluded), the main behaviors and error cases, the assumptions. Confirm in the chat.
+**Full lane: someone else looks first.** Write the understanding (scope, main behaviors, error cases, assumptions) to the scratchpad and dispatch the `plan-reviewer` agent once, with `model: opus`, its path, the feature's ID and the files of the code it will reuse. Who wrote it defends it; the reviewer looks for what breaks. Check each item against the code or the document it cites before using it, then:
+- `fix` that holds: correct the understanding;
+- `user` that holds: bring it to the user with the example, what they would see and your recommendation. At most four, the worst first; the others become assumptions, listed with your choice;
+- does not hold: drop it, with the reason in one line.
+
+Show the understanding in a visible message, in parts: scope (included and excluded), the main behaviors and error cases, the assumptions, and what the review changed (one line each). Confirm in the chat.
+
+**A rule that changes after the review is reviewed too.** When the user's answer, or writing the spec, creates or changes a rule, dispatch `plan-reviewer` once more (`model: opus`) with `scope=changes` and only those rules, after the documents are written and before asking for approval. The user's own rule gets the same look: say what it breaks and recommend. At most these two runs per feature.
 
 ### 5. Write the documents
 

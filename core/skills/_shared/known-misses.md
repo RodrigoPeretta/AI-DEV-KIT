@@ -8,12 +8,16 @@ Problems that reached a document approved by the user in a real project, because
 - **Two rules on the same case.** Delayed games moved to the next year by themselves, and the year-end review still offered "keep all" for the same games.
 - **An action left without a role** after the others changed: "Remove" next to "Not interested" and "Delete".
 - **A list kept for one person's convenience** (stores per platform) that misses one of the cases the product has: a PC game with no store link.
+- **Code that was right for its first use.** A search picked the earliest date among all regions, only to fill a form. The next feature used the same date to detect delays: a vague record from another region would replace the exact one and count as a delay. Nobody mentioned that function in the plan.
+- **The correction that opens a new hole.** The user's rule "the first region with a record gives the date" let an empty record of the first region erase a good date of the second. Review the rule the user just gave, not only the original text.
 
 ## At the limit
 
 - **Dates without an exact day** ("2026", "Q3 2026", "TBD") compared as if they were dates: is "2026" → "15/11/2026" a delay? Rule that works: compare by the last possible day; a date that only becomes more precise is not a change.
 - **Importing twice**, or importing over data that changed in the app: which one wins?
 - **A missing value in a ranking** (no score, no duration): first or last?
+- **A typing mistake treated as an event.** Fixing a wrong date counted as a delay, with no way to undo it. When the system draws a conclusion from a change, ask who made the change and how to take it back.
+- **An exception that hides the real case.** "A change of source does not count as a delay" avoids false ones, and also hides the true delay that arrives together with the change of source. For each exception, look for the real event that it would swallow.
 
 ## When it runs for real
 
