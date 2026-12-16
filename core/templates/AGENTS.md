@@ -61,6 +61,7 @@ The unit of work is the **PRD feature** (F00, F01, F02...). **One feature at a t
 - **Decided decisions are constraints.** Do not contradict a TD in `docs/decisions/`; if you must, stop and ask (the path is `/decide`).
 - **Business rules have numbers** (`docs/plan.md` or `docs/rules.md`), and the number is in the name of their tests. Never erase or bend one of those tests to make a change fit: ask.
 - **Do not change the harness**: `.claude/` (settings, hooks, skills, agents) and existing gate files (git hooks, CI, lint and architecture configs). A hook blocks it; do not work around it. Ask the human.
+- **Secrets never enter the conversation**: never print an env file with real values, not even filtered. `node .claude/hooks/env-names.js` lists the names and whether each is filled. If a value appears anyway, tell the human at once so it can be changed.
 - **`done` only through `close-feature`**, after the human check (short path: only after the user approved the delivery). Never set `done` by hand.
 - **Done means verifiable**: run the gates, start the environment and show the evidence before saying something is finished.
 - Commits follow `.claude/skills/_shared/commit-format.md`. Never `--no-verify`, never rewrite history (`--force`, `reset --hard`).

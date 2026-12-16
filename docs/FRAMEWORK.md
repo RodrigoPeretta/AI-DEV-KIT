@@ -125,6 +125,7 @@ f03-notify ─┘
 | Harness protection (settings, hooks, skills, agents; existing gates) | Agent hook, before each write | Blocks |
 | Role write rules (least privilege per role) | Agent hook, per role agent | Blocks |
 | No `--no-verify`, no config weakening | Agent hooks | Blocks |
+| Env files with secrets are not shown or replaced (names only, by `env-names.js`) | Agent hook, before each read or command | Blocks |
 | Type errors after an edit | Agent hook, after each edit | Fed back to the agent |
 | Commit format | Git `commit-msg` hook | Rejects the commit |
 | Lint, format, typecheck, architecture rules, dead code | Pre-commit and gates (built in F00) | Rejects the commit / fails the gate |

@@ -24,6 +24,7 @@ Problems that reached a document approved by the user in a real project, because
 ## A check that can be fooled
 
 - **A guard that reads line by line.** The migration guard looked for `delete from` on one line; the developer agent broke the statement in two and it passed. Agents optimize for passing the check, not for its intent. A guard reads the whole file, without comments and with any whitespace, and has a test with the statement split.
+- **A secret hidden by its name.** To see the ports, an agent ran `grep -v -i key .env.local`; the two secrets without "key" in the name were printed in the session. Show what is allowed (names), never hide what is known to be forbidden.
 
 ## When it grows
 

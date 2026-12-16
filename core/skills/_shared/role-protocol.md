@@ -57,6 +57,14 @@ A check (gate, lint, test, hook, guard script, permission) that blocks something
 - Report it as `NEEDS_CONTEXT` or `BLOCKED`: which check, what it blocked, why the case is legitimate, the approval you need. A check with a hole you noticed goes in `concerns` too.
 - The reviewer treats a workaround as a finding of at least HIGH, even when the code works. The orchestrator takes it to the human.
 
+## Secrets never enter the conversation
+
+The content of `.env`, `.env.local` and the like, keys, passwords and connection strings are never printed, not even "filtered" or partly hidden: a filter by name misses the secret with an unusual name.
+
+- To know what is configured: `node .claude/hooks/env-names.js` (names, "filled" or "empty", and the harmless values: ports, flags, local addresses). To use a value without showing it, run a script with `node --env-file=.env.local <script>`. For what each variable is for: `.env.example`. A hook blocks the rest; a block is not a reason to look for another way in.
+- **If a value appears anyway** (a log, an error, a tool's output): do not repeat it, not even in the journal. Finish the step in hand safely, tell the user right away which variable appeared and where it has to be changed, and list it in `concerns`. It stays open until the user says it was changed.
+- A credential the app does not use does not belong in the project's env file. Say so when you see one.
+
 ## The project guideline
 
 `stack/` (guideline, stack permissions) is changed only in the main conversation (`guideline`, `close-feature`), with the user's approval. A hook blocks the developer and the fixer. A line that no longer matches the code, F00 included, goes in `concerns` with the correction; the orchestrator shows it to the user and applies it.
