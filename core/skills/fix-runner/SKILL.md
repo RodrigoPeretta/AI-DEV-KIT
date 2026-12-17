@@ -46,7 +46,6 @@ Finding: R-SEC-01, R-CODE-02            (review mode)
 Refs: eval <report file name>           (eval mode)
 Ruling: <decision> - <why> - <cost if wrong>   (if any)
 Agent-Role: fixer
-Assisted-by: <agent>:<model>
 ```
 
 Increment the feature's `cycles` in `prd_progress.json` once per run (status stays as it is).
@@ -55,7 +54,7 @@ Increment the feature's `cycles` in `prd_progress.json` once per run (status sta
 
 1. `git merge <integration branch>` on the feature branch (the orchestrator may already have started it).
 2. For each conflicted file, understand both sides: what the integration branch changed (another feature, already done) and what this feature changed. Keep both behaviors. When they truly contradict, stop with `BLOCKED` naming the file and the contradiction.
-3. Run the fast gate and the feature's tests. Commit the merge with the default merge message plus the trailers `Agent-Role: fixer` and `Assisted-by`.
+3. Run the fast gate and the feature's tests. Commit the merge with the default merge message plus the trailer `Agent-Role: fixer`.
 
 ## Return
 

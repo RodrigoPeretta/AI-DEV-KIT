@@ -25,13 +25,12 @@ Trailers go in the last paragraph, one per line, as `Token: value`. Use only the
 | Trailer | When | Who reads it |
 |---|---|---|
 | `Agent-Role: <role>` | **Every agent commit.** Roles: `analyst`, `architect`, `tester`, `developer`, `evaluator`, `reviewer`, `fixer`, `orchestrator`, `release` | Per-role metrics and audit |
-| `Assisted-by: <agent>:<model>` | **Every agent commit**, e.g. `Assisted-by: Claude Code:claude-opus-5-5` | Transparency about AI use |
 | `Finding: <id>[, <id>]` | Commits that fix review findings | Links the fix to the review report |
 | `Ruling: <decision> - <why> - <cost if wrong>` | A decision taken during implementation that no TD covers | `close-feature` collects rulings and proposes TDs |
 | `Human-check: approved by <name> on <date>` | Only in the feature merge, after the human check | Proof of the human gate |
 | `Refs: <reference>` | Optional external reference (issue, ticket) | People |
 
-Do not add `Co-Authored-By` for the AI. The kit's `settings.json` turns off Claude Code's automatic attribution, and `Assisted-by` takes its place. A human pair can still use `Co-authored-by`.
+No line names the AI or its model: no `Assisted-by`, no `Co-Authored-By` for the AI, even when older commits have one. The kit's `settings.json` turns off Claude Code's automatic attribution and the hook rejects these lines; a team that wants `Assisted-by` adds it to `extraTrailers` in `.claude/commit-format.json`. A human pair can still use `Co-authored-by`.
 
 ## Granularity
 
@@ -48,7 +47,6 @@ Unit: validation schemas and lockout rules. Integration: register,
 authenticate, lockout against a disposable database.
 
 Agent-Role: tester
-Assisted-by: Claude Code:claude-opus-5-5
 ```
 
 ```
@@ -60,7 +58,6 @@ failure is now recorded under a row lock in one transaction.
 Finding: R-SEC-01
 Ruling: row lock instead of atomic UPDATE - simpler to read - low, swap later
 Agent-Role: fixer
-Assisted-by: Claude Code:claude-opus-5-5
 ```
 
 Feature merge (written by `close-feature`):
@@ -78,5 +75,4 @@ Risks and rollback: <...>
 
 Human-check: approved by <name> on 2026-12-03
 Agent-Role: orchestrator
-Assisted-by: Claude Code:claude-opus-5-5
 ```

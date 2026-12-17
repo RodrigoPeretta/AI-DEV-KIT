@@ -43,7 +43,7 @@ Read the request: the argument, the file it names, or a request document in the 
 
 In doubt, short: it can grow into the full path later. Say the size and the reason in one or two lines, the cost of the other option (the full path has a PRD, architecture and a tested, evaluated and reviewed cycle per feature: several times slower), and let the user switch. Do not make it a separate question when the path is short: go on and put it at the top of the next message.
 
-**Short path:** set the language to the user's in `AGENTS.md` (Working mode: path `short`, the rest deleted), no question about it. If the repository has no commit, commit the kit installation on `main` (`chore(project): install ai-dev-kit`, `Agent-Role: orchestrator`, `Assisted-by`). Then invoke the `build` skill and follow it; the steps below do not apply.
+**Short path:** set the language to the user's in `AGENTS.md` (Working mode: path `short`, the rest deleted), no question about it. If the repository has no commit, commit the kit installation on `main` (`chore(project): install ai-dev-kit`, `Agent-Role: orchestrator`). Then invoke the `build` skill and follow it; the steps below do not apply.
 
 ### 3. Detect where the project is (full path)
 
@@ -62,7 +62,7 @@ Only what `AGENTS.md` still has as `<to be defined>`:
 
 Write the answers in `AGENTS.md` and set `integration_branch` in `prd_progress.json` once it exists.
 
-Then the branches: if the repository has no commit, commit the kit installation on `main` (`chore(project): install ai-dev-kit`, `Agent-Role: orchestrator`, `Assisted-by`). With `develop` integration, create `develop` from `main` and switch to it. Project-level documents are committed on the integration branch.
+Then the branches: if the repository has no commit, commit the kit installation on `main` (`chore(project): install ai-dev-kit`, `Agent-Role: orchestrator`). With `develop` integration, create `develop` from `main` and switch to it. Project-level documents are committed on the integration branch.
 
 ### 5. Stages 1 to 4
 

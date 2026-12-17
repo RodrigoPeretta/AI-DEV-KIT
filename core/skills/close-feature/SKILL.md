@@ -58,7 +58,7 @@ List the conventions this feature created that later features must reuse instead
 
 ### 7. Commit the closing documents
 
-On the feature branch: `docs(F<ID>): close feature` (`Agent-Role: orchestrator`, `Assisted-by`) with the human-check file, debt, as built, decisions, ADRs, `AGENTS.md` and `docs/conventions.md`.
+On the feature branch: `docs(F<ID>): close feature` (`Agent-Role: orchestrator`) with the human-check file, debt, as built, decisions, ADRs, `AGENTS.md` and `docs/conventions.md`.
 
 ### 8. Merge, re-test, done
 
@@ -66,7 +66,7 @@ On the feature branch: `docs(F<ID>): close feature` (`Agent-Role: orchestrator`,
 2. `git switch <integration>` and `git merge --no-ff --no-commit <feature branch>`.
 3. **Re-test the merge result** before committing it: the full gate (`check`) and `node .claude/check.mjs`, which must say that it can be delivered (business rules included). If it fails, `git merge --abort`, leave the feature `verified`, and report the failure (it usually means the integration branch moved; resume the feature cycle to sync).
 4. With the merge still uncommitted, update the feature in `prd_progress.json`: `status: done`, `completed_at`, `updated_at`. Regenerate `docs/ROADMAP.md` (`status --write-roadmap`) if the project keeps it.
-5. Commit the merge with the feature-merge message from `commit-format.md` (summary, verified criteria, evidence, resolved findings, ADRs, risks, `Human-check:` trailer, `Agent-Role: orchestrator`, `Assisted-by`).
+5. Commit the merge with the feature-merge message from `commit-format.md` (summary, verified criteria, evidence, resolved findings, ADRs, risks, `Human-check:` trailer, `Agent-Role: orchestrator`).
 6. Delete the local feature branch yourself with `git branch -d` (it refuses unmerged work, so it is safe). If the tool refuses it, put it in the final command block (step 9). For a linked worktree, offer to remove it when it is clean.
 7. Remote branch: if the branch was pushed, ask once with `AskUserQuestion` whether to delete it on the remote too (recommended once merged) and run `git push origin --delete <branch>` on yes.
 

@@ -9,13 +9,13 @@
  *   <body>                               optional, separated by a blank line
  *
  *   Agent-Role: developer                trailers in the last paragraph
- *   Assisted-by: Claude Code:<model>
  *
  * Rules:
  *   - type in TYPES; scope required and matching the configured pattern
  *     (default: F01..F999, "project" or "release").
- *   - Trailers must be known tokens (catches typos such as "Assited-by").
- *   - Commits made by an agent must carry Agent-Role and Assisted-by. An agent commit
+ *   - Trailers must be known tokens (catches typos such as "Agent-Rol").
+ *   - Commits made by an agent must carry Agent-Role, and must not credit the AI
+ *     (Assisted-by, or Co-authored-by with an AI). An agent commit
  *     is detected by CLAUDE_CODE_SESSION_ID (set by Claude Code in the processes it
  *     spawns; CLAUDECODE is not used because IDE terminals set it for humans too) or
  *     by AI_DEV_KIT_AGENT=1.
@@ -28,7 +28,7 @@
  *
  * "adopted" (written by the installer in projects that started without the kit): the
  * project keeps its own commit style and people are not checked; only agent commits are,
- * and only for their two trailers.
+ * and only for Agent-Role.
  *
  * Usage: node commit-msg.js <path-to-COMMIT_EDITMSG>   (exit 1 = rejected)
  */
@@ -41,7 +41,7 @@ const { execFileSync } = require('child_process');
 
 const TYPES = ['feat', 'fix', 'test', 'refactor', 'docs', 'chore', 'build', 'ci', 'perf', 'style', 'revert'];
 const ROLES = ['analyst', 'architect', 'tester', 'developer', 'evaluator', 'reviewer', 'fixer', 'orchestrator', 'release'];
-const TRAILERS = ['Agent-Role', 'Assisted-by', 'Finding', 'Ruling', 'Human-check', 'Refs',
+const TRAILERS = ['Agent-Role', 'Finding', 'Ruling', 'Human-check', 'Refs',
   'BREAKING CHANGE', 'BREAKING-CHANGE', 'Signed-off-by', 'Co-authored-by'];
 const DEFAULTS = { scopes: '^(F\\d{2,3}|project|release)$', requireScope: true, maxHeader: 72 };
 
@@ -52,7 +52,6 @@ const EXAMPLE = [
   '',
   'Finding: R-SEC-01',
   'Agent-Role: fixer',
-  'Assisted-by: Claude Code:claude-opus-5-5',
 ].join('\n');
 
 function loadConfig(root) {
@@ -98,9 +97,7 @@ function check(message, { env = process.env, root = process.cwd() } = {}) {
   if (cfg.adopted) {
     if (!isAgent) return { ok: true, skipped: 'adopted' };
     const { trailers } = parseTrailers(lines);
-    for (const token of ['Agent-Role', 'Assisted-by']) {
-      if (!trailers.some(t => t.token.toLowerCase() === token.toLowerCase())) errors.push(`agent commits need an "${token}" trailer`);
-    }
+    if (!trailers.some(t => t.token.toLowerCase() === 'agent-role')) errors.push('agent commits need an "Agent-Role" trailer');
     return { ok: errors.length === 0, errors };
   }
   const m = /^([a-z]+)(?:\(([^()\s]+)\))?(!)?: (.+)$/.exec(header);
@@ -129,7 +126,9 @@ function check(message, { env = process.env, root = process.cwd() } = {}) {
     const roles = cfg.roles || ROLES;
     if (!role) errors.push('agent commits need an "Agent-Role: <role>" trailer');
     else if (!roles.includes(role.value.trim())) errors.push(`Agent-Role "${role.value}" is not one of: ${roles.join(', ')}`);
-    if (!get('Assisted-by')) errors.push('agent commits need an "Assisted-by: <agent>:<model>" trailer');
+    if (trailers.some(t => t.token.toLowerCase() === 'co-authored-by' && /\bclaude\b|@anthropic\.com/i.test(t.value))) {
+      errors.push('remove the "Co-authored-by" line that names the AI');
+    }
   }
   return { ok: errors.length === 0, errors };
 }

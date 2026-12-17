@@ -48,7 +48,7 @@ Update `docs/architecture.md` when the change is architectural.
 
 ### 4. Commit
 
-`docs(project): <revise|supersede|decide> <TD ref>: <short what>` (or the feature scope when the TD belongs to one feature), with `Agent-Role: architect` and `Assisted-by`.
+`docs(project): <revise|supersede|decide> <TD ref>: <short what>` (or the feature scope when the TD belongs to one feature), with `Agent-Role: architect`.
 
 ## Rules
 

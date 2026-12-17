@@ -66,7 +66,7 @@ Show the understanding in a visible message, **one part at a time** (why, users,
 - `docs/PRD.md` in the format of `prd-format.md`, in the document language. **It is the analyst's complete hand-over**: every technical fact of the request (stack, hosting, sources and how they are reached, keys, endpoints) goes to its inputs for the architect, so that nobody needs the original request again; say in the PRD that it prevails over it.
 - Before asking for the final approval, dispatch the `plan-reviewer` agent once with the PRD's draft (write it to the scratchpad if it is not saved yet) and the request. Bring the items that hold, each with your recommendation, and fix the draft.
 - `docs/prd_progress.json` with every feature `pending` (schema in `feature-state.md`), `integration_branch` from `AGENTS.md` (`develop` by default).
-- Commit both: `docs(project): add PRD and feature tracking` with `Agent-Role: analyst` and `Assisted-by`.
+- Commit both: `docs(project): add PRD and feature tracking` with `Agent-Role: analyst`.
 
 End with the feature table (ID, name, wave, depends on) and the open questions, and say what comes next as the command to type: the architecture, `/architect`, in a new session. After `refine`, the next is `/project-base`.
 

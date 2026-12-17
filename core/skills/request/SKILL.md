@@ -52,7 +52,7 @@ In every case:
 - A test that fails and has nothing to do with the change: run **that test** again. It passes: one line at the end saying that it is unstable, nothing more.
 - The user's uncommitted files are theirs: never commit, stash or discard them. If they are in files you must edit, edit and leave the commit to the user.
 - With commits in the repository, work on a branch named after the work. **If the kit is not committed yet, commit it first, alone** (`.claude` and what the installer created), so that the change can be reviewed without it. Without any commit in the repository, do not commit at all; say it at the end.
-- Commits: the project's style, plus `Agent-Role: developer` and `Assisted-by: <agent>:<model>` (`../_shared/commit-format.md`).
+- Commits: the project's style, plus `Agent-Role: developer` (`../_shared/commit-format.md`).
 
 ### Fix
 

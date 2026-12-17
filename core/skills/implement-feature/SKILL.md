@@ -56,7 +56,6 @@ For each remaining phase, in plan order:
    Refs: plan phase <N>
    Ruling: <decision> - <why> - <cost if wrong>     (one per ruling, if any)
    Agent-Role: developer
-   Assisted-by: <agent>:<model>
    ```
 
    If the commit-msg or pre-commit hook rejects the commit, read the message, fix the cause and commit again. Never use `--no-verify`.

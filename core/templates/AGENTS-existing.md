@@ -8,5 +8,5 @@
 - Done means verified: run `node .claude/check.mjs` (the pull request runs the same) and show the evidence.
 - Each change is recorded in `docs/changes/`. Documents and decisions live in `docs/`.
 - Do not change `.claude/` or existing quality gates (git hooks, CI): a hook blocks it. Ask the human.
-- Agent commits follow the style of this project's history, plus the trailers `Agent-Role` and `Assisted-by`. Never `--no-verify`, never rewrite history.
+- Agent commits follow the style of this project's history, plus the trailer `Agent-Role`. Never `--no-verify`, never rewrite history.
 <!-- ai-dev-kit:end -->

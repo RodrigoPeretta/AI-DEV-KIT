@@ -79,7 +79,7 @@ Also check: every handle in an item is declared in Prerequisites and every decla
 
 - Write the three files.
 - Update the feature in `prd_progress.json` only if needed (`updated_at`).
-- On the feature's branch, commit `docs(F<ID>): add spec, plan and contract` (`Agent-Role: architect`, `Assisted-by`). On the integration branch, leave the files uncommitted: the orchestrator commits them when it creates the feature branch.
+- On the feature's branch, commit `docs(F<ID>): add spec, plan and contract` (`Agent-Role: architect`). On the integration branch, leave the files uncommitted: the orchestrator commits them when it creates the feature branch.
 
 Report with the approval message of `interaction-rules.md`, `spec.md` as the main file; number of requirements and items, decisions recorded and assumptions come after it, in one or two lines. Next step: `implement-and-evaluate F<ID>` (or continue `/feature`).
 

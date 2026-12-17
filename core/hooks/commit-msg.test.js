@@ -7,7 +7,7 @@ const { check } = require('./commit-msg');
 
 const human = { env: {}, root: os.tmpdir() };
 const agent = { env: { CLAUDE_CODE_SESSION_ID: 'abc' }, root: os.tmpdir() };
-const AGENT_TRAILERS = '\n\nAgent-Role: developer\nAssisted-by: Claude Code:claude-opus-5-5';
+const AGENT_TRAILERS = '\n\nAgent-Role: developer';
 
 const cases = [
   // [description, message, context, expected ok]
@@ -25,17 +25,18 @@ const cases = [
   ['non-ASCII header (Portuguese)', 'feat(F01): autenticação com bloqueio', human, false],
   ['no blank line before body', 'feat(F01): add login\nbody right away', human, false],
   ['not conventional at all', 'etapa 3 - autenticacao', human, false],
-  ['unknown trailer (typo)', 'feat(F01): add login\n\nAssited-by: Claude Code:x', human, false],
+  ['unknown trailer (typo)', 'feat(F01): add login\n\nAgent-Rol: developer', human, false],
   ['git merge message is skipped', "Merge branch 'f01-login' into develop", human, true],
   ['revert message is skipped', 'Revert "feat(F01): add login"', human, true],
   ['fixup is skipped', 'fixup! feat(F01): add login', human, true],
   ['comments are ignored', '# Please enter the commit message\nfeat(F01): add login\n# comment', human, true],
   ['agent: with trailers', 'feat(F01): add login form' + AGENT_TRAILERS, agent, true],
-  ['agent: with Finding + Ruling', 'fix(F01): make lockout atomic\n\nWhy.\n\nFinding: R-SEC-01\nRuling: row lock - races - low\nAgent-Role: fixer\nAssisted-by: Claude Code:claude-opus-5-5', agent, true],
+  ['agent: with Finding + Ruling', 'fix(F01): make lockout atomic\n\nWhy.\n\nFinding: R-SEC-01\nRuling: row lock - races - low\nAgent-Role: fixer', agent, true],
   ['agent: missing trailers', 'feat(F01): add login form', agent, false],
-  ['agent: missing Assisted-by', 'feat(F01): add login form\n\nAgent-Role: developer', agent, false],
-  ['agent: unknown role', 'feat(F01): add login form\n\nAgent-Role: wizard\nAssisted-by: Claude Code:x', agent, false],
-  ['agent: Co-Authored-By instead of Assisted-by', 'feat(F01): add login form\n\nAgent-Role: developer\nCo-Authored-By: Claude <noreply@anthropic.com>', agent, false],
+  ['agent: Assisted-by is rejected', 'feat(F01): add login form\n\nAgent-Role: developer\nAssisted-by: Claude Code:x', agent, false],
+  ['agent: unknown role', 'feat(F01): add login form\n\nAgent-Role: wizard', agent, false],
+  ['agent: Co-Authored-By naming the AI', 'feat(F01): add login form\n\nAgent-Role: developer\nCo-Authored-By: Claude <noreply@anthropic.com>', agent, false],
+  ['agent: Co-authored-by a person', 'feat(F01): add login form\n\nAgent-Role: developer\nCo-authored-by: Ana <ana@example.com>', agent, true],
   ['AI_DEV_KIT_AGENT=1 also marks an agent', 'feat(F01): add login form', { env: { AI_DEV_KIT_AGENT: '1' }, root: os.tmpdir() }, false],
 ];
 
@@ -55,11 +56,17 @@ const withCfg = check('feat(hooks): add guard', { env: {}, root }).ok && !check(
 if (!withCfg) fail++;
 console.log(`${withCfg ? 'ok  ' : 'FAIL'}  project config overrides the scope pattern`);
 
+// A team can allow Assisted-by again.
+fs.writeFileSync(path.join(root, '.claude', 'commit-format.json'), JSON.stringify({ extraTrailers: ['Assisted-by'] }));
+const extra = check('feat(F01): x\n\nAgent-Role: developer\nAssisted-by: Claude Code:m', { env: { CLAUDE_CODE_SESSION_ID: 'x' }, root }).ok;
+if (!extra) fail++;
+console.log(`${extra ? 'ok  ' : 'FAIL'}  extraTrailers allows Assisted-by`);
+
 // Adopted project: its own style for everybody, trailers for agents only.
 fs.writeFileSync(path.join(root, '.claude', 'commit-format.json'), JSON.stringify({ adopted: true }));
 const agentEnv = { CLAUDE_CODE_SESSION_ID: 'x' };
 const adopted = check('Corrige o cálculo.', { env: {}, root }).ok && !check('Corrige o cálculo.', { env: agentEnv, root }).ok
-  && check(['Corrige o cálculo.', '', 'Agent-Role: developer', 'Assisted-by: Claude Code:m'].join(String.fromCharCode(10)), { env: agentEnv, root }).ok;
+  && check(['Corrige o cálculo.', '', 'Agent-Role: developer'].join(String.fromCharCode(10)), { env: agentEnv, root }).ok;
 if (!adopted) fail++;
 console.log(`${adopted ? 'ok  ' : 'FAIL'}  adopted project keeps its own commit style`);
 fs.rmSync(root, { recursive: true, force: true });

@@ -43,7 +43,7 @@ Show in a visible message: the version (and why: breaking, features or only fixe
 
 On the integration branch:
 1. Prepend the section to `CHANGELOG.md` (create it with a `# Changelog` title if missing). If the project has a version field in its manifest (for example `package.json`), set it to the new version.
-2. Commit: `chore(release): vX.Y.Z` with `Agent-Role: release` and `Assisted-by`.
+2. Commit: `chore(release): vX.Y.Z` with `Agent-Role: release`.
 
 Then, with `develop` integration:
 3. `git switch main` and `git merge --no-ff develop` with the message `chore(release): vX.Y.Z` (same trailers).

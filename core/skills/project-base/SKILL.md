@@ -72,7 +72,7 @@ On approval:
    - the health URL answers, locally and, when the project is hosted, at the public address; every workflow has run green once;
    - the guideline and permissions in `stack/` match what was built, and the permissions are installed;
    - the `[STACK]` sections of `AGENTS.md` are filled.
-4. Commit: `docs(project): approve project base proposal` (`Agent-Role: architect`, `Assisted-by`).
+4. Commit: `docs(project): approve project base proposal` (`Agent-Role: architect`).
 
 ### 5. Hand over
 

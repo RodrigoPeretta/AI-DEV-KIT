@@ -46,7 +46,7 @@ Triage each decision as `clear` or `trade-off` (`interaction-rules.md`) and foll
 
 ### 6. ADRs and commit
 
-For each decided ADR candidate, invoke the `adr-generate` skill (`Accepted`, or `Proposed` if the decision depends on validation in this feature), then `adr-link`. Commit: `docs(F<ID>): record technical decisions for <topic>` (`Agent-Role: architect`, `Assisted-by`).
+For each decided ADR candidate, invoke the `adr-generate` skill (`Accepted`, or `Proposed` if the decision depends on validation in this feature), then `adr-link`. Commit: `docs(F<ID>): record technical decisions for <topic>` (`Agent-Role: architect`).
 
 Report: decisions taken, still pending, ADRs created. Next step: `spec-writer F<ID>` (or continue `/feature`).
 

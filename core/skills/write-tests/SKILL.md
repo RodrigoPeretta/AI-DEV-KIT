@@ -78,7 +78,6 @@ test(F<ID>): add failing tests for <capabilities>
 <what is covered; which items are evaluator only>
 
 Agent-Role: tester
-Assisted-by: <agent>:<model>
 ```
 
 ### 8. Return

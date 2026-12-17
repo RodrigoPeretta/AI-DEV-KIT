@@ -45,7 +45,7 @@ Show in a visible message: the Golden Rules, the choices made, and any external 
 
 ### 5. Commit and install
 
-1. Commit `docs(project): add coding guideline` (or `update`), `Agent-Role: architect`, `Assisted-by`.
+1. Commit `docs(project): add coding guideline` (or `update`), `Agent-Role: architect`.
 2. Only when there is an external skill to install, or `stack/permissions.json` has something that `.claude/settings.json` does not (`stack.permissions` in the status JSON lists it): the agent cannot write to `.claude/`, so ask the user to run, from the project folder, and wait. A change to the guideline alone needs no installation:
 
    ```
