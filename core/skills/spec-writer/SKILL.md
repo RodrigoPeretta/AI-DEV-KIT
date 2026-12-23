@@ -52,7 +52,7 @@ While both are open, neither can wire that part: one would build against somethi
 - it takes the criteria that need both, removed from the two features;
 - each side leaves a seam for it (an extension point, a function ready to receive the data, provisional identifiers recorded in `docs/tech-debt.md`), named in the spec.
 
-Show it in a visible message with the criteria that move, and recommend it. On yes, apply it with `prd-writer refine` before writing the documents. When the other feature is claimed by someone else, offer that person the notice of `team.md`: their spec may already include the part that moved. No overlap: say so in one line.
+Show it in a visible message with the criteria that move, and recommend it. On yes, apply it with `prd-writer refine` before writing the documents. Offer the notice of `team.md` for the other feature, claimed or not: its spec may already include the part that moved. No overlap: say so in one line.
 
 ### 4. Review and confirm the understanding
 

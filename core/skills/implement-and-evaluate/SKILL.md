@@ -7,7 +7,7 @@ description: "Orchestrator of a feature's build cycle. Prepares the feature bran
 
 This skill runs in the **main conversation** and dispatches role agents as sub-agents. It does not write product code or tests itself.
 
-Shared references: `../_shared/role-protocol.md`, `../_shared/feature-state.md`, `../_shared/commit-format.md`. Journal format: `reference/journal-template.md`. Review procedure and severity policy: the `review-feature` skill and `../review-feature/reference/finding-schema.md`.
+Shared references: `../_shared/role-protocol.md`, `../_shared/feature-state.md`, `../_shared/commit-format.md`, `../_shared/team.md`. Journal format: `reference/journal-template.md`. Review procedure and severity policy: the `review-feature` skill and `../review-feature/reference/finding-schema.md`.
 
 ## Input
 
@@ -103,6 +103,8 @@ A finding that mixes look and behavior is split: the behavior goes through step 
 ### 6. Sync with the integration branch
 
 If the integration branch has commits the feature branch does not, merge it into the feature branch (`git merge --no-edit <integration>`). Conflicts go to `fixer` (`merge=<integration>`). Conflicts the fixer cannot resolve: set `merge-blocked` and stop. Never merge the feature into the integration branch; that is `close-feature`'s job, after the human check.
+
+**What the sync brought.** A feature that another person merged meanwhile may change the plan: something this feature was told to leave for later can now be wired, or the PRD moved a criterion. When this feature takes over or hands over part of another one, or the PRD has to change because of it, that is a decision beyond this feature: show it to the user and offer the notice of `team.md` (with `--supersedes` when it undoes an open notice). Never leave it to the user to tell the others by word of mouth.
 
 ### 7. Confirm the contract once
 

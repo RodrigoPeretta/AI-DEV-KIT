@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { labelsFor, parseClaims, parseNotices, promptFeature, claimVerdict, context, team, claim, release, notify, hookText, NOTICE_EVERY_MS } from './team.mjs';
+import { labelsFor, parseClaims, parseNotices, promptFeature, claimVerdict, context, team, claim, release, notify, reply, hookText, NOTICE_EVERY_MS } from './team.mjs';
 
 let failed = 0;
 const ok = (name, cond) => { if (!cond) { failed++; console.log('FAIL', name); } else console.log('ok  ', name); };
@@ -93,6 +93,21 @@ ok('team: on with one collaborator when someone else claimed', team(ctxWith(fake
   const g = fakeGh();
   notify(ctxWith(g), 'F05', 'F05: x', 'y');
   ok('notify: unclaimed feature → no assignee', !g.calls.find(a => a[1] === 'create' && a[0] === 'issue').includes('--assignee'));
+}
+{
+  const f = fakeGh();
+  const r = notify(ctxWith(f), 'F01B', 'menu stays in F01', 'body', '4');
+  const close = f.calls.find(a => a[0] === 'issue' && a[1] === 'close');
+  ok('notify --supersedes: the old notice is closed with a pointer to the new one', close && close[2] === '4' && /Replaced by https:\/\/gh\/\d+/.test(close[4]));
+  ok('notify unclaimed: for the team', /for the team/.test(r.text));
+  const g = fakeGh(); const c = ctxWith(g);
+  reply(c, '4', 'taken into the spec', true);
+  ok('reply --close: closes with the comment', g.calls.some(a => a[1] === 'close' && a[2] === '4' && a.includes('taken into the spec')));
+  reply(c, '5', 'I disagree', false);
+  ok('reply: comments and leaves open', g.calls.some(a => a[1] === 'comment' && a[2] === '5'));
+  const off = fakeGh({ people: ['ana'] });
+  reply(ctxWith(off), '4', 'x', true);
+  ok('reply: team off does nothing', !off.calls.some(a => a[1] === 'close'));
 }
 ok('off: claim does nothing', (() => { const f = fakeGh({ people: ['ana'] }); claim(ctxWith(f), 'F01'); return !f.calls.some(a => a[1] === 'create'); })());
 

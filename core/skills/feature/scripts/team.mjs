@@ -6,7 +6,8 @@
 //   node .claude/skills/feature/scripts/team.mjs status [--json]
 //   node .claude/skills/feature/scripts/team.mjs claim F01 [--branch f01-slug]
 //   node .claude/skills/feature/scripts/team.mjs release F01 [--comment "<text>"]
-//   node .claude/skills/feature/scripts/team.mjs notify F01 --title "<one line>" --body-file <file>
+//   node .claude/skills/feature/scripts/team.mjs notify F01 --title "<one line>" --body-file <file> [--supersedes <issue>]
+//   node .claude/skills/feature/scripts/team.mjs reply <issue> --body-file <file> [--close]
 //   node .claude/skills/feature/scripts/team.mjs hook          (SessionStart and UserPromptSubmit)
 //
 // Exit codes: 0 = done (or team off), 3 = the feature is claimed by someone else, 1 = GitHub refused.
@@ -131,7 +132,7 @@ export function release(ctx, id, comment) {
   return { code: 0, text: `team: claim of ${id} closed (${v.claim.url}).` };
 }
 
-export function notify(ctx, id, title, body) {
+export function notify(ctx, id, title, body, supersedes) {
   const t = team(ctx);
   if (!t.enabled) return { code: 0, text: 'team: off, no one else to notify.' };
   id = id.toUpperCase();
@@ -140,7 +141,21 @@ export function notify(ctx, id, title, body) {
   const args = ['issue', 'create', '--label', ctx.labels.decision, '--title', /^F\d/i.test(title) ? title : `${id}: ${title}`, '--body', `${marker('decision', id)}\n${body}`];
   if (v.state === 'other') args.push('--assignee', v.claim.login);
   const url = ctx.gh(args);
-  return { code: 0, text: `team: notice opened${v.state === 'other' ? ` for ${v.claim.login}` : ''} (${url}).` };
+  let also = '';
+  if (supersedes) {
+    // The author of the old notice is notified by the comment; the old text stops being in force.
+    ctx.gh(['issue', 'close', String(supersedes), '--comment', `Replaced by ${url}: ${args[args.indexOf('--title') + 1]}`]);
+    also = ` #${supersedes} closed as replaced.`;
+  }
+  return { code: 0, text: `team: notice opened${v.state === 'other' ? ` for ${v.claim.login}` : ' for the team'} (${url}).${also}` };
+}
+
+/** Answer an existing notice: a comment reaches its author; --close when it was taken into the work. */
+export function reply(ctx, number, body, close) {
+  const t = team(ctx);
+  if (!t.enabled) return { code: 0, text: 'team: off.' };
+  ctx.gh(close ? ['issue', 'close', String(number), '--comment', body] : ['issue', 'comment', String(number), '--body', body]);
+  return { code: 0, text: `team: #${number} ${close ? 'answered and closed' : 'answered'}.` };
 }
 
 export function status(ctx) {
@@ -213,8 +228,9 @@ if (isMain) {
     if (cmd === 'status') { const s = status(ctx); r = { code: 0, text: args.includes('--json') ? JSON.stringify(s, null, 2) : !s.enabled ? 'team: off' : [`team: you are ${s.me}, ${s.people} people`, ...s.claims.map(c => `- ${c.feature}: ${c.login} since ${c.since} ${c.url}`), ...s.notices.map(n => `- notice #${n.number} ${n.title} (${n.author}) ${n.url}`)].join('\n') }; }
     else if (cmd === 'claim' && ID.test(args[0] || '')) r = claim(ctx, args[0], arg(args, '--branch'));
     else if (cmd === 'release' && ID.test(args[0] || '')) r = release(ctx, args[0], arg(args, '--comment'));
-    else if (cmd === 'notify' && ID.test(args[0] || '') && arg(args, '--title') && arg(args, '--body-file')) r = notify(ctx, args[0], arg(args, '--title'), fs.readFileSync(arg(args, '--body-file'), 'utf8'));
-    else r = { code: 2, text: 'usage: team.mjs status [--json] | claim F01 [--branch b] | release F01 [--comment t] | notify F01 --title t --body-file f | hook' };
+    else if (cmd === 'notify' && ID.test(args[0] || '') && arg(args, '--title') && arg(args, '--body-file')) r = notify(ctx, args[0], arg(args, '--title'), fs.readFileSync(arg(args, '--body-file'), 'utf8'), arg(args, '--supersedes'));
+    else if (cmd === 'reply' && /^\d+$/.test(args[0] || '') && arg(args, '--body-file')) r = reply(ctx, args[0], fs.readFileSync(arg(args, '--body-file'), 'utf8'), args.includes('--close'));
+    else r = { code: 2, text: 'usage: team.mjs status [--json] | claim F01 [--branch b] | release F01 [--comment t] | notify F01 --title t --body-file f [--supersedes n] | reply n --body-file f [--close] | hook' };
     console.log(r.text);
     process.exit(r.code);
   } catch (e) {

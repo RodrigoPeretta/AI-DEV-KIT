@@ -46,7 +46,7 @@ For each affected feature:
 
 Update `docs/architecture.md` when the change is architectural.
 
-**Someone else's feature.** When an affected feature is claimed by another person (`node .claude/skills/feature/scripts/team.mjs status --json`), offer the notice of `../_shared/team.md` in the same message, before the commit.
+**The others.** When the change affects another feature, the PRD or an open notice, offer the notice of `../_shared/team.md` in the same message, before the commit (`node .claude/skills/feature/scripts/team.mjs status --json` shows who claimed what and the open notices).
 
 ### 4. Commit
 
