@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { labelsFor, parseClaims, parseNotices, promptFeature, claimVerdict, context, team, claim, release, notify, reply, hookText, NOTICE_EVERY_MS } from './team.mjs';
+import { labelsFor, parseClaims, parseNotices, promptFeature, claimVerdict, context, team, claim, release, notify, reply, hookText, hookResult, hookJson, NOTICE_EVERY_MS } from './team.mjs';
 
 let failed = 0;
 const ok = (name, cond) => { if (!cond) { failed++; console.log('FAIL', name); } else console.log('ok  ', name); };
@@ -124,10 +124,18 @@ ok('off: claim does nothing', (() => { const f = fakeGh({ people: ['ana'] }); cl
   ok('hook start: shows notices from others, not mine', /#7/.test(start) && !/#8/.test(start));
   ok('hook start: marker hidden from the text', !/ai-dev-kit:decision/.test(start));
   ok('hook start: says how to answer', /gh issue close/.test(start));
+  ok('hook start: claims stay off the screen', hookResult(c, { hook_event_name: 'SessionStart' }).user === '');
   t += 1000;
   ok('hook prompt: quiet before the interval', hookText(c, { hook_event_name: 'UserPromptSubmit', prompt: 'go on' }) === '');
   ok('hook prompt: /feature F01 taken by bia → warns at once', /F01 is being built by bia/.test(hookText(c, { hook_event_name: 'UserPromptSubmit', prompt: '/feature F01' })));
   ok('hook prompt: /feature F02 mine → no warning', !/being built/.test(hookText(c, { hook_event_name: 'UserPromptSubmit', prompt: '/feature F02' })));
+  const conflict = hookResult(c, { hook_event_name: 'UserPromptSubmit', prompt: '/feature F01' });
+  ok('hook prompt: conflict shown on the screen', /F01 is being built by bia/.test(conflict.user) && /https:\/\/gh\/2/.test(conflict.user));
+  const json = JSON.parse(hookJson(conflict, { hook_event_name: 'UserPromptSubmit' }));
+  ok('hook json: systemMessage for the user, context for the model', json.systemMessage === conflict.user
+    && json.hookSpecificOutput.hookEventName === 'UserPromptSubmit' && /Do not start/.test(json.hookSpecificOutput.additionalContext));
+  ok('hook prompt: no conflict → nothing on the screen', hookResult(c, { hook_event_name: 'UserPromptSubmit', prompt: '/feature F02' }).user === '');
+  ok('hook json: nothing to say → no output', hookJson({ context: '', user: '' }, {}) === '');
   t += NOTICE_EVERY_MS;
   ok('hook prompt: seen notice not repeated', hookText(c, { hook_event_name: 'UserPromptSubmit', prompt: 'go on' }) === '');
   f.calls.length = 0;
@@ -135,6 +143,8 @@ ok('off: claim does nothing', (() => { const f = fakeGh({ people: ['ana'] }); cl
   c.gh = g.gh;
   t += NOTICE_EVERY_MS;
   ok('hook prompt: new notice shown', /#9/.test(hookText(c, { hook_event_name: 'UserPromptSubmit', prompt: 'go on' })));
+  const pt = ctxWith(fakeGh({ issues: { 'em-andamento': [issue(2, 'F01 em andamento', 'bia')] } }), { agents: '- Generated documents (PRD): **Portuguese (pt-BR)**' });
+  ok('hook prompt: conflict on the screen in the documents\' language', /F01 está sendo feita por bia/.test(hookResult(pt, { hook_event_name: 'UserPromptSubmit', prompt: '/feature F01' }).user));
   const off = ctxWith(fakeGh({ people: ['ana'] }));
   ok('hook: team off → silent', hookText(off, { hook_event_name: 'SessionStart' }) === '');
 }

@@ -17,7 +17,7 @@ Shared references: `../_shared/interaction-rules.md`, `../_shared/feature-state.
 
 ### 1. Pick and check
 
-Bring the integration branch up to the remote (step 2, first paragraph), then run `node .claude/skills/status/scripts/status.mjs --json`. With no input, take the feature in progress if there is one, otherwise the first ready one that nobody else claimed (`team.md`), and say which. With an input, check that it can start: not an outline, no open questions due by its wave, dependencies `done`. If a dependency is not done, offer to work against a stub of it (the spec records the stub and what replaces it later) or to pick another feature.
+Bring the integration branch up to the remote (step 2, first paragraph), then run `node .claude/skills/status/scripts/status.mjs` and show its table as is: the user sees where the project stands and, with a team, who is on what (column Who). Decide from `status.mjs --json`. With no input, take the feature in progress if there is one, otherwise the first ready one (a feature claimed by someone else is not ready: `next` says `in progress by <login>`), and say which. With an input, check that it can start: not an outline, no open questions due by its wave, dependencies `done`. If a dependency is not done, offer to work against a stub of it (the spec records the stub and what replaces it later) or to pick another feature.
 
 **Stack check.** If `stack.ok` in the same JSON is `false`, do not start: agents would write code without the guideline, or stop at every command. With `guideline: false`, offer to run the `guideline` skill now. Otherwise ask the user to run, from the project folder, and wait:
 

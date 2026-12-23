@@ -12,6 +12,7 @@ node .claude/skills/status/scripts/status.mjs
 ```
 
 - `--write-roadmap` also writes `docs/ROADMAP.md` (a generated file with the same table; commit it with `docs(project): update roadmap` when it changed).
+- With a team on GitHub (`../_shared/team.md`), the table has a **Who** column: who claimed each feature. A feature claimed by someone else shows `in progress` and is not ready. Without GitHub, with one person or offline, the column is left out. `docs/ROADMAP.md` never has it, because claims change all the time.
 - `--json` returns the same data for other skills (`start-project`, `/feature`, `close-feature` use it to pick the next step).
 
 Do not recompute or reinterpret the table. If the script fails, show the error and the likely cause (missing or invalid `docs/prd_progress.json`).

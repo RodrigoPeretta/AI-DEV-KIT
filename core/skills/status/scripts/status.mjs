@@ -4,7 +4,8 @@
 // Usage: node .claude/skills/status/scripts/status.mjs [--json] [--write-roadmap]
 //
 // Reads docs/prd_progress.json, docs/PRD.md (outline markers, open questions) and git;
-// on the short path, the Deliveries table of docs/plan.md.
+// on the short path, the Deliveries table of docs/plan.md. With a team on GitHub
+// (../../feature/scripts/team.mjs), also who claimed each feature; without it, nothing changes.
 // Deterministic: no model involved. --write-roadmap writes docs/ROADMAP.md.
 
 import fs from 'node:fs';
@@ -12,6 +13,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { parsePlan, ruleState, isTestFile } from './plan.mjs';
+import { context as teamContext, team as teamOf, parseClaims } from '../../feature/scripts/team.mjs';
 
 const args = process.argv.slice(2);
 export const root = (() => {
@@ -64,7 +66,7 @@ export function planStatus(plan, testTexts = []) {
   return { stage: 'plan', title, approved, next, rules, deliveries, features: [], openQuestions: [] };
 }
 
-export function computeStatus({ progress, prd, plan, testTexts, branch, aheadOfMain }) {
+export function computeStatus({ progress, prd, plan, testTexts, branch, aheadOfMain, claims = null, me = null }) {
   if (!progress && plan) return { ...planStatus(plan, testTexts), branch };
   if (!progress) return { stage: 'start', next: '/start-project', features: [], openQuestions: [] };
   const feats = progress.features || {};
@@ -76,15 +78,17 @@ export function computeStatus({ progress, prd, plan, testTexts, branch, aheadOfM
     const deps = f.depends_on || [];
     const blockedBy = deps.filter(d => !done(d));
     const questions = openQuestions.filter(q => q.affects.split(/[,\s]+/).includes(id)).map(q => q.id);
+    const claim = claims?.find(c => c.feature === id) || null;
     let ready = false, next = '';
     if (f.status === 'done') next = '';
+    else if (claim && claim.login !== me) next = `in progress by ${claim.login}`;
     else if (f.status === 'verified') next = `human check, then /close-feature ${id}`;
     else if (['implementing', 'implemented', 'fail', 'merge-blocked'].includes(f.status)) next = `/feature ${id} (resume)`;
     else if (outline.has(id)) next = 'outline: /prd-writer refine';
     else if (questions.length) next = `open questions ${questions.join(', ')}: /prd-writer refine`;
     else if (blockedBy.length) next = `waits for ${blockedBy.join(', ')}`;
     else { ready = true; next = `/feature ${id}`; }
-    return { id, name: f.name, wave: f.wave ?? '', depends_on: deps, status: f.status, icon: ICON[f.status] || '?', ready, next, branch: f.branch || null, lane: f.lane || null };
+    return { id, name: f.name, wave: f.wave ?? '', depends_on: deps, status: f.status, icon: ICON[f.status] || '?', ready, next, branch: f.branch || null, lane: f.lane || null, who: claim?.login || null };
   }).sort((a, b) => (a.wave - b.wave) || a.id.localeCompare(b.id, undefined, { numeric: true }));
 
   const inFlight = rows.find(r => ['implementing', 'implemented', 'fail', 'merge-blocked', 'verified'].includes(r.status));
@@ -95,10 +99,10 @@ export function computeStatus({ progress, prd, plan, testTexts, branch, aheadOfM
   else if (rows.length && rows.every(r => r.status === 'done')) next = aheadOfMain ? '/release' : 'all features done';
   else next = 'nothing ready: check open questions and outlines';
   const releasable = aheadOfMain && rows.some(r => r.status === 'done');
-  return { stage: 'features', branch, next, releasable, features: rows, openQuestions };
+  return { stage: 'features', branch, next, releasable, features: rows, openQuestions, team: Boolean(claims), me };
 }
 
-function render(s) {
+export function render(s, { who = true } = {}) {
   if (s.stage === 'start') return 'No docs/prd_progress.json yet. Next: /start-project';
   if (s.stage === 'plan') {
     const lines = ['| # | Delivery | Status | Rules with a test |', '|---|---|---|---|'];
@@ -109,9 +113,12 @@ function render(s) {
     return lines.join('\n');
   }
   const lines = [];
-  lines.push('| | ID | Feature | Wave | Depends on | Status | Lane | Next |', '|---|---|---|---|---|---|---|---|');
+  const showWho = who && s.team;
+  lines.push(`| | ID | Feature | Wave | Depends on | Status | Lane |${showWho ? ' Who |' : ''} Next |`, `|---|---|---|---|---|---|---|${showWho ? '---|' : ''}---|`);
   for (const r of s.features) {
-    lines.push(`| ${r.icon} | ${r.id} | ${r.name} | ${r.wave} | ${r.depends_on.join(', ') || '-'} | ${r.status}${r.ready ? ' (ready)' : ''} | ${r.lane || '-'} | ${r.next || '-'} |`);
+    const status = r.who && r.who !== s.me && r.status !== 'done' ? 'in progress' : r.status;
+    const icon = status === 'in progress' ? ICON.implementing : r.icon;
+    lines.push(`| ${icon} | ${r.id} | ${r.name} | ${r.wave} | ${r.depends_on.join(', ') || '-'} | ${status}${r.ready ? ' (ready)' : ''} | ${r.lane || '-'} |${showWho ? ` ${r.who || '-'} |` : ''} ${r.next || '-'} |`);
   }
   if (s.openQuestions.length) {
     lines.push('', 'Open questions:');
@@ -128,6 +135,16 @@ function render(s) {
   return lines.join('\n');
 }
 
+/** Who claimed what, when a team works on GitHub; {} when off, offline or gh is missing. */
+function teamClaims() {
+  if ((process.env.AI_DEV_KIT_TEAM || '').toLowerCase() === 'off') return {};
+  try {
+    const ctx = teamContext(root);
+    const t = teamOf(ctx);
+    return t.enabled ? { claims: parseClaims(ctx.list(ctx.labels.claim)), me: t.me } : {};
+  } catch { return {}; }
+}
+
 /** Reads the project and computes its status. */
 export function collect() {
   let progress = null;
@@ -138,7 +155,8 @@ export function collect() {
     ? (git('ls-files', '-c', '-o', '--exclude-standard') || '').split('\n').filter(isTestFile).map(f => read(f) || '')
     : [];
   const ahead = git('rev-list', '--count', `main..${progress?.integration_branch || 'develop'}`);
-  const s = computeStatus({ progress, prd: read('docs/PRD.md'), plan, testTexts, branch: git('branch', '--show-current'), aheadOfMain: Number(ahead) > 0 });
+  const { claims, me } = progress ? teamClaims() : {};
+  const s = computeStatus({ progress, prd: read('docs/PRD.md'), plan, testTexts, branch: git('branch', '--show-current'), aheadOfMain: Number(ahead) > 0, claims, me });
   if (s.stage === 'features') s.stack = checkStack(root);
   return s;
 }
@@ -152,7 +170,7 @@ if (isMain) {
   if (args.includes('--json')) console.log(JSON.stringify(s, null, 2));
   else console.log(render(s));
   if (args.includes('--write-roadmap') && s.stage === 'features') {
-    const body = `# Roadmap\n\n<!-- Generated by the status skill from docs/prd_progress.json and docs/PRD.md. Do not edit. -->\n\n${render(s)}\n`;
+    const body = `# Roadmap\n\n<!-- Generated by the status skill from docs/prd_progress.json and docs/PRD.md. Do not edit. -->\n\n${render(s, { who: false })}\n`;
     fs.writeFileSync(path.join(root, 'docs', 'ROADMAP.md'), body);
     console.log('\nwrote docs/ROADMAP.md');
   }

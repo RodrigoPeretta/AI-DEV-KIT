@@ -3,7 +3,7 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { computeStatus, checkStack } from './status.mjs';
+import { computeStatus, checkStack, render } from './status.mjs';
 
 let fail = 0;
 const check = (desc, fn) => {
@@ -65,6 +65,32 @@ check('all done and develop ahead of main: release', () => {
 check('sorted by wave then id', () => {
   const s = computeStatus({ progress: progress({ F10: f('pending', [], 1), F02: f('pending', [], 1), F00: f('pending', [], 0) }) });
   assert.deepStrictEqual(s.features.map(r => r.id), ['F00', 'F02', 'F10']);
+});
+
+const claimed = (feature, login) => ({ feature, login, since: '2026-12-23', number: 9, url: 'https://gh/9' });
+const wave2 = () => progress({ F01: f('done', [], 1), F03: f('pending', ['F01'], 2), F04: f('pending', ['F01'], 2), F05: f('pending', ['F01'], 2) });
+check('team: a feature claimed by someone else is not ready, and says by whom', () => {
+  const s = computeStatus({ progress: wave2(), claims: [claimed('F03', 'ana'), claimed('F04', 'bia')], me: 'ana' });
+  const F = id => s.features.find(r => r.id === id);
+  assert.deepStrictEqual([F('F04').ready, F('F04').next, F('F04').who], [false, 'in progress by bia', 'bia']);
+  assert.deepStrictEqual([F('F03').ready, F('F03').who], [true, 'ana']);
+  assert.strictEqual(s.next, '/feature F03');
+});
+check('team: next skips what others claimed', () => {
+  const s = computeStatus({ progress: wave2(), claims: [claimed('F03', 'bia')], me: 'ana' });
+  assert.strictEqual(s.next, '/feature F04');
+});
+check('team: the table gets a Who column; the roadmap does not', () => {
+  const s = computeStatus({ progress: wave2(), claims: [claimed('F04', 'bia')], me: 'ana' });
+  const t = render(s);
+  assert.match(t, /\| Who \|/);
+  assert.match(t, /\| F04 \|.*\| in progress \|.*\| bia \| in progress by bia \|/);
+  assert.doesNotMatch(render(s, { who: false }), /Who/);
+});
+check('team off: no Who column, same table as before', () => {
+  const s = computeStatus({ progress: wave2() });
+  assert.doesNotMatch(render(s), /Who/);
+  assert.strictEqual(s.features.find(r => r.id === 'F04').ready, true);
 });
 
 const project = files => {
