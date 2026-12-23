@@ -9,7 +9,7 @@ Shared references: `../_shared/contract-format.md`, `../_shared/decision-format.
 
 ## Input
 
-`F<ID>` (or feature name; if absent, the next feature ready to start per `prd_progress.json`). Optional: `regenerate` (rewrite an existing spec after a decision changed); `lane=light` (`../_shared/lane.md`); `promote` (complete the documents of a light feature that moved to the full lane).
+`F<ID>` (or feature name; if absent, the next feature ready to start per `prd_progress.json`). Optional: `regenerate` (rewrite an existing spec after a decision changed); `lane=light` (`../_shared/lane.md`); `promote` (complete the documents of a light feature that moved to the full lane); `amend` (the scope changed during the build, usually because a sync brought work another person merged: add or remove only the requirements and contract items involved, with new IDs that never reuse old ones, keep everything else, run the coverage gate on the whole, apply the PRD change with `prd-writer refine` when a criterion moves between features, offer the notice of `../_shared/team.md`, and show in the approval message only what changed).
 
 ## Procedure
 

@@ -11,7 +11,7 @@ Shared references: `../_shared/role-protocol.md`, `../_shared/feature-state.md`,
 
 ## Input
 
-`F<ID>` (or folder, file or feature name; if absent, infer it from the current branch or the most recent spec). Options: `lane=light` (`../_shared/lane.md`; read it from `prd_progress.json` when not given), `max-cycles=<N>` (default 3, light 2), `from=<step>` (resume), `human-findings=<list>` (problems found in the human check, `H-01`...: with `from=5` they enter the fix cycle as blocking findings, and the re-verification uses the full lane, or `scope=full` when the fixer cannot name the items touched).
+`F<ID>` (or folder, file or feature name; if absent, infer it from the current branch or the most recent spec). Options: `lane=light` (`../_shared/lane.md`; read it from `prd_progress.json` when not given), `max-cycles=<N>` (default 3, light 2), `from=<step>` (resume), `items=<IDs>` (with `from=2`: the tester and the developer build only these contract items, added by `spec-writer amend`; the evaluation is still the whole contract), `human-findings=<list>` (problems found in the human check, `H-01`...: with `from=5` they enter the fix cycle as blocking findings, and the re-verification uses the full lane, or `scope=full` when the fixer cannot name the items touched).
 
 ## Visibility (applies to every step)
 
@@ -58,6 +58,21 @@ Dispatch `developer` with the tester's notes. Then:
 - **Test disputes** (`NEEDS_CONTEXT` with `test_disputes`): send them to the tester. If the tester changes the test, resume the developer. If the tester keeps it and the developer still disagrees, show both arguments to the user in a visible message and let the user decide.
 - Check: no file from the tester's commit was modified (`git diff <tester sha>..HEAD -- <tester files>` is empty), phases committed, environment up. Run the full gate yourself, once, and keep the commit sha it passed on (the **gate sha**). Red: back to the developer.
 
+### 3b. Sync before verifying
+
+Evaluate once, on the code that will be merged: bring in what others merged **before** the evaluation, not after it. Otherwise a sync at the end changes the product and the whole contract is evaluated twice.
+
+1. Run `node .claude/skills/feature/scripts/sync-integration.mjs <integration>`: the integration branch to merge is the remote's latest (exit 4 or 1: report and ask; never merge a stale copy silently).
+2. If the integration branch has commits the feature branch does not, merge it into the feature branch (`git merge --no-edit <integration>`). Conflicts go to `fixer` (`merge=<integration>`). Conflicts the fixer cannot resolve: set `merge-blocked` and stop.
+3. Look at **what the sync brought** (below).
+4. Run the full gate on the merge result; its sha becomes the gate sha. Red: back to the developer for what the merge broke (part of the implementation, not a fix cycle).
+
+Nothing new on the integration branch: go on.
+
+**What the sync brought.** A feature that another person merged meanwhile may change the plan: something this feature was told to leave for later can now be wired, or the PRD moved a criterion.
+- **Merge work** stays here: conflicts, and the adaptations the existing contract items need to keep working on the merged code.
+- **New scope** does not: wiring what another feature left for later, a criterion that moves into this feature, or a part handed to another one. The fixer and the developer do not build it inside the sync, where it would hide as "merge" time and skip the tests first. Record it in the journal, stop and return `aborted` with reason `scope: <what>`. The conductor runs `spec-writer F<ID> amend` (new requirements and contract items, the PRD change, and the notice of `team.md`, with `--supersedes` when it undoes an open notice), the user approves, and the run resumes with `from=2 items=<new items>`: built as normal development, tests first.
+
 ### 4. Verify (evaluator and review, in parallel)
 
 In **one message**, dispatch the evaluator (`scope=full gate-ok=<gate sha>`) and the reviewers (follow `review-feature` orchestrate mode for choice, fan-out and skeptics). Write the review report. Then build one list:
@@ -100,16 +115,14 @@ For a finding of the human that changes **only what is seen** (color, font, spac
 
 A finding that mixes look and behavior is split: the behavior goes through step 5 as always. In doubt, it is behavior.
 
-### 6. Sync with the integration branch
+### 6. Sync with the integration branch, once more
 
-First run `node .claude/skills/feature/scripts/sync-integration.mjs <integration>`: the integration branch to merge is the remote's latest, not the copy from when the feature started (exit 4 or 1: report and ask; never merge a stale copy silently). If the integration branch has commits the feature branch does not, merge it into the feature branch (`git merge --no-edit <integration>`). Conflicts go to `fixer` (`merge=<integration>`). Conflicts the fixer cannot resolve: set `merge-blocked` and stop. Never merge the feature into the integration branch; that is `close-feature`'s job, after the human check.
-
-**What the sync brought.** A feature that another person merged meanwhile may change the plan: something this feature was told to leave for later can now be wired, or the PRD moved a criterion. When this feature takes over or hands over part of another one, or the PRD has to change because of it, that is a decision beyond this feature: show it to the user and offer the notice of `team.md` (with `--supersedes` when it undoes an open notice). Never leave it to the user to tell the others by word of mouth.
+Usually there is nothing new since step 3b. Run the sync of step 3b again; if the integration branch moved, merge it the same way (conflicts, what the sync brought) and step 7 confirms the contract on the result. Never merge the feature into the integration branch; that is `close-feature`'s job, after the human check.
 
 ### 7. Confirm the contract once
 
 - **Light lane:** run the full gate and `node .claude/check.mjs` once more when product code changed; green keeps `verified`.
-- **Product code changed** since the last clean full evaluation (a fix or the sync; not a look change verified in step 5b): run the evaluator once with `scope=full`, no review. It must come back `clean`; otherwise return to step 5 (it counts as a cycle).
+- **Product code changed** since the last clean full evaluation (a fix, or a sync in step 6 that brought something; not the sync of step 3b, which ran before it, nor a look change verified in step 5b): run the evaluator once with `scope=full`, no review. It must come back `clean`; otherwise return to step 5 (it counts as a cycle).
 - **Only tests changed:** the product is the one already evaluated. Run the full gate; the earlier verdict stands, so set `verified` again.
 - **Nothing changed:** go on.
 
