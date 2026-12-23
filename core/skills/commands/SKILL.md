@@ -1,9 +1,9 @@
 ---
-name: kit
-description: "Help of the ai-dev-kit: the commands a person runs, grouped by moment (start, day to day, team, decisions, version), each with one line on when to use it, and the one to run now in this project. Read-only. Use when the user runs /kit, or asks 'which commands are there?', 'how do I use the kit?', 'what do I run now?'. Not /help: that one is Claude Code's own."
+name: commands
+description: "Help of the ai-dev-kit: the commands a person runs, grouped by moment (start, day to day, team, decisions, version), each with one line on when to use it, and the one to run now in this project. Read-only. Use when the user runs /commands, or asks 'which commands are there?', 'how do I use the kit?', 'what do I run now?'. Not /help: that one is Claude Code's own."
 ---
 
-# Kit (help)
+# Commands (help of the kit)
 
 1. See which path the project is on: `docs/prd_progress.json` exists → full path; `docs/plan.md` exists → short path; neither → not started.
 2. Show the table of that path (below), in the user's language, as it is: same rows, same order, no commands added. The examples in the second column stay as written.
@@ -12,7 +12,7 @@ description: "Help of the ai-dev-kit: the commands a person runs, grouped by mom
    - short path: `/build`, or what `docs/progress.md` says is pending;
    - not started: `/start-project`, or just say what you want to build.
 
-With `/kit <command>` (for example `/kit status`), show only that row, then the usage lines of that skill's SKILL.md (its options and examples), in the user's language.
+With `/commands <command>` (for example `/commands status`), show only that row, then the usage lines of that skill's SKILL.md (its options and examples), in the user's language.
 
 ## Full path
 

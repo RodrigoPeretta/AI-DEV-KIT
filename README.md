@@ -19,7 +19,7 @@ The kit is method only. It does not ship a catalog of stacks: each project build
 
 Say what you want: "I want a system for...", "fix this", "it also needs to...", "continue". A script computes the situation when the session starts (new or existing project, team, where the work stopped, what is missing) and the `request` skill does the rest without asking about it. **First it solves, then it suggests**: in a project without documentation it offers, once and after the work is done, one page that explains how the project works; ADRs, rules and tests are offered when the work shows the need. Every change leaves a short record in `docs/changes/`.
 
-`/kit` lists the commands by moment (start, day to day, decisions, version), each with when to use it, and says which one to run now in this project.
+`/commands` lists the commands by moment (start, day to day, decisions, version), each with when to use it, and says which one to run now in this project.
 
 ## One check
 
