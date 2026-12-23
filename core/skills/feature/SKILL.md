@@ -19,6 +19,19 @@ Shared references: `../_shared/interaction-rules.md`, `../_shared/feature-state.
 
 Bring the integration branch up to the remote (step 2, first paragraph), then run `node .claude/skills/status/scripts/status.mjs` and show its output as is: the user sees the project by wave, what is in progress (with a team, who and at which stage) and what can start. Decide from `status.mjs --json`. **With no input, stop after the table:** never pick the feature, because with more than one person (or one person with priorities of their own) the choice is the user's. Say in a short list which features can start now (ready ones; a feature claimed by someone else is not ready, `next` says `in progress by <login>`), which one of theirs is in progress (to resume), and at most one suggestion with the reason (it unblocks others, the user's own feature in progress first). End with the command to run: `/feature F<ID>`. Do not create a branch, claim or write anything. With an input, check that it can start: not an outline, no open questions due by its wave, dependencies `done`. If a dependency is not done, offer to work against a stub of it (the spec records the stub and what replaces it later) or to pick another feature.
 
+Example, `/feature` with no input, after the status output (in the language of the project's documents):
+
+```
+Can start now: F05 Reports, F07 Item bank, F12 Public search.
+In progress by you: none. By others: F04 (bia, implementing).
+
+Suggestion: F07, because it frees F08 and nothing else waits on F05 or F12.
+
+To start: /feature F07
+```
+
+Wrong: "I'll start F07." or creating the branch, claiming it or writing the spec. With no input the turn ends at the command to run.
+
 **Stack check.** If `stack.ok` in the same JSON is `false`, do not start: agents would write code without the guideline, or stop at every command. With `guideline: false`, offer to run the `guideline` skill now. Otherwise ask the user to run, from the project folder, and wait:
 
 ```
