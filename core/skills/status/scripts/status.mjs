@@ -348,10 +348,29 @@ const firstName = full => String(full || '').trim().split(/\s+/)[0] || '';
 function closings(integration) {
   const ref = git('rev-parse', '--verify', '-q', `origin/${integration}`) !== null ? `origin/${integration}` : integration;
   const out = {};
-  for (const line of (git('log', ref, '--format=%an|%aI|%s', '-i', '--grep=close feature') || '').split('\n')) {
+  const lines = (git('log', ref, '--format=%an|%aI|%s', '-i', '--grep=close feature', '--grep=add spec, plan and contract') || '').split('\n');
+  for (const line of lines) {
     const [by, at, subject] = line.split('|');
     const id = /^docs\((F\d{2,3}[a-z]?)\):\s*close feature/i.exec(subject || '')?.[1]?.toUpperCase();
     if (id && !out[id]) out[id] = { by: firstName(by), at: String(at) };
+  }
+  // The oldest spec commit of a closed feature starts its build time.
+  for (const line of lines) {
+    const [, at, subject] = line.split('|');
+    const id = /^docs\((F\d{2,3}[a-z]?)\):\s*add spec, plan and contract/i.exec(subject || '')?.[1]?.toUpperCase();
+    if (id && out[id]) out[id].specAt = String(at);
+  }
+  return out;
+}
+
+/**
+ * The size of each feature: how many criteria (list items) its sections of the PRD have.
+ * A rough measure, but the only one every feature has, specified or not.
+ */
+export function prdSizes(prd) {
+  const out = {};
+  for (const m of (prd || '').replace(/\r\n/g, '\n').matchAll(/^###\s+(F\d{2,3}[a-z]?)\.[^\n]*\n([\s\S]*?)(?=^#{2,3}\s|(?![\s\S]))/gm)) {
+    out[m[1]] = (out[m[1]] || 0) + (m[2].match(/^\s*[-*]\s/gm) || []).length;
   }
   return out;
 }
@@ -359,8 +378,15 @@ function closings(integration) {
 /** What the views show beyond the status: who closed what and when; for features in progress, the journal and the last push. */
 function enrich(s, progress) {
   const closed = closings(progress?.integration_branch || 'develop');
+  const sizes = prdSizes(read('docs/PRD.md'));
+  s.people = new Set(s.features.filter(r => r.active && r.who).map(r => r.who)).size || 1;
   for (const r of s.features) {
-    if (r.status === 'done' && closed[r.id]) { r.doneBy = closed[r.id].by; r.doneAt = closed[r.id].at; }
+    r.size = sizes[r.id] || null;
+    if (r.status === 'done' && closed[r.id]) {
+      r.doneBy = closed[r.id].by; r.doneAt = closed[r.id].at;
+      const ms = Date.parse(closed[r.id].at) - Date.parse(closed[r.id].specAt || '');
+      if (ms > 0) r.buildMs = ms;
+    }
     if (!r.active) continue;
     const { journal } = collectDetail(s, r.id);
     r.now = journalNow(journal);

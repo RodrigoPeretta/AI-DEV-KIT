@@ -22,6 +22,8 @@ Pass on what the user typed after `/status` (`F02`, `all`). The words come in th
 - 🔁 a third fix cycle (the journal's Cycle); ❌ failed; ⛔ merge blocked;
 - ❓ an open question of the PRD.
 
+**Pace and estimate**, after the waves, once a feature is done: build time per criterion of the PRD (from the spec commit to the close commit of each done feature), times the criteria left; with the people working in parallel (the ones with a claim) and a range from the fastest to the slowest feature measured, with its confidence (low under 4 measures, medium under 8). No date: the kit does not know how many hours a day the team works.
+
 Example of `/status` (shortened):
 
 ```

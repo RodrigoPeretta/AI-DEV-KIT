@@ -20,6 +20,13 @@ export const WORDS = {
     question: (q, text, affects) => `❓ **${q}** waits for a decision: ${text}${affects ? ` (holds up ${affects})` : ''}.`,
     releasable: 'Done features not yet released: /release when you want a version.',
     more: 'Every feature: /status all · one feature: /status F<ID>',
+    pace: 'Pace and estimate', paceL: 'Pace', leftL: 'Left', estimateL: 'Estimate', rangeL: 'Range',
+    paceV: (n, h, each) => `${n} ${n === 1 ? 'feature' : 'features'} in ${h} of build · ~${each} each`,
+    leftV: (n, c) => `${n} features · ${c} criteria in the PRD`,
+    estimateV: (h, p, each) => `**~${h} of build**${p > 1 ? ` · with ${p} people in parallel, ~${each} each` : ''}`,
+    rangeV: (lo, hi, conf, n) => `from ${lo} to ${hi} · confidence ${conf}: ${n} ${n === 1 ? 'measure' : 'measures'}`,
+    conf: ['low', 'medium', 'good'],
+    paceNote: 'Build time runs from the spec commit to the close; size is the number of criteria of each feature in the PRD.',
   },
   pt: {
     progress: 'Progresso', of: 'de', wave: 'Onda', waves: 'Ondas', to: 'a', id: 'ID', feature: 'Funcionalidade', who: 'Quem',
@@ -38,6 +45,13 @@ export const WORDS = {
     question: (q, text, affects) => `❓ **${q}** espera uma decisão: ${text}${affects ? ` (trava ${affects})` : ''}.`,
     releasable: 'Há funcionalidades concluídas sem versão: /release quando quiser uma versão.',
     more: 'Todas as funcionalidades: /status all · uma funcionalidade: /status F<ID>',
+    pace: 'Ritmo e estimativa', paceL: 'Ritmo', leftL: 'Falta', estimateL: 'Estimativa', rangeL: 'Faixa',
+    paceV: (n, h, each) => `${n} ${n === 1 ? 'funcionalidade' : 'funcionalidades'} em ${h} de construção · ~${each} cada`,
+    leftV: (n, c) => `${n} funcionalidades · ${c} critérios no PRD`,
+    estimateV: (h, p, each) => `**~${h} de construção**${p > 1 ? ` · com ${p} pessoas em paralelo, ~${each} cada` : ''}`,
+    rangeV: (lo, hi, conf, n) => `de ${lo} a ${hi} · confiança ${conf}: ${n} ${n === 1 ? 'medida' : 'medidas'}`,
+    conf: ['baixa', 'média', 'boa'],
+    paceNote: 'Construção: do commit da spec ao close. Tamanho: os critérios de cada funcionalidade no PRD.',
   },
 };
 
@@ -90,6 +104,42 @@ function agoText(W, ms) {
   return `${Math.floor(ms / DAY)}d`;
 }
 
+const hours = ms => {
+  const h = ms / 3600000;
+  return h < 1 ? `${Math.max(1, Math.round(h * 60))}min` : h < 10 ? `${Math.round(h * 2) / 2}h`.replace('.', ',') : `${Math.round(h)}h`;
+};
+
+/**
+ * Pace and estimate, without a date: build time of the done features per criterion of the PRD,
+ * times the criteria left. The range comes from the fastest and the slowest feature measured.
+ * Null when nothing can be measured yet.
+ */
+export function estimate(s) {
+  const measured = s.features.filter(r => r.status === 'done' && r.buildMs && r.size);
+  if (!measured.length) return null;
+  const left = s.features.filter(r => r.status !== 'done');
+  const leftSize = left.reduce((n, r) => n + (r.size || 0), 0);
+  if (!leftSize) return null;
+  const totalMs = measured.reduce((n, r) => n + r.buildMs, 0);
+  const rate = totalMs / measured.reduce((n, r) => n + r.size, 0);
+  const rates = measured.map(r => r.buildMs / r.size);
+  const people = Math.max(1, s.people || 1);
+  return {
+    measured: measured.length, totalMs, eachMs: totalMs / measured.length, left: left.length, leftSize, people,
+    ms: rate * leftSize, lowMs: Math.min(...rates) * leftSize, highMs: Math.max(...rates) * leftSize,
+    confidence: measured.length < 4 ? 0 : measured.length < 8 ? 1 : 2,
+  };
+}
+
+function paceLines(W, e) {
+  return ['', `**⏱️ ${W.pace}**`, '', '| | |', '|---|---|',
+    `| ${W.paceL} | ${W.paceV(e.measured, hours(e.totalMs), hours(e.eachMs))} |`,
+    `| ${W.leftL} | ${W.leftV(e.left, e.leftSize)} |`,
+    `| ${W.estimateL} | ${W.estimateV(hours(e.ms), e.people, hours(e.ms / e.people))} |`,
+    `| ${W.rangeL} | ${W.rangeV(hours(e.lowMs), hours(e.highMs), W.conf[e.confidence], e.measured)} |`,
+    '', `*${W.paceNote}*`];
+}
+
 const whoOf = r => r.status === 'done' ? r.doneBy || '-' : r.whoName || r.who || '-';
 
 /** The facts both views need: groups, what was left behind, when a feature became ready. */
@@ -134,6 +184,9 @@ export function overview(s, W = WORDS.en, nowTs = Date.now()) {
     out.push(`| ${i === j ? waves[i] : `${waves[i]} ${W.to} ${waves[j]}`} | ${bar(d, a, ws.length)} | ${notes.join(' · ')} |`);
     i = j + 1;
   }
+
+  const e = estimate(s);
+  if (e) out.push(...paceLines(W, e));
 
   const active = rows.filter(r => r.active);
   out.push('', `**🔨 ${W.inProgress}**`, '');

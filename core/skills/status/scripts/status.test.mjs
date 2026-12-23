@@ -3,8 +3,8 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { overview, byWave, bar, stageIndex, stageCell, WORDS } from './views.mjs';
-import { computeStatus, checkStack, render, stageOf, detail, pick, journalSteps, TEXT } from './status.mjs';
+import { overview, byWave, bar, stageIndex, stageCell, estimate, WORDS } from './views.mjs';
+import { computeStatus, checkStack, render, stageOf, detail, pick, prdSizes, journalSteps, TEXT } from './status.mjs';
 
 let fail = 0;
 const check = (desc, fn) => {
@@ -189,6 +189,29 @@ check('all: one table per wave, waiting waves together', () => {
   assert.match(t, /\| ✅ \| F01 \| Login \| Bia \| 🟩🟩🟩🟩🟩🟩 concluída \| F00 \| F03, F04, F07 \|\n\| 🕒 \| F00b \| Cloud \| - \| ficou para trás \|/);
   assert.match(t, /\| 🟢 \| F07 \| Items \| - \| pode começar \|/);
   assert.match(t, /\*\*Ondas 3 a 4\*\* · esperando[\s\S]*\| ⏳ \| F08 \| Tests \| 4 \| F05, F07 \|/);
+});
+check('size: the criteria of each feature in the PRD, all its sections', () => {
+  const prd = '# PRD\n\n## Features\n### F01. Login\n- a\n- b\n\n### F02. Menu\n- c\n\n## Criteria\n### F01. Login\n- d\n  - nested\n### F03. Items\nno list\n';
+  assert.deepStrictEqual(prdSizes(prd), { F01: 4, F02: 1, F03: 0 });
+});
+check('estimate: pace from what was done, range from the fastest and slowest', () => {
+  const H = 3600000;
+  const s = computeStatus({ progress: progress({ F01: f('done', [], 1), F02: f('done', [], 1), F03: f('pending', ['F01'], 2), F04: f('pending', ['F01'], 2) }) });
+  const F = id => s.features.find(r => r.id === id);
+  Object.assign(F('F01'), { size: 10, buildMs: 2 * H }); Object.assign(F('F02'), { size: 10, buildMs: 4 * H });
+  Object.assign(F('F03'), { size: 20 }); Object.assign(F('F04'), { size: 10 });
+  s.people = 2;
+  const e = estimate(s);
+  assert.deepStrictEqual([e.measured, e.left, e.leftSize, e.ms / H, e.lowMs / H, e.highMs / H, e.confidence], [2, 2, 30, 9, 6, 12, 0]);
+  const t = overview(s, WORDS.pt, NOW);
+  assert.match(t, /\| Ritmo \| 2 funcionalidades em 6h de construção · ~3h cada \|/);
+  assert.match(t, /\| Estimativa \| \*\*~9h de construção\*\* · com 2 pessoas em paralelo, ~4,5h cada \|/);
+  assert.match(t, /\| Faixa \| de 6h a 12h · confiança baixa: 2 medidas \|/);
+});
+check('estimate: nothing measured yet → no section', () => {
+  const s = computeStatus({ progress: progress({ F01: f('pending', [], 1) }) });
+  assert.strictEqual(estimate(s), null);
+  assert.doesNotMatch(overview(s, WORDS.en, NOW), /Pace/);
 });
 check('team off: no Who column, same table as before', () => {
   const s = computeStatus({ progress: wave2() });
