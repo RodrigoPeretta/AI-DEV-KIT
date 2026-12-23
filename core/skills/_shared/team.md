@@ -10,7 +10,7 @@ People on different machines see each other's work only after a merge. Until the
   - Exit 0: claimed (an issue labeled `in-progress`, assigned to the user, titled `F<ID> in progress`), or already the user's.
   - Exit 3: someone else is building it. **Do not start.** Show who and since when, and ask: pick another feature (recommend the next ready one that nobody claimed), or talk to that person first.
   - Exit 1: GitHub refused. Say it in one line and go on; the claim is a courtesy, not a gate.
-- **Picking the next feature** with no input: skip the ones claimed by others (`status.mjs --json` already marks them not ready, `next: in progress by <login>`).
+- **Suggesting the next feature** (`/feature` with no input only shows and suggests; the user starts it with `/feature F<ID>`): never suggest one claimed by others (`status.mjs --json` already marks them not ready, `next: in progress by <login>`).
 - **Closing** (`close-feature`, once the feature is `done`): `team.mjs release F<ID> --comment "<merge commit or PR>"`.
 - A feature abandoned without merge: `release` it too, so that it is free again.
 
