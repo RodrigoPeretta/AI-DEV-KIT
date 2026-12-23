@@ -30,8 +30,11 @@ const LABELS = {
 };
 
 /** Labels and title words: docs/kit.json "team.labels" wins; otherwise by the document language of AGENTS.md. */
+/** The language of the project's documents, from AGENTS.md: 'pt' or 'en'. */
+export const docLang = agentsText => /Generated documents[^:]*:\s*\*\*\s*Portug/i.test(agentsText || '') ? 'pt' : 'en';
+
 export function labelsFor(agentsText, kitJson) {
-  const lang = /Generated documents[^:]*:\s*\*\*\s*Portug/i.test(agentsText || '') ? 'pt' : 'en';
+  const lang = docLang(agentsText);
   return { ...LABELS[lang], ...(kitJson?.team?.labels || {}) };
 }
 

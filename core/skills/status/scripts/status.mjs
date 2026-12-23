@@ -1,7 +1,10 @@
 #!/usr/bin/env node
 // ai-dev-kit — project status: features, what is ready, what to run next.
 //
-// Usage: node .claude/skills/status/scripts/status.mjs [--json] [--write-roadmap]
+// Usage: node .claude/skills/status/scripts/status.mjs [all | F<ID>] [--json] [--write-roadmap]
+//   (none)  overview by wave, features in progress (who, stage) and what can start
+//   all     every feature in one table (the same table goes to docs/ROADMAP.md)
+//   F<ID>   one feature: who, branch, stage, what it frees, and the steps of its journal
 //
 // Reads docs/prd_progress.json, docs/PRD.md (outline markers, open questions) and git;
 // on the short path, the Deliveries table of docs/plan.md. With a team on GitHub
@@ -14,7 +17,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { parsePlan, ruleState, isTestFile } from './plan.mjs';
-import { context as teamContext, team as teamOf, parseClaims } from '../../feature/scripts/team.mjs';
+import { context as teamContext, team as teamOf, parseClaims, docLang } from '../../feature/scripts/team.mjs';
 
 const args = process.argv.slice(2);
 export const root = (() => {
@@ -27,14 +30,40 @@ export const git = (...a) => { try { return execFileSync('git', ['-C', root, ...
 
 /**
  * Stage of a feature on someone else's pushed branch, from that branch's docs/prd_progress.json
- * and its docs folder: a status past pending as is, otherwise whether the spec is written yet.
+ * and its docs folder: a status past pending as is; else a journal means the build started; else whether the spec is written.
  */
 export function stageOf(id, progressText, files) {
   let st = null;
   try { st = JSON.parse(progressText).features?.[id]?.status || null; } catch { /* missing or broken */ }
   if (st && st !== 'pending') return st;
+  if (files.some(f => new RegExp(`^docs/${id}-[^/]+/orchestration-[^/]+\\.md$`).test(f))) return 'implementing';
   return files.some(f => new RegExp(`^docs/${id}-[^/]+/spec\\.md$`).test(f)) ? 'spec ready' : 'writing spec';
 }
+
+/** Words on the screen, in the language of the project's documents. */
+export const TEXT = {
+  en: {
+    feature: 'Feature', wave: 'Wave', deps: 'Depends on', status: 'Status', lane: 'Lane', who: 'Who', next: 'Next',
+    stage: 'Stage', since: 'Since', frees: 'Frees', features: 'Features', done: 'Done', inProgress: 'In progress',
+    canStart: 'Can start', total: 'Total', you: 'you', now: 'Now', readyMark: 'ready', overview: 'Project', branch: 'Branch', issue: 'Issue', steps: 'Steps',
+    waiting: 'Waiting', more: n => `and ${n} more in later waves`, nothingActive: 'Nothing in progress.', nothingReady: 'Nothing can start now.',
+    noJournal: 'No journal yet (it starts with the build, after the spec).', notFound: id => `${id} is not in docs/prd_progress.json.`,
+    openQuestions: 'Open questions', due: 'due', releasable: 'Done features not yet released: /release when you want a version.',
+    all: 'Every feature: /status all · one feature: /status F<ID>',
+    stages: { 'writing spec': 'writing spec', 'spec ready': 'spec ready', 'in progress': 'in progress', pending: 'pending', implementing: 'implementing', implemented: 'implemented', verified: 'verified (human check)', fail: 'failed', 'merge-blocked': 'merge blocked', done: 'done' },
+  },
+  pt: {
+    feature: 'Feature', wave: 'Onda', deps: 'Depende de', status: 'Situação', lane: 'Faixa', who: 'Quem', next: 'Próximo passo',
+    stage: 'Etapa', since: 'Desde', frees: 'Libera', features: 'Features', done: 'Concluídas', inProgress: 'Em andamento',
+    canStart: 'Podem começar', total: 'Total', you: 'você', now: 'Agora', readyMark: 'pode começar', overview: 'Projeto', branch: 'Branch', issue: 'Issue', steps: 'Etapas',
+    waiting: 'Esperando', more: n => `e mais ${n} em ondas seguintes`, nothingActive: 'Nada em andamento.', nothingReady: 'Nada pode começar agora.',
+    noJournal: 'Ainda sem diário (ele começa na construção, depois da spec).', notFound: id => `${id} não está em docs/prd_progress.json.`,
+    openQuestions: 'Perguntas abertas', due: 'prazo', releasable: 'Há features concluídas sem versão: /release quando quiser uma versão.',
+    all: 'Todas as features: /status all · uma feature: /status F<ID>',
+    stages: { 'writing spec': 'escrevendo a spec', 'spec ready': 'spec pronta', 'in progress': 'em andamento', pending: 'pendente', implementing: 'implementando', implemented: 'implementada', verified: 'verificada (falta a verificação humana)', fail: 'falhou', 'merge-blocked': 'merge bloqueado', done: 'concluída' },
+  },
+};
+const IN_FLIGHT = ['implementing', 'implemented', 'fail', 'merge-blocked', 'verified'];
 
 const ICON = { pending: '⏳', implementing: '🔨', implemented: '🔨', verified: '🔍', fail: '❌', 'merge-blocked': '⛔', done: '✅' };
 
@@ -101,10 +130,16 @@ export function computeStatus({ progress, prd, plan, testTexts, branch, aheadOfM
     else if (questions.length) next = `open questions ${questions.join(', ')}: /prd-writer refine`;
     else if (blockedBy.length) next = `waits for ${blockedBy.join(', ')}`;
     else { ready = true; next = `/feature ${id}`; }
-    return { id, name: f.name, wave: f.wave ?? '', depends_on: deps, status: f.status, icon: ICON[f.status] || '?', ready, next, branch: f.branch || null, lane: f.lane || null, who: claim?.login || null, stage: claim?.stage || null };
+    return { id, name: f.name, wave: f.wave ?? '', depends_on: deps, status: f.status, icon: ICON[f.status] || '?', ready, next, branch: f.branch || null, lane: f.lane || null, who: claim?.login || null,
+      slug: f.slug || null, since: claim?.since || null, url: claim?.url || null, claimBranch: claim?.branch || null,
+      active: f.status !== 'done' && (IN_FLIGHT.includes(f.status) || Boolean(claim)),
+      stage: claim && claim.login !== me ? claim.stage || 'in progress' : IN_FLIGHT.includes(f.status) ? f.status : null };
   }).sort((a, b) => (a.wave - b.wave) || a.id.localeCompare(b.id, undefined, { numeric: true }));
 
-  const inFlight = rows.find(r => ['implementing', 'implemented', 'fail', 'merge-blocked', 'verified'].includes(r.status));
+  // Mine first: a feature in flight here, or one I claimed that is still at its spec.
+  const inFlight = rows.find(r => IN_FLIGHT.includes(r.status))
+    || rows.find(r => r.active && r.who && r.who === me && r.status !== 'done');
+  if (inFlight && !IN_FLIGHT.includes(inFlight.status)) inFlight.next = `/feature ${inFlight.id} (resume)`;
   const firstReady = rows.find(r => r.ready);
   let next;
   if (inFlight) next = inFlight.next;
@@ -115,7 +150,7 @@ export function computeStatus({ progress, prd, plan, testTexts, branch, aheadOfM
   return { stage: 'features', branch, next, releasable, features: rows, openQuestions, team: Boolean(claims), me };
 }
 
-export function render(s, { who = true } = {}) {
+export function render(s, { who = true, T = TEXT.en } = {}) {
   if (s.stage === 'start') return 'No docs/prd_progress.json yet. Next: /start-project';
   if (s.stage === 'plan') {
     const lines = ['| # | Delivery | Status | Rules with a test |', '|---|---|---|---|'];
@@ -127,25 +162,113 @@ export function render(s, { who = true } = {}) {
   }
   const lines = [];
   const showWho = who && s.team;
-  lines.push(`| | ID | Feature | Wave | Depends on | Status | Lane |${showWho ? ' Who |' : ''} Next |`, `|---|---|---|---|---|---|---|${showWho ? '---|' : ''}---|`);
+  lines.push(`| | ID | ${T.feature} | ${T.wave} | ${T.deps} | ${T.status} | ${T.lane} |${showWho ? ` ${T.who} |` : ''} ${T.next} |`, `|---|---|---|---|---|---|---|${showWho ? '---|' : ''}---|`);
   for (const r of s.features) {
     const theirs = r.who && r.who !== s.me && r.status !== 'done';
     const status = theirs ? r.stage || 'in progress' : r.status;
     const icon = !theirs ? r.icon : ICON[status] || (/spec/.test(status) ? '📝' : ICON.implementing);
-    lines.push(`| ${icon} | ${r.id} | ${r.name} | ${r.wave} | ${r.depends_on.join(', ') || '-'} | ${status}${r.ready ? ' (ready)' : ''} | ${r.lane || '-'} |${showWho ? ` ${r.who || '-'} |` : ''} ${r.next || '-'} |`);
+    lines.push(`| ${icon} | ${r.id} | ${r.name} | ${r.wave} | ${r.depends_on.join(', ') || '-'} | ${stageText(T, status)}${r.ready ? ` (${T.readyMark})` : ''} | ${r.lane || '-'} |${showWho ? ` ${r.who || '-'} |` : ''} ${r.next || '-'} |`);
   }
+  lines.push(...footer(s, T));
+  return lines.join('\n');
+}
+
+/** What every view of the full path ends with: open questions, release, stack, next. */
+function footer(s, T) {
+  const lines = [];
   if (s.openQuestions.length) {
-    lines.push('', 'Open questions:');
-    for (const q of s.openQuestions) lines.push(`- ${q.id} (${q.affects}, due ${q.due}): ${q.question}`);
+    lines.push('', `${T.openQuestions}:`);
+    for (const q of s.openQuestions) lines.push(`- ${q.id} (${q.affects}, ${T.due} ${q.due}): ${q.question}`);
   }
-  if (s.releasable) lines.push('', 'Done features not yet released: /release when you want a version.');
+  if (s.releasable) lines.push('', T.releasable);
   const st = s.stack;
   if (st && !st.ok) {
     lines.push('', st.guideline
       ? `Stack skills or permissions not installed (${[...new Set([...st.missing, ...st.outdated, ...st.permissions])].join(', ')}). Run: node <kit folder>/install.mjs . --stack-skills`
       : 'No project guideline yet: run /guideline before the next feature.');
   }
-  lines.push('', `Next: ${s.next}`);
+  lines.push('', `${T.next}: ${s.next}`);
+  return lines;
+}
+
+const stageText = (T, st) => T.stages[st] || st || '-';
+const feat = r => `${r.id} ${r.name}`;
+const freesOf = (s, id) => s.features.filter(x => x.depends_on.includes(id)).map(x => x.id);
+
+/** /status: the overview by wave, what is in progress (who, stage) and what can start. */
+export function summary(s, T = TEXT.en) {
+  const rows = s.features;
+  const lines = [`## ${T.overview}`, '', `| ${T.wave} | ${T.features} | ${T.done} | ${T.inProgress} | ${T.canStart} |`, '|---|---|---|---|---|'];
+  const count = (list, f) => list.filter(f).length || '-';
+  for (const w of [...new Set(rows.map(r => r.wave))]) {
+    const ws = rows.filter(r => r.wave === w);
+    lines.push(`| ${w} | ${ws.length} | ${count(ws, r => r.status === 'done')} | ${count(ws, r => r.active)} | ${count(ws, r => r.ready && !r.active)} |`);
+  }
+  const done = rows.filter(r => r.status === 'done').length;
+  lines.push(`| **${T.total}** | **${rows.length}** | **${done} (${rows.length ? Math.round(100 * done / rows.length) : 0}%)** | **${rows.filter(r => r.active).length}** | **${rows.filter(r => r.ready && !r.active).length}** |`);
+
+  const active = rows.filter(r => r.active);
+  lines.push('', `## ${T.inProgress}`, '');
+  if (!active.length) lines.push(T.nothingActive);
+  else {
+    lines.push(s.team ? `| ${T.feature} | ${T.who} | ${T.stage} | ${T.since} |` : `| ${T.feature} | ${T.stage} |`, s.team ? '|---|---|---|---|' : '|---|---|');
+    for (const r of active) {
+      const who = r.who ? (r.who === s.me ? `${r.who} (${T.you})` : r.who) : '-';
+      lines.push(s.team ? `| ${feat(r)} | ${who} | ${stageText(T, r.stage)} | ${r.since || '-'} |` : `| ${feat(r)} | ${stageText(T, r.stage)} |`);
+    }
+  }
+  const ready = rows.filter(r => r.ready && !r.active);
+  lines.push('', `## ${T.canStart}`, '');
+  if (!ready.length) lines.push(T.nothingReady);
+  else {
+    lines.push(`| ${T.feature} | ${T.wave} | ${T.frees} |`, '|---|---|---|');
+    for (const r of ready) lines.push(`| ${feat(r)} | ${r.wave} | ${freesOf(s, r.id).join(', ') || '-'} |`);
+  }
+  const waiting = rows.filter(r => r.status !== 'done' && !r.ready && !r.active && r.next.startsWith('waits for'));
+  if (waiting.length) {
+    const first = Math.min(...waiting.map(r => Number(r.wave) || 0));
+    const now = waiting.filter(r => (Number(r.wave) || 0) === first);
+    const rest = waiting.length - now.length;
+    lines.push('', `${T.waiting}: ${now.map(r => `${r.id} (${r.next.replace('waits for ', '')})`).join(', ')}${rest ? `, ${T.more(rest)}` : ''}.`);
+  }
+  lines.push(...footer(s, T), '', T.all);
+  return lines.join('\n');
+}
+
+/** The Steps table of a journal (the first table under "## Steps" or "## Etapas"). */
+export function journalSteps(text) {
+  const lines = (text || '').replace(/\r\n/g, '\n').split('\n');
+  const at = lines.findIndex(l => /^##\s+(Steps|Etapas)\b/i.test(l));
+  if (at < 0) return [];
+  const out = [];
+  for (const l of lines.slice(at + 1)) {
+    if (l.startsWith('|')) out.push(l);
+    else if (out.length) break;
+    else if (/^##\s/.test(l)) break;
+  }
+  return out;
+}
+
+/** The "Now" row of a journal's status panel ("Agora" in Portuguese). */
+const journalNow = text => /^\|\s*\*\*(Now|Agora)\*\*\s*\|\s*(.+?)\s*\|\s*$/im.exec(text || '')?.[2] || null;
+
+/** /status F<ID>: one feature in detail. info: { branch, journal } read by collectDetail. */
+export function detail(s, id, info = {}, T = TEXT.en) {
+  const r = s.features.find(x => x.id === id.toUpperCase());
+  if (!r) return T.notFound(id.toUpperCase());
+  const stage = r.status === 'done' ? 'done' : r.stage || r.status;
+  const lines = [`## ${feat(r)}`, '', '| | |', '|---|---|'];
+  if (r.who) lines.push(`| ${T.who} | ${r.who === s.me ? `${r.who} (${T.you})` : r.who} |`);
+  if (info.branch) lines.push(`| ${T.branch} | \`${info.branch}\` |`);
+  lines.push(`| ${T.stage} | ${stageText(T, stage)} |`);
+  const now = journalNow(info.journal);
+  if (now && r.status !== 'done') lines.push(`| ${T.now} | ${now} |`);
+  if (r.since) lines.push(`| ${T.since} | ${r.since} |`);
+  lines.push(`| ${T.wave} | ${r.wave} |`, `| ${T.deps} | ${r.depends_on.join(', ') || '-'} |`, `| ${T.frees} | ${freesOf(s, r.id).join(', ') || '-'} |`);
+  if (r.url) lines.push(`| ${T.issue} | ${r.url} |`);
+  if (r.next) lines.push(`| ${T.next} | ${r.next} |`);
+  const steps = journalSteps(info.journal);
+  lines.push('', `### ${T.steps}`, '', ...(steps.length ? steps : [T.noJournal]));
   return lines.join('\n');
 }
 
@@ -182,8 +305,39 @@ export function collect() {
   const ahead = git('rev-list', '--count', `main..${progress?.integration_branch || 'develop'}`);
   const { claims, me } = progress ? teamClaims() : {};
   const s = computeStatus({ progress, prd: read('docs/PRD.md'), plan, testTexts, branch: git('branch', '--show-current'), aheadOfMain: Number(ahead) > 0, claims, me });
-  if (s.stage === 'features') s.stack = checkStack(root);
+  if (s.stage === 'features') {
+    s.stack = checkStack(root);
+    // My own claimed feature before the build: the spec here tells the stage.
+    for (const r of s.features) if (r.active && !r.stage) r.stage = stageOf(r.id, raw, localDocs(r.id));
+  }
+  s.lang = docLang(read('AGENTS.md'));
   return s;
+}
+
+/** docs/<ID>-<slug>/ files in the working tree, as repository paths. */
+function localDocs(id) {
+  const docs = path.join(root, 'docs');
+  try {
+    return fs.readdirSync(docs, { withFileTypes: true }).filter(e => e.isDirectory() && e.name.startsWith(`${id}-`))
+      .flatMap(e => fs.readdirSync(path.join(docs, e.name)).map(f => `docs/${e.name}/${f}`));
+  } catch { return []; }
+}
+
+/** The journal of one feature: here when it is mine or local, otherwise from the claimed branch on the remote. */
+export function collectDetail(s, id) {
+  const r = s.features.find(x => x.id === id.toUpperCase());
+  if (!r) return {};
+  const latest = files => files.filter(f => new RegExp(`^docs/${r.id}-[^/]+/orchestration-[^/]+\\.md$`).test(f)).sort().pop();
+  const local = latest(localDocs(r.id));
+  const theirs = r.who && r.who !== s.me;
+  if (local && !theirs) return { branch: r.claimBranch || r.branch, journal: read(local) };
+  const ref = [theirs && r.claimBranch && `origin/${r.claimBranch}`, r.claimBranch, r.branch, r.slug && `f${r.id.toLowerCase()}-${r.slug}`]
+    .filter(Boolean).find(x => git('rev-parse', '--verify', '-q', x) !== null);
+  if (ref) {
+    const f = latest((git('ls-tree', '-r', '--name-only', ref, '--', 'docs') || '').split('\n'));
+    if (f) return { branch: ref.replace(/^origin\//, ''), journal: git('show', `${ref}:${f}`) };
+  }
+  return { branch: r.claimBranch || r.branch, journal: local ? read(local) : null };
 }
 
 // Case-insensitive: on Windows the drive letter may come as "d:" or "D:".
@@ -192,10 +346,15 @@ const isMain = Boolean(process.argv[1]) &&
 if (isMain) {
   let s;
   try { s = collect(); } catch (e) { console.error(e.message); process.exit(1); }
+  const T = TEXT[s.lang] || TEXT.en;
+  const view = args.find(a => !a.startsWith('--')) || '';
   if (args.includes('--json')) console.log(JSON.stringify(s, null, 2));
-  else console.log(render(s));
+  else if (s.stage !== 'features') console.log(render(s));
+  else if (/^all$/i.test(view)) console.log(render(s, { T }));
+  else if (/^F\d/i.test(view)) console.log(detail(s, view, collectDetail(s, view), T));
+  else console.log(summary(s, T));
   if (args.includes('--write-roadmap') && s.stage === 'features') {
-    const body = `# Roadmap\n\n<!-- Generated by the status skill from docs/prd_progress.json and docs/PRD.md. Do not edit. -->\n\n${render(s, { who: false })}\n`;
+    const body = `# Roadmap\n\n<!-- Generated by the status skill from docs/prd_progress.json and docs/PRD.md. Do not edit. -->\n\n${render(s, { who: false, T })}\n`;
     fs.writeFileSync(path.join(root, 'docs', 'ROADMAP.md'), body);
     console.log('\nwrote docs/ROADMAP.md');
   }

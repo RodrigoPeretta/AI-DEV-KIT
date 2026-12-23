@@ -3,7 +3,7 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { computeStatus, checkStack, render, stageOf } from './status.mjs';
+import { computeStatus, checkStack, render, stageOf, summary, detail, journalSteps, TEXT } from './status.mjs';
 
 let fail = 0;
 const check = (desc, fn) => {
@@ -74,7 +74,7 @@ check('team: a feature claimed by someone else is not ready, and says by whom', 
   const F = id => s.features.find(r => r.id === id);
   assert.deepStrictEqual([F('F04').ready, F('F04').next, F('F04').who], [false, 'in progress by bia', 'bia']);
   assert.deepStrictEqual([F('F03').ready, F('F03').who], [true, 'ana']);
-  assert.strictEqual(s.next, '/feature F03');
+  assert.strictEqual(s.next, '/feature F03 (resume)', 'my own claimed feature comes first');
 });
 check('team: next skips what others claimed', () => {
   const s = computeStatus({ progress: wave2(), claims: [claimed('F03', 'bia')], me: 'ana' });
@@ -100,6 +100,40 @@ check('team: the table shows their stage, or in progress when not pushed', () =>
   const t = render(s);
   assert.match(t, /\| 🔨 \| F04 \|.*\| implementing \|.*\| bia \|/);
   assert.match(t, /\| F05 \|.*\| in progress \|.*\| bia \|/);
+});
+check('stage: a journal means the build started', () => {
+  assert.strictEqual(stageOf('F04', JSON.stringify({ features: { F04: { status: 'pending' } } }), ['docs/F04-r/spec.md', 'docs/F04-r/orchestration-2026.md']), 'implementing');
+});
+const journal = '# Orchestration\n\n| | |\n|---|---|\n| **Agora** | Etapa 2: tester rodando |\n\n## Etapas\n| Etapa | Resultado |\n|---|---|\n| 1 Preparação | ok |\n\n## Log\n- x\n';
+check('journal: steps table and nothing after it', () => {
+  assert.deepStrictEqual(journalSteps(journal), ['| Etapa | Resultado |', '|---|---|', '| 1 Preparação | ok |']);
+  assert.deepStrictEqual(journalSteps('# no steps'), []);
+  assert.strictEqual(journalSteps(journal.replace('## Etapas', '## Steps').replace(/\n/g, '\r\n')).length, 3);
+});
+check('summary: overview by wave, in progress with stage, what can start', () => {
+  const s = computeStatus({ progress: wave2(), claims: [{ ...claimed('F04', 'bia'), stage: 'spec ready' }, claimed('F03', 'ana')], me: 'ana' });
+  s.features.find(r => r.id === 'F03').stage = 'writing spec';
+  const t = summary(s, TEXT.pt);
+  assert.match(t, /\| \*\*Total\*\* \| \*\*4\*\* \| \*\*1 \(25%\)\*\* \| \*\*2\*\* \| \*\*1\*\* \|/);
+  assert.match(t, /\| F04 x \| bia \| spec pronta \| 2026-12-23 \|/);
+  assert.match(t, /\| F03 x \| ana \(você\) \| escrevendo a spec \|/);
+  assert.match(t, /## Podem começar[\s\S]*\| F05 x \| 2 \| - \|/);
+  assert.match(t, /Próximo passo: \/feature F03 \(resume\)/);
+});
+check('summary: team off has no Who column', () => {
+  const s = computeStatus({ progress: progress({ F01: f('implementing', [], 1) }) });
+  assert.match(summary(s), /\| Feature \| Stage \|\n\|---\|---\|\n\| F01 x \| implementing \|/);
+});
+check('detail: who, stage, frees and the journal steps', () => {
+  const s = computeStatus({ progress: wave2(), claims: [{ ...claimed('F04', 'bia'), stage: 'implementing', branch: 'f04-r' }], me: 'ana' });
+  const t = detail(s, 'f04', { branch: 'f04-r', journal }, TEXT.pt);
+  assert.match(t, /## F04 x/);
+  assert.match(t, /\| Quem \| bia \|/);
+  assert.match(t, /\| Etapa \| implementando \|/);
+  assert.match(t, /\| Agora \| Etapa 2: tester rodando \|/);
+  assert.match(t, /\| 1 Preparação \| ok \|/);
+  assert.match(detail(s, 'F01', {}, TEXT.pt), /\| Libera \| F03, F04, F05 \|[\s\S]*Ainda sem diário/);
+  assert.match(detail(s, 'F99', {}, TEXT.pt), /não está/);
 });
 check('team off: no Who column, same table as before', () => {
   const s = computeStatus({ progress: wave2() });
