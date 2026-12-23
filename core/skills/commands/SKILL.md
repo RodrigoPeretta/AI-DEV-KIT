@@ -12,7 +12,24 @@ description: "Help of the ai-dev-kit: the commands a person runs, grouped by mom
    - short path: `/build`, or what `docs/progress.md` says is pending;
    - not started: `/start-project`, or just say what you want to build.
 
-With `/commands <command>` (for example `/commands status`), show only that row, then the usage lines of that skill's SKILL.md (its options and examples), in the user's language.
+With `/commands <command>` (for example `/commands status`), show exactly this, in the user's language:
+1. one line: the command in bold, a colon, and the "When" of its row;
+2. a table `Form | What it shows`, one row per form of the command (the forms in its SKILL.md: arguments and options a person types), each in one short sentence.
+
+Nothing else: no output examples from that SKILL.md, no flags only other skills use (`--json`, `--write-roadmap`), no advice. A command not in the tables: say so in one line and show the table of the path.
+
+Example, `/commands status`:
+
+```
+**/status**: where the project stands: progress, who is on what, what needs attention, estimate.
+
+| Form | What it shows |
+|---|---|
+| `/status` | the overview: progress by wave, in progress (who, stage, for how long), what needs attention, pace and estimate, done recently and next up |
+| `/status F03` | one feature in detail: who, branch, stage, what is happening now, what it depends on, what it frees and the steps of its journal |
+| `/status all` | every feature, one table per wave |
+| `/status pick` | the table `/feature` shows: one sentence and every feature by situation |
+```
 
 ## Full path
 
