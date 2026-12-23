@@ -118,7 +118,7 @@ check('summary: overview by wave, in progress with stage, what can start', () =>
   assert.match(t, /\| F04 x \| bia \| spec pronta \| 2026-12-23 \|/);
   assert.match(t, /\| F03 x \| ana \(você\) \| escrevendo a spec \|/);
   assert.match(t, /## Podem começar[\s\S]*\| F05 x \| 2 \| - \|/);
-  assert.match(t, /Próximo passo: \/feature F03 \(resume\)/);
+  assert.match(t, /Próximo passo: \/feature F03 \(retomar\)/);
 });
 check('summary: team off has no Who column', () => {
   const s = computeStatus({ progress: progress({ F01: f('implementing', [], 1) }) });

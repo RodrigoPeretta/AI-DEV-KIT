@@ -51,7 +51,7 @@ export const TEXT = {
     noJournal: 'No journal yet (it starts with the build, after the spec).', notFound: id => `${id} is not in docs/prd_progress.json.`,
     openQuestions: 'Open questions', due: 'due', releasable: 'Done features not yet released: /release when you want a version.',
     all: 'Every feature: /status all · one feature: /status F<ID>',
-    and: 'and', waitsFor: 'waits for', readyToStart: 'ready to start', outline: 'outline (PRD to refine)', questions: 'open questions',
+    and: 'and', waitsFor: 'waits for', inProgressBy: 'in progress by', resume: 'resume', humanCheck: 'human check, then', readyToStart: 'ready to start', outline: 'outline (PRD to refine)', questions: 'open questions',
     by: (stage, who) => `${stage} · ${who}`,
     sentence: c => `${c.done} of ${c.total} features done, ${c.active} in progress, ${c.ready} ready to start and ${c.waiting} waiting for others.`,
     stages: { 'writing spec': 'writing spec', 'spec ready': 'spec ready', 'in progress': 'in progress', pending: 'pending', implementing: 'implementing', implemented: 'implemented', verified: 'verified (human check)', fail: 'failed', 'merge-blocked': 'merge blocked', done: 'done' },
@@ -64,7 +64,7 @@ export const TEXT = {
     noJournal: 'Ainda sem diário (ele começa na construção, depois da spec).', notFound: id => `${id} não está em docs/prd_progress.json.`,
     openQuestions: 'Perguntas abertas', due: 'prazo', releasable: 'Há features concluídas sem versão: /release quando quiser uma versão.',
     all: 'Todas as features: /status all · uma feature: /status F<ID>',
-    and: 'e', waitsFor: 'espera', readyToStart: 'pronta para começar', outline: 'esboço (PRD a refinar)', questions: 'perguntas abertas',
+    and: 'e', waitsFor: 'espera', inProgressBy: 'em andamento com', resume: 'retomar', humanCheck: 'verificação humana, depois', readyToStart: 'pronta para começar', outline: 'esboço (PRD a refinar)', questions: 'perguntas abertas',
     by: (stage, who) => `${stage} · ${who}`,
     sentence: c => `${c.done} de ${c.total} features concluídas, ${c.active} em andamento, ${c.ready} prontas para começar e ${c.waiting} esperando outras.`,
     stages: { 'writing spec': 'escrevendo a spec', 'spec ready': 'spec pronta', 'in progress': 'em andamento', pending: 'pendente', implementing: 'implementando', implemented: 'implementada', verified: 'verificada (falta a verificação humana)', fail: 'falhou', 'merge-blocked': 'merge bloqueado', done: 'concluída' },
@@ -172,9 +172,9 @@ export function render(s, { who = true, T = TEXT.en } = {}) {
   lines.push(`| | ID | ${T.feature} | ${T.wave} | ${T.deps} | ${T.status} | ${T.lane} |${showWho ? ` ${T.who} |` : ''} ${T.next} |`, `|---|---|---|---|---|---|---|${showWho ? '---|' : ''}---|`);
   for (const r of s.features) {
     const theirs = r.who && r.who !== s.me && r.status !== 'done';
-    const status = theirs ? r.stage || 'in progress' : r.status;
-    const icon = !theirs ? r.icon : ICON[status] || (/spec/.test(status) ? '📝' : ICON.implementing);
-    lines.push(`| ${icon} | ${r.id} | ${r.name} | ${r.wave} | ${r.depends_on.join(', ') || '-'} | ${stageText(T, status)}${r.ready ? ` (${T.readyMark})` : ''} | ${r.lane || '-'} |${showWho ? ` ${r.who || '-'} |` : ''} ${r.next || '-'} |`);
+    const status = theirs ? r.stage || 'in progress' : r.active && r.stage ? r.stage : r.status;
+    const icon = !theirs && !r.active ? r.icon : ICON[status] || (/spec/.test(status) ? '📝' : ICON.implementing);
+    lines.push(`| ${icon} | ${r.id} | ${r.name} | ${r.wave} | ${r.depends_on.join(', ') || '-'} | ${stageText(T, status)}${r.ready && !r.active ? ` (${T.readyMark})` : ''} | ${r.lane || '-'} |${showWho ? ` ${r.who || '-'} |` : ''} ${nextText(T, r.next)} |`);
   }
   lines.push(...footer(s, T));
   return lines.join('\n');
@@ -194,7 +194,7 @@ function footer(s, T) {
       ? `Stack skills or permissions not installed (${[...new Set([...st.missing, ...st.outdated, ...st.permissions])].join(', ')}). Run: node <kit folder>/install.mjs . --stack-skills`
       : 'No project guideline yet: run /guideline before the next feature.');
   }
-  lines.push('', `${T.next}: ${s.next}`);
+  lines.push('', `${T.next}: ${nextText(T, s.next)}`);
   return lines;
 }
 
@@ -241,6 +241,13 @@ export function summary(s, T = TEXT.en) {
   lines.push(...footer(s, T), '', T.all);
   return lines.join('\n');
 }
+
+/** The "next" of a row in the words of T (the commands stay as they are). */
+const nextText = (T, next) => (next || '-')
+  .replace(/^waits for (.*)$/, (_, ids) => `${T.waitsFor} ${list(T, ids.split(', '))}`)
+  .replace(/^in progress by /, `${T.inProgressBy} `)
+  .replace(/^human check, then /, `${T.humanCheck} `)
+  .replace(/\((resume)\)$/, `(${T.resume})`);
 
 const list = (T, ids) => ids.length < 2 ? ids.join('') : `${ids.slice(0, -1).join(', ')} ${T.and} ${ids.at(-1)}`;
 
@@ -306,7 +313,7 @@ export function detail(s, id, info = {}, T = TEXT.en) {
   if (r.since) lines.push(`| ${T.since} | ${r.since} |`);
   lines.push(`| ${T.wave} | ${r.wave} |`, `| ${T.deps} | ${r.depends_on.join(', ') || '-'} |`, `| ${T.frees} | ${freesOf(s, r.id).join(', ') || '-'} |`);
   if (r.url) lines.push(`| ${T.issue} | ${r.url} |`);
-  if (r.next) lines.push(`| ${T.next} | ${r.next} |`);
+  if (r.next) lines.push(`| ${T.next} | ${nextText(T, r.next)} |`);
   const steps = journalSteps(info.journal);
   lines.push('', `### ${T.steps}`, '', ...(steps.length ? steps : [T.noJournal]));
   return lines.join('\n');
