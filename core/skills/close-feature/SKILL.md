@@ -5,7 +5,7 @@ description: "Closes a verified PRD feature after the human check: records the h
 
 # Close Feature
 
-Shared references: `../_shared/feature-state.md`, `../_shared/commit-format.md`, `../_shared/interaction-rules.md`, `../_shared/decision-format.md`.
+Shared references: `../_shared/feature-state.md`, `../_shared/commit-format.md`, `../_shared/interaction-rules.md`, `../_shared/decision-format.md`, `../_shared/team.md`.
 
 ## Input
 
@@ -67,10 +67,10 @@ On the feature branch: `docs(F<ID>): close feature` (`Agent-Role: orchestrator`)
 3. **Re-test the merge result** before committing it: the full gate (`check`) and `node .claude/check.mjs`, which must say that it can be delivered (business rules included). If it fails, `git merge --abort`, leave the feature `verified`, and report the failure (it usually means the integration branch moved; resume the feature cycle to sync).
 4. With the merge still uncommitted, update the feature in `prd_progress.json`: `status: done`, `completed_at`, `updated_at`. Regenerate `docs/ROADMAP.md` (`status --write-roadmap`) if the project keeps it.
 5. Commit the merge with the feature-merge message from `commit-format.md` (summary, verified criteria, evidence, resolved findings, ADRs, risks, `Human-check:` trailer, `Agent-Role: orchestrator`).
-6. Delete the local feature branch yourself with `git branch -d` (it refuses unmerged work, so it is safe). If the tool refuses it, put it in the final command block (step 9). For a linked worktree, offer to remove it when it is clean.
-7. Remote branch: if the branch was pushed, ask once with `AskUserQuestion` whether to delete it on the remote too (recommended once merged) and run `git push origin --delete <branch>` on yes.
+6. **Branch cleanup, without asking.** The feature is merged and closed: its branch has no more use. Run `node .claude/skills/close-feature/scripts/branch-cleanup.mjs <feature branch> <integration>` and report its lines. It deletes the local branch (`git branch -d`) and, when the branch was pushed, the remote one, but only when everything the branch has is already in the integration branch (or its pull request is merged with that same last commit). It never touches `main`, `master`, `develop` or the integration branch. When it keeps a branch, it says why (a commit that is not merged): show that to the user and ask; this is the only case that asks. A cleanup the tool refuses goes in the final command block (step 9). For a linked worktree, offer to remove it when it is clean.
+7. **Release the claim**: `node .claude/skills/feature/scripts/team.mjs release F<ID> --comment "<merge commit or pull request>"` (`../_shared/team.md`; prints `team: off` and does nothing for one person).
 
-With `Remote: pr` in `AGENTS.md`, do not merge locally: push the feature branch when the user agrees and give them the merge message as the pull request body. The status becomes `done` when the pull request is merged and this skill is run again; that run also does items 6 and 7 (local and remote branch cleanup).
+With `Remote: pr` in `AGENTS.md`, do not merge locally: push the feature branch when the user agrees and give them the merge message as the pull request body. The status becomes `done` when the pull request is merged and this skill is run again; that run also does items 6 and 7 (branch cleanup and claim), without asking again.
 
 ### 8b. What runs on GitHub
 

@@ -7,7 +7,7 @@ description: "Conducts one PRD feature from start to finish, pausing between sta
 
 One feature per session, in two sessions: one to specify, one to build and close. Everything the feature needs lives in its files (spec, contract, journal, reports), so the second starts clean. Every call re-reads the whole conversation, so a long session is the largest cost of a feature. The heavy work runs in role sub-agents.
 
-Shared references: `../_shared/interaction-rules.md`, `../_shared/feature-state.md`, `../_shared/lane.md`.
+Shared references: `../_shared/interaction-rules.md`, `../_shared/feature-state.md`, `../_shared/lane.md`, `../_shared/team.md`.
 
 ## Input
 
@@ -17,7 +17,7 @@ Shared references: `../_shared/interaction-rules.md`, `../_shared/feature-state.
 
 ### 1. Pick and check
 
-Run `node .claude/skills/status/scripts/status.mjs --json`. With no input, take the feature in progress if there is one, otherwise the first ready one, and say which. With an input, check that it can start: not an outline, no open questions due by its wave, dependencies `done`. If a dependency is not done, offer to work against a stub of it (the spec records the stub and what replaces it later) or to pick another feature.
+Run `node .claude/skills/status/scripts/status.mjs --json`. With no input, take the feature in progress if there is one, otherwise the first ready one that nobody else claimed (`team.md`), and say which. With an input, check that it can start: not an outline, no open questions due by its wave, dependencies `done`. If a dependency is not done, offer to work against a stub of it (the spec records the stub and what replaces it later) or to pick another feature.
 
 **Stack check.** If `stack.ok` in the same JSON is `false`, do not start: agents would write code without the guideline, or stop at every command. With `guideline: false`, offer to run the `guideline` skill now. Otherwise ask the user to run, from the project folder, and wait:
 
@@ -26,6 +26,8 @@ node <kit folder>/install.mjs . --stack-skills
 git add .claude
 git commit -m "chore(project): install stack skills"
 ```
+
+**Someone else on it?** Run `node .claude/skills/feature/scripts/team.mjs claim F<ID> --branch f<id>-<slug>` before creating the branch. Exit 3: another person is building this feature; do not start, and ask as `team.md` says. Exit 0 with `team: off`: one person, go on.
 
 **GitHub check.** With a GitHub remote, run `node .claude/skills/close-feature/scripts/ci-status.mjs <integration>`. A failed workflow is said before starting, with what it means; the user decides whether it is solved first. Recommend solving first when this feature depends on it (migrations, deploy).
 

@@ -27,6 +27,10 @@ Say what you want: "I want a system for...", "fix this", "it also needs to...", 
 
 A business rule that the work touches becomes a numbered line in `docs/rules.md`, and the number goes in the name of its tests. The check then blocks a rule that lost its test, shows every rule that changed, and **puts the tests to the proof**: in a copy of the project it undoes the change and breaks the new code on purpose. A test that keeps passing proves nothing, and blocks.
 
+## A team on different machines
+
+With a GitHub remote and more than one person who can push, `/feature` claims the feature with an issue (`F02 in progress`, assigned to whoever started), and nobody else starts it by accident: asking for a claimed feature stops and says who has it. A decision that changes someone else's feature (a spec, `/decide`, `/prd-writer refine`) offers a notice to that person, and the spec writer proposes a linking feature when two features of the same wave need each other. A hook shows, at the start of the session and as they arrive, the features in progress by others and the notices for you. `close-feature` releases the claim and deletes the merged branch, local and remote, without asking. No names to configure; one person or no GitHub, and it stays quiet.
+
 ## Two paths
 
 `/start-project` reads your request, however short, and sizes the project:

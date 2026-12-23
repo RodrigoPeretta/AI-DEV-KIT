@@ -5,7 +5,7 @@ description: "Changes or completes the project's technical decisions from a free
 
 # Decide
 
-Shared references: `../_shared/decision-format.md`, `../_shared/interaction-rules.md`.
+Shared references: `../_shared/decision-format.md`, `../_shared/interaction-rules.md`, `../_shared/team.md`.
 
 ## Input
 
@@ -45,6 +45,8 @@ For each affected feature:
 - `done`: the change becomes new work. Propose a new feature in the PRD (`prd-writer refine`) or an entry in `docs/tech-debt.md`, and let the user choose.
 
 Update `docs/architecture.md` when the change is architectural.
+
+**Someone else's feature.** When an affected feature is claimed by another person (`node .claude/skills/feature/scripts/team.mjs status --json`), offer the notice of `../_shared/team.md` in the same message, before the commit.
 
 ### 4. Commit
 

@@ -5,7 +5,7 @@ description: "Writes a PRD feature's spec.md, plan.md and contract.md from the P
 
 # Spec Writer
 
-Shared references: `../_shared/contract-format.md`, `../_shared/decision-format.md`, `../_shared/prd-format.md`, `../_shared/interaction-rules.md`, `../_shared/rules-format.md`. Templates: `reference/spec-and-plan.md`.
+Shared references: `../_shared/contract-format.md`, `../_shared/decision-format.md`, `../_shared/prd-format.md`, `../_shared/interaction-rules.md`, `../_shared/rules-format.md`, `../_shared/team.md`. Templates: `reference/spec-and-plan.md`.
 
 ## Input
 
@@ -24,6 +24,7 @@ Stop and explain when:
 
 - The feature in the PRD (story, capabilities, experience, errors, provides, acceptance criteria) and the cross-feature criteria it owns.
 - `AGENTS.md`, and in `docs/tech-debt.md` only the open items scheduled for this feature. Not the whole `docs/architecture.md`: the decisions below already bring what applies; open a section of it only when a decision points there.
+- The features of the same wave that are not `done`, from `prd_progress.json`, and who is building each (`node .claude/skills/feature/scripts/team.mjs status --json`): their PRD entry only (capabilities, provides, criteria).
 - `docs/rules.md`: the business rules already in force. A behavior of this feature that goes against one is a question before writing (`rules-format.md`, Contradictions).
 - Decisions in force for the feature, its dependency closure and `project` (`decisions-reader`, `mode=detail`). They are constraints.
 - The project guideline (`stack/skills/project-guideline/SKILL.md`): where things go, the reference file to copy for each kind, the base components.
@@ -41,6 +42,17 @@ Read only this list. Each extra document is paid again on every turn of the sess
 Ask about what the PRD and the decisions do not settle and that changes the spec: edge cases, limits, UI states, error messages, data rules. Follow the depth setting. Classify each answer:
 - a **strategic** technical choice (affects other features, hard to reverse, picks a library or pattern): record it as a TD in `docs/decisions/technical-decisions-<slug>.md` (`features: [F<ID>]`), as `research` does, with ADR candidate;
 - a **local** choice: write it in the spec's assumptions.
+
+### 3b. Features built in parallel
+
+Before confirming the understanding, compare this feature with the features of the same wave that are not `done`. Look for a criterion of one that needs what the other provides: a menu filtered by permissions that another feature defines, a header that shows the user that another feature logs in, preferences saved in an account that does not exist yet.
+
+While both are open, neither can wire that part: one would build against something that does not exist, or both would build it. Do not make one depend on the other, and do not build the other's part here. Propose a **linking feature** instead:
+- ID `F<ID>b` (the next free letter), depending on both, in the next wave; the features of that wave do not wait for it unless they need it;
+- it takes the criteria that need both, removed from the two features;
+- each side leaves a seam for it (an extension point, a function ready to receive the data, provisional identifiers recorded in `docs/tech-debt.md`), named in the spec.
+
+Show it in a visible message with the criteria that move, and recommend it. On yes, apply it with `prd-writer refine` before writing the documents. When the other feature is claimed by someone else, offer that person the notice of `team.md`: their spec may already include the part that moved. No overlap: say so in one line.
 
 ### 4. Review and confirm the understanding
 

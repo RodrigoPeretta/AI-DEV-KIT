@@ -121,6 +121,14 @@
             "command": "node \"$CLAUDE_PROJECT_DIR/.claude/skills/request/scripts/situation.mjs\""
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/skills/feature/scripts/team.mjs\" hook"
+          }
+        ]
       }
     ],
     "UserPromptSubmit": [
@@ -129,6 +137,14 @@
           {
             "type": "command",
             "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/language-reminder.js\""
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/skills/feature/scripts/team.mjs\" hook"
           }
         ]
       }
