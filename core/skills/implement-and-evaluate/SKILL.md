@@ -102,7 +102,7 @@ A finding that mixes look and behavior is split: the behavior goes through step 
 
 ### 6. Sync with the integration branch
 
-If the integration branch has commits the feature branch does not, merge it into the feature branch (`git merge --no-edit <integration>`). Conflicts go to `fixer` (`merge=<integration>`). Conflicts the fixer cannot resolve: set `merge-blocked` and stop. Never merge the feature into the integration branch; that is `close-feature`'s job, after the human check.
+First run `node .claude/skills/feature/scripts/sync-integration.mjs <integration>`: the integration branch to merge is the remote's latest, not the copy from when the feature started (exit 4 or 1: report and ask; never merge a stale copy silently). If the integration branch has commits the feature branch does not, merge it into the feature branch (`git merge --no-edit <integration>`). Conflicts go to `fixer` (`merge=<integration>`). Conflicts the fixer cannot resolve: set `merge-blocked` and stop. Never merge the feature into the integration branch; that is `close-feature`'s job, after the human check.
 
 **What the sync brought.** A feature that another person merged meanwhile may change the plan: something this feature was told to leave for later can now be wired, or the PRD moved a criterion. When this feature takes over or hands over part of another one, or the PRD has to change because of it, that is a decision beyond this feature: show it to the user and offer the notice of `team.md` (with `--supersedes` when it undoes an open notice). Never leave it to the user to tell the others by word of mouth.
 

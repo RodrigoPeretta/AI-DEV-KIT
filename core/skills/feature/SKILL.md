@@ -17,7 +17,7 @@ Shared references: `../_shared/interaction-rules.md`, `../_shared/feature-state.
 
 ### 1. Pick and check
 
-Run `node .claude/skills/status/scripts/status.mjs --json`. With no input, take the feature in progress if there is one, otherwise the first ready one that nobody else claimed (`team.md`), and say which. With an input, check that it can start: not an outline, no open questions due by its wave, dependencies `done`. If a dependency is not done, offer to work against a stub of it (the spec records the stub and what replaces it later) or to pick another feature.
+Bring the integration branch up to the remote (step 2, first paragraph), then run `node .claude/skills/status/scripts/status.mjs --json`. With no input, take the feature in progress if there is one, otherwise the first ready one that nobody else claimed (`team.md`), and say which. With an input, check that it can start: not an outline, no open questions due by its wave, dependencies `done`. If a dependency is not done, offer to work against a stub of it (the spec records the stub and what replaces it later) or to pick another feature.
 
 **Stack check.** If `stack.ok` in the same JSON is `false`, do not start: agents would write code without the guideline, or stop at every command. With `guideline: false`, offer to run the `guideline` skill now. Otherwise ask the user to run, from the project folder, and wait:
 
@@ -42,6 +42,8 @@ Record the lane (`lane.md`, Recording). Pass `lane=light` to `spec-writer` and `
 ### 2. Branch
 
 The feature's branch is `f<id>-<slug>` from the integration branch (lowercase id, slug from `prd_progress.json`).
+
+**First bring the integration branch up to the remote:** `node .claude/skills/feature/scripts/sync-integration.mjs <integration>`. Someone else may have merged since the last pull, and a branch created from a stale copy misses their work (and `prd_progress.json` here would still show their feature as not done). Exit 4: the local integration branch has commits the remote does not; stop and ask (push them, or keep them out). Exit 1: say why in one line and ask whether to go on from the local copy. Run it before **Pick and check** reads `status`, so the dependencies are judged on the latest state.
 - In a linked worktree (`git rev-parse --git-dir` differs from `--git-common-dir`): use it as it is.
 - On the integration branch with a clean tree: create the branch (or switch to it if it exists).
 - With uncommitted changes that are not this feature's, or on another feature's branch: stop and ask.
