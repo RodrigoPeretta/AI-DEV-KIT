@@ -3,7 +3,7 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { computeStatus, checkStack, render, stageOf, summary, detail, journalSteps, TEXT } from './status.mjs';
+import { computeStatus, checkStack, render, stageOf, summary, detail, pick, journalSteps, TEXT } from './status.mjs';
 
 let fail = 0;
 const check = (desc, fn) => {
@@ -134,6 +134,18 @@ check('detail: who, stage, frees and the journal steps', () => {
   assert.match(t, /\| 1 Preparação \| ok \|/);
   assert.match(detail(s, 'F01', {}, TEXT.pt), /\| Libera \| F03, F04, F05 \|[\s\S]*Ainda sem diário/);
   assert.match(detail(s, 'F99', {}, TEXT.pt), /não está/);
+});
+check('pick: one sentence, then done, in progress, ready, waiting', () => {
+  const p = progress({ F01: f('done', [], 1), F03: f('pending', ['F01'], 2), F04: f('pending', ['F01'], 2), F05: f('pending', ['F01'], 2), F06: f('pending', ['F03', 'F04'], 3) });
+  const s = computeStatus({ progress: p, claims: [{ ...claimed('F04', 'bia'), stage: 'implementing' }], me: 'ana' });
+  const t = pick(s, TEXT.pt);
+  assert.match(t, /^1 de 5 features concluídas, 1 em andamento, 2 prontas para começar e 1 esperando outras\./);
+  const ids = [...t.matchAll(/^\| \S+ \| (F\d+) \|/gm)].map(m => m[1]);
+  assert.deepStrictEqual(ids, ['F01', 'F04', 'F03', 'F05', 'F06']);
+  assert.match(t, /\| 🔨 \| F04 \| x \| 2 \| implementando · bia \|/);
+  assert.match(t, /\| 🟢 \| F03 \| x \| 2 \| pronta para começar \|/);
+  assert.match(t, /\| ⏳ \| F06 \| x \| 3 \| espera F03 e F04 \|/);
+  assert.doesNotMatch(t, /Próximo passo/);
 });
 check('team off: no Who column, same table as before', () => {
   const s = computeStatus({ progress: wave2() });

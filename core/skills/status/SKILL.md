@@ -11,6 +11,7 @@ Run the script and show its output as is:
 node .claude/skills/status/scripts/status.mjs            # overview, in progress, can start
 node .claude/skills/status/scripts/status.mjs F02        # one feature in detail
 node .claude/skills/status/scripts/status.mjs all        # every feature in one table
+node .claude/skills/status/scripts/status.mjs pick       # what /feature shows: one sentence, every feature by situation
 ```
 
 Pass on what the user typed after `/status` (`F02`, `all`). The words come in the language of the project's documents (AGENTS.md).

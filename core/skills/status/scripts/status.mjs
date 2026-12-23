@@ -4,6 +4,7 @@
 // Usage: node .claude/skills/status/scripts/status.mjs [all | F<ID>] [--json] [--write-roadmap]
 //   (none)  overview by wave, features in progress (who, stage) and what can start
 //   all     every feature in one table (the same table goes to docs/ROADMAP.md)
+//   pick    what /feature shows before the user picks: one sentence and every feature by situation
 //   F<ID>   one feature: who, branch, stage, what it frees, and the steps of its journal
 //
 // Reads docs/prd_progress.json, docs/PRD.md (outline markers, open questions) and git;
@@ -50,6 +51,9 @@ export const TEXT = {
     noJournal: 'No journal yet (it starts with the build, after the spec).', notFound: id => `${id} is not in docs/prd_progress.json.`,
     openQuestions: 'Open questions', due: 'due', releasable: 'Done features not yet released: /release when you want a version.',
     all: 'Every feature: /status all · one feature: /status F<ID>',
+    and: 'and', waitsFor: 'waits for', readyToStart: 'ready to start', outline: 'outline (PRD to refine)', questions: 'open questions',
+    by: (stage, who) => `${stage} · ${who}`,
+    sentence: c => `${c.done} of ${c.total} features done, ${c.active} in progress, ${c.ready} ready to start and ${c.waiting} waiting for others.`,
     stages: { 'writing spec': 'writing spec', 'spec ready': 'spec ready', 'in progress': 'in progress', pending: 'pending', implementing: 'implementing', implemented: 'implemented', verified: 'verified (human check)', fail: 'failed', 'merge-blocked': 'merge blocked', done: 'done' },
   },
   pt: {
@@ -60,6 +64,9 @@ export const TEXT = {
     noJournal: 'Ainda sem diário (ele começa na construção, depois da spec).', notFound: id => `${id} não está em docs/prd_progress.json.`,
     openQuestions: 'Perguntas abertas', due: 'prazo', releasable: 'Há features concluídas sem versão: /release quando quiser uma versão.',
     all: 'Todas as features: /status all · uma feature: /status F<ID>',
+    and: 'e', waitsFor: 'espera', readyToStart: 'pronta para começar', outline: 'esboço (PRD a refinar)', questions: 'perguntas abertas',
+    by: (stage, who) => `${stage} · ${who}`,
+    sentence: c => `${c.done} de ${c.total} features concluídas, ${c.active} em andamento, ${c.ready} prontas para começar e ${c.waiting} esperando outras.`,
     stages: { 'writing spec': 'escrevendo a spec', 'spec ready': 'spec pronta', 'in progress': 'em andamento', pending: 'pendente', implementing: 'implementando', implemented: 'implementada', verified: 'verificada (falta a verificação humana)', fail: 'falhou', 'merge-blocked': 'merge bloqueado', done: 'concluída' },
   },
 };
@@ -235,6 +242,39 @@ export function summary(s, T = TEXT.en) {
   return lines.join('\n');
 }
 
+const list = (T, ids) => ids.length < 2 ? ids.join('') : `${ids.slice(0, -1).join(', ')} ${T.and} ${ids.at(-1)}`;
+
+/**
+ * /feature with no input: one sentence, then every feature in one table, by situation:
+ * done, in progress (stage and who), ready to start, then waiting (by wave).
+ */
+export function pick(s, T = TEXT.en) {
+  const rows = s.features;
+  const group = r => r.status === 'done' ? 0 : r.active ? 1 : r.ready ? 2 : 3;
+  const sorted = [...rows].sort((a, b) => group(a) - group(b));
+  const c = { total: rows.length, done: 0, active: 0, ready: 0, waiting: 0 };
+  for (const r of rows) c[['done', 'active', 'ready', 'waiting'][group(r)]]++;
+  const lines = [T.sentence(c), '', `| | ID | ${T.feature} | ${T.wave} | ${T.status} |`, '|---|---|---|---|---|'];
+  for (const r of sorted) {
+    const g = group(r);
+    let icon = '⏳', text;
+    if (g === 0) { icon = '✅'; text = stageText(T, 'done'); }
+    else if (g === 1) {
+      icon = /spec/.test(r.stage || '') ? '📝' : '🔨';
+      const who = r.who ? (r.who === s.me ? `${r.who} (${T.you})` : r.who) : null;
+      text = who ? T.by(stageText(T, r.stage || 'in progress'), who) : stageText(T, r.stage || 'in progress');
+    } else if (g === 2) { icon = '🟢'; text = T.readyToStart; }
+    else if (r.next.startsWith('waits for')) text = `${T.waitsFor} ${list(T, r.next.replace('waits for ', '').split(', '))}`;
+    else if (r.next.startsWith('outline')) text = T.outline;
+    else if (r.next.startsWith('open questions')) text = `${T.questions}: ${r.next.replace(/^open questions ([^:]*):.*$/, '$1')}`;
+    else text = r.next || stageText(T, r.status);
+    lines.push(`| ${icon} | ${r.id} | ${r.name} | ${r.wave} | ${text} |`);
+  }
+  lines.push(...footer(s, T).filter(l => !l.startsWith(`${T.next}:`)));
+  while (lines.at(-1) === '') lines.pop();
+  return lines.join('\n');
+}
+
 /** The Steps table of a journal (the first table under "## Steps" or "## Etapas"). */
 export function journalSteps(text) {
   const lines = (text || '').replace(/\r\n/g, '\n').split('\n');
@@ -351,6 +391,7 @@ if (isMain) {
   if (args.includes('--json')) console.log(JSON.stringify(s, null, 2));
   else if (s.stage !== 'features') console.log(render(s));
   else if (/^all$/i.test(view)) console.log(render(s, { T }));
+  else if (/^pick$/i.test(view)) console.log(pick(s, T));
   else if (/^F\d/i.test(view)) console.log(detail(s, view, collectDetail(s, view), T));
   else console.log(summary(s, T));
   if (args.includes('--write-roadmap') && s.stage === 'features') {
