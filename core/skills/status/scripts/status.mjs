@@ -2,8 +2,9 @@
 // ai-dev-kit — project status: features, what is ready, what to run next.
 //
 // Usage: node .claude/skills/status/scripts/status.mjs [all | F<ID>] [--json] [--write-roadmap]
-//   (none)  overview by wave, features in progress (who, stage) and what can start
-//   all     every feature in one table (the same table goes to docs/ROADMAP.md)
+//   (none)  the overview: progress, waves, in progress (who, stage, for how long), what needs
+//           attention, done recently, next up (views.mjs)
+//   all     every feature, one table per wave (views.mjs); docs/ROADMAP.md keeps the plain table
 //   pick    what /feature shows before the user picks: one sentence and every feature by situation
 //   F<ID>   one feature: who, branch, stage, what it frees, and the steps of its journal
 //
@@ -18,6 +19,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { parsePlan, ruleState, isTestFile } from './plan.mjs';
+import { overview, byWave, WORDS, stageCell } from './views.mjs';
 import { context as teamContext, team as teamOf, parseClaims, docLang } from '../../feature/scripts/team.mjs';
 
 const args = process.argv.slice(2);
@@ -138,7 +140,7 @@ export function computeStatus({ progress, prd, plan, testTexts, branch, aheadOfM
     else if (blockedBy.length) next = `waits for ${blockedBy.join(', ')}`;
     else { ready = true; next = `/feature ${id}`; }
     return { id, name: f.name, wave: f.wave ?? '', depends_on: deps, status: f.status, icon: ICON[f.status] || '?', ready, next, branch: f.branch || null, lane: f.lane || null, who: claim?.login || null,
-      slug: f.slug || null, since: claim?.since || null, url: claim?.url || null, claimBranch: claim?.branch || null,
+      slug: f.slug || null, since: claim?.since || null, sinceTs: claim?.createdAt ? Date.parse(claim.createdAt) || null : null, whoName: claim?.name || null, url: claim?.url || null, claimBranch: claim?.branch || null,
       active: f.status !== 'done' && (IN_FLIGHT.includes(f.status) || Boolean(claim)),
       stage: claim && claim.login !== me ? claim.stage || 'in progress' : IN_FLIGHT.includes(f.status) ? f.status : null };
   }).sort((a, b) => (a.wave - b.wave) || a.id.localeCompare(b.id, undefined, { numeric: true }));
@@ -201,46 +203,6 @@ function footer(s, T) {
 const stageText = (T, st) => T.stages[st] || st || '-';
 const feat = r => `${r.id} ${r.name}`;
 const freesOf = (s, id) => s.features.filter(x => x.depends_on.includes(id)).map(x => x.id);
-
-/** /status: the overview by wave, what is in progress (who, stage) and what can start. */
-export function summary(s, T = TEXT.en) {
-  const rows = s.features;
-  const lines = [`## ${T.overview}`, '', `| ${T.wave} | ${T.features} | ${T.done} | ${T.inProgress} | ${T.canStart} |`, '|---|---|---|---|---|'];
-  const count = (list, f) => list.filter(f).length || '-';
-  for (const w of [...new Set(rows.map(r => r.wave))]) {
-    const ws = rows.filter(r => r.wave === w);
-    lines.push(`| ${w} | ${ws.length} | ${count(ws, r => r.status === 'done')} | ${count(ws, r => r.active)} | ${count(ws, r => r.ready && !r.active)} |`);
-  }
-  const done = rows.filter(r => r.status === 'done').length;
-  lines.push(`| **${T.total}** | **${rows.length}** | **${done} (${rows.length ? Math.round(100 * done / rows.length) : 0}%)** | **${rows.filter(r => r.active).length}** | **${rows.filter(r => r.ready && !r.active).length}** |`);
-
-  const active = rows.filter(r => r.active);
-  lines.push('', `## ${T.inProgress}`, '');
-  if (!active.length) lines.push(T.nothingActive);
-  else {
-    lines.push(s.team ? `| ${T.feature} | ${T.who} | ${T.stage} | ${T.since} |` : `| ${T.feature} | ${T.stage} |`, s.team ? '|---|---|---|---|' : '|---|---|');
-    for (const r of active) {
-      const who = r.who ? (r.who === s.me ? `${r.who} (${T.you})` : r.who) : '-';
-      lines.push(s.team ? `| ${feat(r)} | ${who} | ${stageText(T, r.stage)} | ${r.since || '-'} |` : `| ${feat(r)} | ${stageText(T, r.stage)} |`);
-    }
-  }
-  const ready = rows.filter(r => r.ready && !r.active);
-  lines.push('', `## ${T.canStart}`, '');
-  if (!ready.length) lines.push(T.nothingReady);
-  else {
-    lines.push(`| ${T.feature} | ${T.wave} | ${T.frees} |`, '|---|---|---|');
-    for (const r of ready) lines.push(`| ${feat(r)} | ${r.wave} | ${freesOf(s, r.id).join(', ') || '-'} |`);
-  }
-  const waiting = rows.filter(r => r.status !== 'done' && !r.ready && !r.active && r.next.startsWith('waits for'));
-  if (waiting.length) {
-    const first = Math.min(...waiting.map(r => Number(r.wave) || 0));
-    const now = waiting.filter(r => (Number(r.wave) || 0) === first);
-    const rest = waiting.length - now.length;
-    lines.push('', `${T.waiting}: ${now.map(r => `${r.id} (${r.next.replace('waits for ', '')})`).join(', ')}${rest ? `, ${T.more(rest)}` : ''}.`);
-  }
-  lines.push(...footer(s, T), '', T.all);
-  return lines.join('\n');
-}
 
 /** The "next" of a row in the words of T (the commands stay as they are). */
 const nextText = (T, next) => (next || '-')
@@ -305,9 +267,9 @@ export function detail(s, id, info = {}, T = TEXT.en) {
   if (!r) return T.notFound(id.toUpperCase());
   const stage = r.status === 'done' ? 'done' : r.stage || r.status;
   const lines = [`## ${feat(r)}`, '', '| | |', '|---|---|'];
-  if (r.who) lines.push(`| ${T.who} | ${r.who === s.me ? `${r.who} (${T.you})` : r.who} |`);
+  if (r.who) lines.push(`| ${T.who} | ${r.whoName || r.who}${r.who === s.me ? ` (${T.you})` : ''} |`);
   if (info.branch) lines.push(`| ${T.branch} | \`${info.branch}\` |`);
-  lines.push(`| ${T.stage} | ${stageText(T, stage)} |`);
+  lines.push(`| ${T.stage} | ${r.active || r.status === 'done' ? stageCell(WORDS[T === TEXT.pt ? 'pt' : 'en'], { ...r, now: journalNow(info.journal) }) : stageText(T, stage)} |`);
   const now = journalNow(info.journal);
   if (now && r.status !== 'done') lines.push(`| ${T.now} | ${now} |`);
   if (r.since) lines.push(`| ${T.since} | ${r.since} |`);
@@ -320,13 +282,28 @@ export function detail(s, id, info = {}, T = TEXT.en) {
 }
 
 /** Who claimed what, when a team works on GitHub; {} when off, offline or gh is missing. */
-function teamClaims() {
+function teamClaims(integration = 'develop') {
   if ((process.env.AI_DEV_KIT_TEAM || '').toLowerCase() === 'off') return {};
   try {
     const ctx = teamContext(root);
     const t = teamOf(ctx);
     if (!t.enabled) return {};
     const claims = parseClaims(ctx.list(ctx.labels.claim));
+    // Names as people read them: the first word of the GitHub profile name, else of the name on
+    // their commits in this repository, else the login. Cached with the team.
+    const names = ctx.state.names || (ctx.state.names = {});
+    const ask = args => { try { return ctx.gh(args); } catch { return ''; } };
+    let fromCommits = null;
+    const commitName = login => {
+      // One call: the recent commits, login|name; a name equal to the login (merges made by GitHub) does not count.
+      fromCommits ??= ask(['api', `repos/{owner}/{repo}/commits?per_page=100&sha=${integration}`, '-q', '.[] | "\\(.author.login // "")|\\(.commit.author.name)"']).split('\n');
+      return fromCommits.map(l => l.split('|')).find(([l, n]) => l === login && n && n !== login)?.[1] || '';
+    };
+    for (const login of new Set(claims.map(c => c.login))) {
+      if (!(login in names)) names[login] = firstName(ask(['api', `users/${login}`, '-q', '.name'])) || firstName(commitName(login)) || login;
+      for (const c of claims) if (c.login === login) c.name = names[login];
+    }
+    ctx.save();
     const theirs = claims.filter(c => c.login !== t.me && c.branch);
     // Their stage lives on their pushed branch: one fetch, then read it there. Offline: no stage.
     if (theirs.length && gitT(20000, 'fetch', '-q', '--prune', 'origin') !== null) {
@@ -350,7 +327,7 @@ export function collect() {
     ? (git('ls-files', '-c', '-o', '--exclude-standard') || '').split('\n').filter(isTestFile).map(f => read(f) || '')
     : [];
   const ahead = git('rev-list', '--count', `main..${progress?.integration_branch || 'develop'}`);
-  const { claims, me } = progress ? teamClaims() : {};
+  const { claims, me } = progress ? teamClaims(progress.integration_branch || 'develop') : {};
   const s = computeStatus({ progress, prd: read('docs/PRD.md'), plan, testTexts, branch: git('branch', '--show-current'), aheadOfMain: Number(ahead) > 0, claims, me });
   if (s.stage === 'features') {
     s.stack = checkStack(root);
@@ -358,7 +335,44 @@ export function collect() {
     for (const r of s.features) if (r.active && !r.stage) r.stage = stageOf(r.id, raw, localDocs(r.id));
   }
   s.lang = docLang(read('AGENTS.md'));
+  if (s.stage === 'features' && !args.includes('--json')) enrich(s, progress);
   return s;
+}
+
+const firstName = full => String(full || '').trim().split(/\s+/)[0] || '';
+
+/**
+ * Who closed each feature and when: the `docs(F<ID>): close feature` commits of the integration
+ * branch (the remote's when there is one). { F01: { by, at } }.
+ */
+function closings(integration) {
+  const ref = git('rev-parse', '--verify', '-q', `origin/${integration}`) !== null ? `origin/${integration}` : integration;
+  const out = {};
+  for (const line of (git('log', ref, '--format=%an|%aI|%s', '-i', '--grep=close feature') || '').split('\n')) {
+    const [by, at, subject] = line.split('|');
+    const id = /^docs\((F\d{2,3}[a-z]?)\):\s*close feature/i.exec(subject || '')?.[1]?.toUpperCase();
+    if (id && !out[id]) out[id] = { by: firstName(by), at: String(at) };
+  }
+  return out;
+}
+
+/** What the views show beyond the status: who closed what and when; for features in progress, the journal and the last push. */
+function enrich(s, progress) {
+  const closed = closings(progress?.integration_branch || 'develop');
+  for (const r of s.features) {
+    if (r.status === 'done' && closed[r.id]) { r.doneBy = closed[r.id].by; r.doneAt = closed[r.id].at; }
+    if (!r.active) continue;
+    const { journal } = collectDetail(s, r.id);
+    r.now = journalNow(journal);
+    r.cycle = Number(/^\|\s*\*\*(?:Cycle|Ciclo)\*\*\s*\|\s*(\d+)/im.exec(journal || '')?.[1]) || null;
+    const theirs = r.who && r.who !== s.me;
+    const ref = [theirs && r.claimBranch && `origin/${r.claimBranch}`, !theirs && r.claimBranch, !theirs && r.branch].filter(Boolean)
+      .find(x => git('rev-parse', '--verify', '-q', x) !== null);
+    const ts = ref ? Number(git('log', '-1', '--format=%ct', ref)) : 0;
+    r.lastTs = ts ? ts * 1000 : null;
+  }
+  const title = /^#\s+(?:PRD:\s*)?(.+)$/m.exec(read('docs/PRD.md') || '')?.[1]?.replace(/\s*\([^)]*\)\s*$/, '').trim();
+  s.title = title || path.basename(root);
 }
 
 /** docs/<ID>-<slug>/ files in the working tree, as repository paths. */
@@ -397,10 +411,10 @@ if (isMain) {
   const view = args.find(a => !a.startsWith('--')) || '';
   if (args.includes('--json')) console.log(JSON.stringify(s, null, 2));
   else if (s.stage !== 'features') console.log(render(s));
-  else if (/^all$/i.test(view)) console.log(render(s, { T }));
+  else if (/^all$/i.test(view)) console.log(byWave(s, WORDS[s.lang] || WORDS.en));
   else if (/^pick$/i.test(view)) console.log(pick(s, T));
   else if (/^F\d/i.test(view)) console.log(detail(s, view, collectDetail(s, view), T));
-  else console.log(summary(s, T));
+  else console.log(overview(s, WORDS[s.lang] || WORDS.en));
   if (args.includes('--write-roadmap') && s.stage === 'features') {
     const body = `# Roadmap\n\n<!-- Generated by the status skill from docs/prd_progress.json and docs/PRD.md. Do not edit. -->\n\n${render(s, { who: false, T })}\n`;
     fs.writeFileSync(path.join(root, 'docs', 'ROADMAP.md'), body);

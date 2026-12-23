@@ -3,7 +3,8 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { computeStatus, checkStack, render, stageOf, summary, detail, pick, journalSteps, TEXT } from './status.mjs';
+import { overview, byWave, bar, stageIndex, stageCell, WORDS } from './views.mjs';
+import { computeStatus, checkStack, render, stageOf, detail, pick, journalSteps, TEXT } from './status.mjs';
 
 let fail = 0;
 const check = (desc, fn) => {
@@ -110,26 +111,12 @@ check('journal: steps table and nothing after it', () => {
   assert.deepStrictEqual(journalSteps('# no steps'), []);
   assert.strictEqual(journalSteps(journal.replace('## Etapas', '## Steps').replace(/\n/g, '\r\n')).length, 3);
 });
-check('summary: overview by wave, in progress with stage, what can start', () => {
-  const s = computeStatus({ progress: wave2(), claims: [{ ...claimed('F04', 'bia'), stage: 'spec ready' }, claimed('F03', 'ana')], me: 'ana' });
-  s.features.find(r => r.id === 'F03').stage = 'writing spec';
-  const t = summary(s, TEXT.pt);
-  assert.match(t, /\| \*\*Total\*\* \| \*\*4\*\* \| \*\*1 \(25%\)\*\* \| \*\*2\*\* \| \*\*1\*\* \|/);
-  assert.match(t, /\| F04 x \| bia \| spec pronta \| 2026-12-23 \|/);
-  assert.match(t, /\| F03 x \| ana \(você\) \| escrevendo a spec \|/);
-  assert.match(t, /## Podem começar[\s\S]*\| F05 x \| 2 \| - \|/);
-  assert.match(t, /Próximo passo: \/feature F03 \(retomar\)/);
-});
-check('summary: team off has no Who column', () => {
-  const s = computeStatus({ progress: progress({ F01: f('implementing', [], 1) }) });
-  assert.match(summary(s), /\| Feature \| Stage \|\n\|---\|---\|\n\| F01 x \| implementing \|/);
-});
 check('detail: who, stage, frees and the journal steps', () => {
   const s = computeStatus({ progress: wave2(), claims: [{ ...claimed('F04', 'bia'), stage: 'implementing', branch: 'f04-r' }], me: 'ana' });
   const t = detail(s, 'f04', { branch: 'f04-r', journal }, TEXT.pt);
   assert.match(t, /## F04 x/);
   assert.match(t, /\| Quem \| bia \|/);
-  assert.match(t, /\| Etapa \| implementando \|/);
+  assert.match(t, /\| Etapa \| 🟩🟩⬜⬜⬜⬜ testes \|/);
   assert.match(t, /\| Agora \| Etapa 2: tester rodando \|/);
   assert.match(t, /\| 1 Preparação \| ok \|/);
   assert.match(detail(s, 'F01', {}, TEXT.pt), /\| Libera \| F03, F04, F05 \|[\s\S]*Ainda sem diário/);
@@ -146,6 +133,62 @@ check('pick: one sentence, then done, in progress, ready, waiting', () => {
   assert.match(t, /\| 🟢 \| F03 \| x \| 2 \| pronta para começar \|/);
   assert.match(t, /\| ⏳ \| F06 \| x \| 3 \| espera F03 e F04 \|/);
   assert.doesNotMatch(t, /Próximo passo/);
+});
+check('views: bars', () => {
+  assert.strictEqual(bar(3, 2, 20), '🟩🟩🟨⬜⬜⬜⬜⬜⬜⬜');
+  assert.strictEqual(bar(0, 1, 30), '🟨⬜⬜⬜⬜⬜⬜⬜⬜⬜', 'something started always shows');
+  assert.strictEqual(bar(1, 0, 1), '🟩'.repeat(10));
+});
+check('views: stage from the status and the journal', () => {
+  assert.strictEqual(stageIndex({ stage: 'writing spec' }), 1);
+  assert.strictEqual(stageIndex({ stage: 'implementing', now: 'Step 2: tester running' }), 2);
+  assert.strictEqual(stageIndex({ stage: 'implementing', now: 'Etapa 3b: sincronia' }), 4);
+  assert.strictEqual(stageIndex({ stage: 'implementing', now: 'Step 5, fix cycle 2' }), 5);
+  assert.strictEqual(stageIndex({ stage: 'verified' }), 6);
+  assert.strictEqual(stageCell(WORDS.pt, { stage: 'spec ready', status: 'pending' }), '🟩⬜⬜⬜⬜⬜ spec pronta');
+  assert.strictEqual(stageCell(WORDS.pt, { stage: 'in progress', status: 'pending' }), 'em andamento', 'unknown stage: no bar');
+});
+const DAY = 86400000, NOW = Date.parse('2026-12-23T18:00:00Z');
+const board = () => {
+  const p = progress({ F00: f('done', [], 0, 'Base'), F00b: f('pending', ['F00'], 1, 'Cloud'), F01: f('done', ['F00'], 1, 'Login'),
+    F03: f('pending', ['F01'], 2, 'People'), F04: f('implementing', ['F01'], 2, 'Network'), F07: f('pending', ['F01'], 2, 'Items'),
+    F05: f('pending', ['F03', 'F04'], 3, 'Classes'), F08: f('pending', ['F05', 'F07'], 4, 'Tests') });
+  const s = computeStatus({ progress: p, claims: [{ ...claimed('F03', 'ana'), name: 'Ana', stage: 'writing spec', createdAt: '2026-12-23T15:00:00Z' }], me: 'ana' });
+  const F = id => s.features.find(r => r.id === id);
+  Object.assign(F('F00'), { doneBy: 'Ana', doneAt: '2026-12-22T10:00:00Z' });
+  Object.assign(F('F01'), { doneBy: 'Bia', doneAt: '2026-12-23T10:00:00Z' });
+  F('F03').stage = 'writing spec';
+  Object.assign(F('F04'), { now: 'Step 5, fix cycle 3', cycle: 3, lastTs: NOW - 3 * DAY });
+  s.title = 'School';
+  return s;
+};
+check('overview: progress, waves, in progress, attention, recent, next', () => {
+  const t = overview(board(), WORDS.pt, NOW);
+  assert.match(t, /^### School/);
+  assert.match(t, /\*\*Progresso\*\* 🟩🟩🟩🟨🟨⬜⬜⬜⬜⬜ \*\*2 de 8 \(25%\)\*\*/);
+  assert.match(t, /\| 1 \| .* \| 1 de 2 · F00b ficou para trás \|/);
+  assert.match(t, /\| 3 a 4 \| ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ \| 0 de 2 · esperando \|/);
+  assert.match(t, /\| 📝 \| F03 \| People \| Ana \| 🟩⬜⬜⬜⬜⬜ spec \| 3h \|/);
+  assert.match(t, /\| 🔨 \| F04 \| Network \| - \| 🟩🟩🟩🟩🟩⬜ correção \| - \|/);
+  assert.match(t, /🕒 \*\*Cloud \(F00b\)\*\* ficou para trás: é da onda 1, está pronta desde 22\/12 e ninguém pegou\./);
+  assert.match(t, /🛑 \*\*Network \(F04\)\*\* está sem push há 3 dias/);
+  assert.match(t, /🔁 \*\*Network \(F04\)\*\* está no 3º ciclo de correção/);
+  assert.match(t, /\| F01 \| Login \| Bia \| 23\/12 \|\n\| F00 \| Base \| Ana \| 22\/12 \|/, 'most recent first');
+  assert.match(t, /Próximas:\*\* Items$/m);
+});
+check('overview: nothing to say is said plainly', () => {
+  const s = computeStatus({ progress: progress({ F00: f('pending', [], 0, 'Base') }) });
+  const t = overview(s, WORDS.en, NOW);
+  assert.match(t, /Nothing in progress\./);
+  assert.match(t, /Nothing needs attention\./);
+  assert.match(t, /Nothing done yet\./);
+});
+check('all: one table per wave, waiting waves together', () => {
+  const t = byWave(board(), WORDS.pt);
+  assert.match(t, /\*\*Onda 1\*\* · 1 de 2\n\n\| \| ID \| Funcionalidade \| Quem \| Etapa \| Depende de \| Libera \|/);
+  assert.match(t, /\| ✅ \| F01 \| Login \| Bia \| 🟩🟩🟩🟩🟩🟩 concluída \| F00 \| F03, F04, F07 \|\n\| 🕒 \| F00b \| Cloud \| - \| ficou para trás \|/);
+  assert.match(t, /\| 🟢 \| F07 \| Items \| - \| pode começar \|/);
+  assert.match(t, /\*\*Ondas 3 a 4\*\* · esperando[\s\S]*\| ⏳ \| F08 \| Tests \| 4 \| F05, F07 \|/);
 });
 check('team off: no Who column, same table as before', () => {
   const s = computeStatus({ progress: wave2() });

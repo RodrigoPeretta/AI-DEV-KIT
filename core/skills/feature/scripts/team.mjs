@@ -49,7 +49,7 @@ export function parseClaims(issues) {
     if (!feature || out.has(feature)) continue;
     const login = i.assignees?.[0]?.login || i.author?.login;
     const branch = /on branch `([^`]+)`/.exec(i.body || '')?.[1] || null;
-    out.set(feature, { feature, login, since: String(i.createdAt).slice(0, 10), number: i.number, url: i.url, branch });
+    out.set(feature, { feature, login, since: String(i.createdAt).slice(0, 10), createdAt: i.createdAt, number: i.number, url: i.url, branch });
   }
   return [...out.values()];
 }
