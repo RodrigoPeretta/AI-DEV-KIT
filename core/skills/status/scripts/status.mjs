@@ -5,7 +5,8 @@
 //
 // Reads docs/prd_progress.json, docs/PRD.md (outline markers, open questions) and git;
 // on the short path, the Deliveries table of docs/plan.md. With a team on GitHub
-// (../../feature/scripts/team.mjs), also who claimed each feature; without it, nothing changes.
+// (../../feature/scripts/team.mjs), also who claimed each feature and, from their pushed branch,
+// the stage it is in; without it, nothing changes.
 // Deterministic: no model involved. --write-roadmap writes docs/ROADMAP.md.
 
 import fs from 'node:fs';
@@ -21,7 +22,19 @@ export const root = (() => {
   catch { return process.cwd(); }
 })();
 export const read = p => { try { return fs.readFileSync(path.join(root, p), 'utf8'); } catch { return null; } };
+const gitT = (timeout, ...a) => { try { return execFileSync('git', ['-C', root, ...a], { encoding: 'utf8', timeout, stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { return null; } };
 export const git = (...a) => { try { return execFileSync('git', ['-C', root, ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { return null; } };
+
+/**
+ * Stage of a feature on someone else's pushed branch, from that branch's docs/prd_progress.json
+ * and its docs folder: a status past pending as is, otherwise whether the spec is written yet.
+ */
+export function stageOf(id, progressText, files) {
+  let st = null;
+  try { st = JSON.parse(progressText).features?.[id]?.status || null; } catch { /* missing or broken */ }
+  if (st && st !== 'pending') return st;
+  return files.some(f => new RegExp(`^docs/${id}-[^/]+/spec\\.md$`).test(f)) ? 'spec ready' : 'writing spec';
+}
 
 const ICON = { pending: '⏳', implementing: '🔨', implemented: '🔨', verified: '🔍', fail: '❌', 'merge-blocked': '⛔', done: '✅' };
 
@@ -88,7 +101,7 @@ export function computeStatus({ progress, prd, plan, testTexts, branch, aheadOfM
     else if (questions.length) next = `open questions ${questions.join(', ')}: /prd-writer refine`;
     else if (blockedBy.length) next = `waits for ${blockedBy.join(', ')}`;
     else { ready = true; next = `/feature ${id}`; }
-    return { id, name: f.name, wave: f.wave ?? '', depends_on: deps, status: f.status, icon: ICON[f.status] || '?', ready, next, branch: f.branch || null, lane: f.lane || null, who: claim?.login || null };
+    return { id, name: f.name, wave: f.wave ?? '', depends_on: deps, status: f.status, icon: ICON[f.status] || '?', ready, next, branch: f.branch || null, lane: f.lane || null, who: claim?.login || null, stage: claim?.stage || null };
   }).sort((a, b) => (a.wave - b.wave) || a.id.localeCompare(b.id, undefined, { numeric: true }));
 
   const inFlight = rows.find(r => ['implementing', 'implemented', 'fail', 'merge-blocked', 'verified'].includes(r.status));
@@ -116,8 +129,9 @@ export function render(s, { who = true } = {}) {
   const showWho = who && s.team;
   lines.push(`| | ID | Feature | Wave | Depends on | Status | Lane |${showWho ? ' Who |' : ''} Next |`, `|---|---|---|---|---|---|---|${showWho ? '---|' : ''}---|`);
   for (const r of s.features) {
-    const status = r.who && r.who !== s.me && r.status !== 'done' ? 'in progress' : r.status;
-    const icon = status === 'in progress' ? ICON.implementing : r.icon;
+    const theirs = r.who && r.who !== s.me && r.status !== 'done';
+    const status = theirs ? r.stage || 'in progress' : r.status;
+    const icon = !theirs ? r.icon : ICON[status] || (/spec/.test(status) ? '📝' : ICON.implementing);
     lines.push(`| ${icon} | ${r.id} | ${r.name} | ${r.wave} | ${r.depends_on.join(', ') || '-'} | ${status}${r.ready ? ' (ready)' : ''} | ${r.lane || '-'} |${showWho ? ` ${r.who || '-'} |` : ''} ${r.next || '-'} |`);
   }
   if (s.openQuestions.length) {
@@ -141,7 +155,18 @@ function teamClaims() {
   try {
     const ctx = teamContext(root);
     const t = teamOf(ctx);
-    return t.enabled ? { claims: parseClaims(ctx.list(ctx.labels.claim)), me: t.me } : {};
+    if (!t.enabled) return {};
+    const claims = parseClaims(ctx.list(ctx.labels.claim));
+    const theirs = claims.filter(c => c.login !== t.me && c.branch);
+    // Their stage lives on their pushed branch: one fetch, then read it there. Offline: no stage.
+    if (theirs.length && gitT(20000, 'fetch', '-q', '--prune', 'origin') !== null) {
+      for (const c of theirs) {
+        const ref = `origin/${c.branch}`;
+        if (git('rev-parse', '--verify', '-q', ref) === null) continue;
+        c.stage = stageOf(c.feature, git('show', `${ref}:docs/prd_progress.json`), (git('ls-tree', '-r', '--name-only', ref, '--', 'docs') || '').split('\n'));
+      }
+    }
+    return { claims, me: t.me };
   } catch { return {}; }
 }
 

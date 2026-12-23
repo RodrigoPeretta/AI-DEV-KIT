@@ -8,6 +8,7 @@
 //   node .claude/skills/feature/scripts/team.mjs release F01 [--comment "<text>"]
 //   node .claude/skills/feature/scripts/team.mjs notify F01 --title "<one line>" --body-file <file> [--supersedes <issue>]
 //   node .claude/skills/feature/scripts/team.mjs reply <issue> --body-file <file> [--close]
+//   node .claude/skills/feature/scripts/team.mjs push        (after each stage: the others see where it is)
 //   node .claude/skills/feature/scripts/team.mjs hook          (SessionStart and UserPromptSubmit)
 //
 // Exit codes: 0 = done (or team off), 3 = the feature is claimed by someone else, 1 = GitHub refused.
@@ -44,7 +45,8 @@ export function parseClaims(issues) {
     const feature = markerOf('claim', i.body) || ID.exec(i.title || '')?.[0]?.toUpperCase();
     if (!feature || out.has(feature)) continue;
     const login = i.assignees?.[0]?.login || i.author?.login;
-    out.set(feature, { feature, login, since: String(i.createdAt).slice(0, 10), number: i.number, url: i.url });
+    const branch = /on branch `([^`]+)`/.exec(i.body || '')?.[1] || null;
+    out.set(feature, { feature, login, since: String(i.createdAt).slice(0, 10), number: i.number, url: i.url, branch });
   }
   return [...out.values()];
 }
@@ -119,6 +121,22 @@ export function claim(ctx, id, branch) {
   const body = `${marker('claim', id)}\nBuilding ${id}${branch ? ` on branch \`${branch}\`` : ''}. Closed by close-feature when the feature is done.\n`;
   const url = ctx.gh(['issue', 'create', '--label', ctx.labels.claim, '--assignee', '@me', '--title', `${id} ${ctx.labels.inProgress}`, '--body', body]);
   return { code: 0, text: `team: ${id} claimed (${url}).` };
+}
+
+const NEVER_PUSH = /^(main|master|develop|trunk)$/;
+
+/**
+ * Pushes the current feature branch, so the others' /status sees its stage. With the team off,
+ * on the integration branch or on a detached HEAD, it does nothing. A failed push never stops the work.
+ */
+export function push(ctx) {
+  const t = team(ctx);
+  if (!t.enabled) return { code: 0, text: 'team: off, nothing to push.' };
+  const branch = ctx.git(['branch', '--show-current']);
+  const integration = readJson(path.join(ctx.root, 'docs', 'prd_progress.json'))?.integration_branch || 'develop';
+  if (!branch || NEVER_PUSH.test(branch) || branch === integration) return { code: 0, text: `team: ${branch || 'detached HEAD'} is not a feature branch; nothing pushed.` };
+  const out = ctx.git(['push', '-q', '-u', 'origin', 'HEAD']);
+  return { code: 0, text: out === null ? `team: push of ${branch} failed (offline or refused); the others still see the previous stage. Go on.` : `team: ${branch} pushed.` };
 }
 
 export function release(ctx, id, comment) {
@@ -250,8 +268,9 @@ if (isMain) {
     else if (cmd === 'claim' && ID.test(args[0] || '')) r = claim(ctx, args[0], arg(args, '--branch'));
     else if (cmd === 'release' && ID.test(args[0] || '')) r = release(ctx, args[0], arg(args, '--comment'));
     else if (cmd === 'notify' && ID.test(args[0] || '') && arg(args, '--title') && arg(args, '--body-file')) r = notify(ctx, args[0], arg(args, '--title'), fs.readFileSync(arg(args, '--body-file'), 'utf8'), arg(args, '--supersedes'));
+    else if (cmd === 'push') r = push(ctx);
     else if (cmd === 'reply' && /^\d+$/.test(args[0] || '') && arg(args, '--body-file')) r = reply(ctx, args[0], fs.readFileSync(arg(args, '--body-file'), 'utf8'), args.includes('--close'));
-    else r = { code: 2, text: 'usage: team.mjs status [--json] | claim F01 [--branch b] | release F01 [--comment t] | notify F01 --title t --body-file f [--supersedes n] | reply n --body-file f [--close] | hook' };
+    else r = { code: 2, text: 'usage: team.mjs status [--json] | claim F01 [--branch b] | release F01 [--comment t] | notify F01 --title t --body-file f [--supersedes n] | reply n --body-file f [--close] | push | hook' };
     console.log(r.text);
     process.exit(r.code);
   } catch (e) {

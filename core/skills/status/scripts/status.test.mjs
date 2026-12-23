@@ -3,7 +3,7 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { computeStatus, checkStack, render } from './status.mjs';
+import { computeStatus, checkStack, render, stageOf } from './status.mjs';
 
 let fail = 0;
 const check = (desc, fn) => {
@@ -86,6 +86,20 @@ check('team: the table gets a Who column; the roadmap does not', () => {
   assert.match(t, /\| Who \|/);
   assert.match(t, /\| F04 \|.*\| in progress \|.*\| bia \| in progress by bia \|/);
   assert.doesNotMatch(render(s, { who: false }), /Who/);
+});
+check('team: their stage from their branch', () => {
+  const prog = st => JSON.stringify({ features: { F04: { status: st } } });
+  assert.strictEqual(stageOf('F04', prog('pending'), ['docs/PRD.md']), 'writing spec');
+  assert.strictEqual(stageOf('F04', prog('pending'), ['docs/F04-rede/spec.md', 'docs/F04-rede/contract.md']), 'spec ready');
+  assert.strictEqual(stageOf('F04', prog('implementing'), ['docs/F04-rede/spec.md']), 'implementing');
+  assert.strictEqual(stageOf('F04', null, []), 'writing spec');
+  assert.strictEqual(stageOf('F04', prog('pending'), ['docs/F040-x/spec.md']), 'writing spec');
+});
+check('team: the table shows their stage, or in progress when not pushed', () => {
+  const s = computeStatus({ progress: wave2(), claims: [{ ...claimed('F04', 'bia'), stage: 'implementing' }, claimed('F05', 'bia')], me: 'ana' });
+  const t = render(s);
+  assert.match(t, /\| 🔨 \| F04 \|.*\| implementing \|.*\| bia \|/);
+  assert.match(t, /\| F05 \|.*\| in progress \|.*\| bia \|/);
 });
 check('team off: no Who column, same table as before', () => {
   const s = computeStatus({ progress: wave2() });

@@ -46,6 +46,7 @@ The feature's branch is `f<id>-<slug>` from the integration branch (lowercase id
 **First bring the integration branch up to the remote:** `node .claude/skills/feature/scripts/sync-integration.mjs <integration>`. Someone else may have merged since the last pull, and a branch created from a stale copy misses their work (and `prd_progress.json` here would still show their feature as not done). Exit 4: the local integration branch has commits the remote does not; stop and ask (push them, or keep them out). Exit 1: say why in one line and ask whether to go on from the local copy. Run it before **Pick and check** reads `status`, so the dependencies are judged on the latest state.
 - In a linked worktree (`git rev-parse --git-dir` differs from `--git-common-dir`): use it as it is.
 - On the integration branch with a clean tree: create the branch (or switch to it if it exists).
+- With a team, once on the branch: `node .claude/skills/feature/scripts/team.mjs push` (`team.md`, "At each stage"): the others see the feature at "writing spec".
 - With uncommitted changes that are not this feature's, or on another feature's branch: stop and ask.
 
 Record the branch in `prd_progress.json`.

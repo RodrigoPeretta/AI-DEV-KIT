@@ -17,6 +17,7 @@ Shared references: `../_shared/role-protocol.md`, `../_shared/feature-state.md`,
 
 - Announce each step in the chat with one line when it starts and one line with its result when it ends ("Tester: 61 tests written, red for the right reason (c731975)").
 - Rewrite the journal's status panel at every step change.
+- After each step that committed, run `node .claude/skills/feature/scripts/team.mjs push` (`../_shared/team.md`, "At each stage"), so the others see the stage. It does nothing with the team off; a failed push does not stop the step.
 - Give every sub-agent a descriptive name: `Tester F01 — failing tests`, `Review F01 — security`, `Fixer F01 cycle 2 — R-SEC-02, R-CODE-02`.
 - Any investigation you open (a probe, a background command, a hypothesis you check) goes in the journal's Investigations table and must be closed there. Shell probes always run with a timeout; kill what they started.
 

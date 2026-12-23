@@ -11,6 +11,7 @@ People on different machines see each other's work only after a merge. Until the
   - Exit 3: someone else is building it. **Do not start.** Show who and since when, and ask: pick another feature (recommend the next ready one that nobody claimed), or talk to that person first.
   - Exit 1: GitHub refused. Say it in one line and go on; the claim is a courtesy, not a gate.
 - **Suggesting the next feature** (`/feature` with no input only shows and suggests; the user starts it with `/feature F<ID>`): never suggest one claimed by others (`status.mjs --json` already marks them not ready, `next: in progress by <login>`).
+- **At each stage** (the branch created, the spec committed, every step of `implement-and-evaluate` that committed): `team.mjs push`. It pushes the feature branch, so the others' `/status` shows its stage (writing spec, spec ready, implementing, verified...). It never pushes the integration branch, does nothing with the team off, and a failed push is said in one line and the work goes on. A push of a feature branch runs no CI where the workflows run on pull requests and on the integration branch only.
 - **Closing** (`close-feature`, once the feature is `done`): `team.mjs release F<ID> --comment "<merge commit or PR>"`.
 - A feature abandoned without merge: `release` it too, so that it is free again.
 

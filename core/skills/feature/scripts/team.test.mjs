@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { labelsFor, parseClaims, parseNotices, promptFeature, claimVerdict, context, team, claim, release, notify, reply, hookText, hookResult, hookJson, NOTICE_EVERY_MS } from './team.mjs';
+import { labelsFor, parseClaims, parseNotices, promptFeature, claimVerdict, context, team, claim, release, notify, reply, push, hookText, hookResult, hookJson, NOTICE_EVERY_MS } from './team.mjs';
 
 let failed = 0;
 const ok = (name, cond) => { if (!cond) { failed++; console.log('FAIL', name); } else console.log('ok  ', name); };
@@ -24,10 +24,11 @@ function fakeGh({ me = 'ana', people = ['ana', 'bia'], issues = {}, fail = false
   };
   return { gh, calls };
 }
-function ctxWith(fake, { remote = 'origin https://github.com/o/r.git (fetch)', agents = '', now = () => 1_000_000_000 } = {}) {
+function ctxWith(fake, { remote = 'origin https://github.com/o/r.git (fetch)', agents = '', now = () => 1_000_000_000, branch = 'f01-x', pushOk = true, gitCalls = [] } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'team-'));
   if (agents) fs.writeFileSync(path.join(dir, 'AGENTS.md'), agents);
-  const git = args => args[0] === 'remote' ? remote : args[0] === 'rev-parse' ? '.git-test' : null;
+  const git = args => { gitCalls.push(args);
+    return args[0] === 'remote' ? remote : args[0] === 'rev-parse' ? '.git-test' : args[0] === 'branch' ? branch : args[0] === 'push' ? (pushOk ? '' : null) : null; };
   fs.mkdirSync(path.join(dir, '.git-test'));
   return context(dir, { gh: fake.gh, git, now });
 }
@@ -110,6 +111,19 @@ ok('team: on with one collaborator when someone else claimed', team(ctxWith(fake
   ok('reply: team off does nothing', !off.calls.some(a => a[1] === 'close'));
 }
 ok('off: claim does nothing', (() => { const f = fakeGh({ people: ['ana'] }); claim(ctxWith(f), 'F01'); return !f.calls.some(a => a[1] === 'create'); })());
+
+// Push
+{
+  const calls = [];
+  ok('push: feature branch pushed with upstream', /f01-x pushed/.test(push(ctxWith(fakeGh(), { gitCalls: calls })).text)
+    && calls.some(a => a.join(' ') === 'push -q -u origin HEAD'));
+  const onDev = [];
+  ok('push: never the integration branch', /not a feature branch/.test(push(ctxWith(fakeGh(), { branch: 'develop', gitCalls: onDev })).text) && !onDev.some(a => a[0] === 'push'));
+  ok('push: failure does not stop the work', (() => { const r = push(ctxWith(fakeGh(), { pushOk: false })); return r.code === 0 && /failed/.test(r.text); })());
+  const solo = [];
+  ok('push: team off → nothing pushed', /off/.test(push(ctxWith(fakeGh({ people: ['ana'] }), { gitCalls: solo })).text) && !solo.some(a => a[0] === 'push'));
+  ok('claims: branch read from the claim', parseClaims([issue(4, 'F04 in progress', 'bia', '<!-- ai-dev-kit:claim F04 -->\nBuilding F04 on branch `f04-rede`.')])[0].branch === 'f04-rede');
+}
 
 // Hook
 {
