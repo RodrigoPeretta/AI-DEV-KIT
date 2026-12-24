@@ -23,6 +23,8 @@ const TEAM_EVERY_MS = 24 * 60 * 60 * 1000;
 const MAX_BODY = 1500;
 const FIELDS = 'number,title,body,author,assignees,createdAt,updatedAt,url';
 export const ID = /\bF\d{2,3}[a-z]?\b/i;
+/** One way to write an ID, as the PRD does: F02b, never F02B or f02b. */
+export const canon = id => String(id).replace(/^f(\d{2,3})([a-z]?)$/i, (_, n, l) => `F${n}${l.toLowerCase()}`);
 
 const LABELS = {
   en: { claim: 'in-progress', decision: 'decision', inProgress: 'in progress', takenBy: 'is being built by', since: 'since' },
@@ -38,14 +40,16 @@ export function labelsFor(agentsText, kitJson) {
   return { ...LABELS[lang], ...(kitJson?.team?.labels || {}) };
 }
 
-const marker = (kind, id) => `<!-- ai-dev-kit:${kind} ${id.toUpperCase()} -->`;
-const markerOf = (kind, body) => new RegExp(`<!-- ai-dev-kit:${kind} (F\\d{2,3}[a-z]?) -->`, 'i').exec(body || '')?.[1]?.toUpperCase();
+const marker = (kind, id) => `<!-- ai-dev-kit:${kind} ${canon(id)} -->`;
+const markerOf = (kind, body) => new RegExp(`<!-- ai-dev-kit:${kind} (F\\d{2,3}[a-z]?) -->`, 'i').exec(body || '')?.[1];
+const canonOr = id => (id ? canon(id) : null);
+const idIn = text => { const m = ID.exec(text || '')?.[0]; return m ? canon(m) : null; };
 
 /** Open claim issues → one entry per feature (the oldest claim wins, the rest are duplicates). */
 export function parseClaims(issues) {
   const out = new Map();
   for (const i of [...issues].sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)))) {
-    const feature = markerOf('claim', i.body) || ID.exec(i.title || '')?.[0]?.toUpperCase();
+    const feature = canonOr(markerOf('claim', i.body)) || idIn(i.title);
     if (!feature || out.has(feature)) continue;
     const login = i.assignees?.[0]?.login || i.author?.login;
     const branch = /on branch `([^`]+)`/.exec(i.body || '')?.[1] || null;
@@ -56,18 +60,18 @@ export function parseClaims(issues) {
 
 export const parseNotices = issues => issues.map(i => ({
   number: i.number, title: i.title, body: i.body || '', author: i.author?.login, updatedAt: i.updatedAt, url: i.url,
-  feature: markerOf('decision', i.body) || ID.exec(i.title || '')?.[0]?.toUpperCase() || null,
+  feature: canonOr(markerOf('decision', i.body)) || idIn(i.title),
   assignees: (i.assignees || []).map(a => a.login),
 }));
 
 /** The feature named in a prompt that starts or resumes one: "/feature F02", "/spec-writer F03"... */
 export function promptFeature(text) {
   const m = /\/(feature|spec-writer|implement-and-evaluate|research)\s+(F\d{2,3}[a-z]?)\b/i.exec(text || '');
-  return m ? m[2].toUpperCase() : null;
+  return m ? canon(m[2]) : null;
 }
 
 export function claimVerdict(claims, id, me) {
-  const c = claims.find(x => x.feature === id.toUpperCase());
+  const c = claims.find(x => x.feature === canon(id));
   if (!c) return { state: 'free' };
   return { state: c.login === me ? 'mine' : 'other', claim: c };
 }
@@ -116,7 +120,7 @@ const ensureLabel = (ctx, name, color, description) =>
 export function claim(ctx, id, branch) {
   const t = team(ctx);
   if (!t.enabled) return { code: 0, text: 'team: off (no GitHub team), nothing to claim.' };
-  id = id.toUpperCase();
+  id = canon(id);
   const v = claimVerdict(parseClaims(ctx.list(ctx.labels.claim)), id, t.me);
   if (v.state === 'other') return { code: 3, text: `team: ${id} is claimed by ${v.claim.login} since ${v.claim.since} (${v.claim.url}). Do not start it; ask the user.` };
   if (v.state === 'mine') return { code: 0, text: `team: ${id} already claimed by you (${v.claim.url}).` };
@@ -145,7 +149,7 @@ export function push(ctx) {
 export function release(ctx, id, comment) {
   const t = team(ctx);
   if (!t.enabled) return { code: 0, text: 'team: off, nothing to release.' };
-  id = id.toUpperCase();
+  id = canon(id);
   const v = claimVerdict(parseClaims(ctx.list(ctx.labels.claim)), id, t.me);
   if (v.state === 'free') return { code: 0, text: `team: no open claim for ${id}.` };
   if (v.state === 'other') return { code: 3, text: `team: ${id} is claimed by ${v.claim.login}, not by you; left open.` };
@@ -156,7 +160,7 @@ export function release(ctx, id, comment) {
 export function notify(ctx, id, title, body, supersedes) {
   const t = team(ctx);
   if (!t.enabled) return { code: 0, text: 'team: off, no one else to notify.' };
-  id = id.toUpperCase();
+  id = canon(id);
   const v = claimVerdict(parseClaims(ctx.list(ctx.labels.claim)), id, t.me);
   ensureLabel(ctx, ctx.labels.decision, 'D93F0B', 'A decision that changes someone else\'s feature (ai-dev-kit)');
   const args = ['issue', 'create', '--label', ctx.labels.decision, '--title', /^F\d/i.test(title) ? title : `${id}: ${title}`, '--body', `${marker('decision', id)}\n${body}`];

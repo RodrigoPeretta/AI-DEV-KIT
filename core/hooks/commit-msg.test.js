@@ -20,6 +20,7 @@ const cases = [
   ['missing scope', 'feat: add login form', human, false],
   ['unknown type', 'feature(F01): add login form', human, false],
   ['bad scope', 'feat(auth): add login form', human, false],
+  ['human: linking feature scope', 'docs(F02b): add spec, plan and contract', human, true],
   ['final period', 'feat(F01): add login form.', human, false],
   ['too long header', 'feat(F01): ' + 'a'.repeat(70), human, false],
   ['non-ASCII header (Portuguese)', 'feat(F01): autenticação com bloqueio', human, false],

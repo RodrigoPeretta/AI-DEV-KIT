@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { labelsFor, parseClaims, parseNotices, promptFeature, claimVerdict, context, team, claim, release, notify, reply, push, hookText, hookResult, hookJson, NOTICE_EVERY_MS } from './team.mjs';
+import { canon, labelsFor, parseClaims, parseNotices, promptFeature, claimVerdict, context, team, claim, release, notify, reply, push, hookText, hookResult, hookJson, NOTICE_EVERY_MS } from './team.mjs';
 
 let failed = 0;
 const ok = (name, cond) => { if (!cond) { failed++; console.log('FAIL', name); } else console.log('ok  ', name); };
@@ -43,11 +43,13 @@ const claims = parseClaims([
   issue(4, 'F01b em andamento', 'ana'),
 ]);
 ok('claims: the oldest claim of a feature wins', claims.find(c => c.feature === 'F01').login === 'bia');
-ok('claims: id from the title when there is no marker', claims.some(c => c.feature === 'F01B'));
+ok('claims: id from the title when there is no marker', claims.some(c => c.feature === 'F01b'));
 ok('claims: assignee is the owner', parseClaims([{ ...issue(5, 'F02 x', 'ana'), assignees: [{ login: 'bia' }] }])[0].login === 'bia');
 ok('notices: feature from the marker', parseNotices([issue(6, 'menu moves', 'bia', '<!-- ai-dev-kit:decision F01 -->')])[0].feature === 'F01');
 ok('prompt: /feature F02', promptFeature('/feature F02') === 'F02');
-ok('prompt: /spec-writer f01b', promptFeature('please /spec-writer f01b now') === 'F01B');
+ok('prompt: /spec-writer f01b', promptFeature('please /spec-writer f01b now') === 'F01b');
+ok('ids: written as the PRD writes them', canon('f02B') === 'F02b' && canon('F07') === 'F07' && canon('f123') === 'F123');
+ok('claims: an old uppercase marker still names the PRD feature', parseClaims([issue(9, 'F02B em andamento', 'ana', '<!-- ai-dev-kit:claim F02B -->')])[0].feature === 'F02b');
 ok('prompt: plain talk about F02 is not a start', promptFeature('how is F02 going?') === null);
 ok('verdict: other', claimVerdict(claims, 'f01', 'ana').state === 'other');
 ok('verdict: mine', claimVerdict(claims, 'F01B', 'ana').state === 'mine');

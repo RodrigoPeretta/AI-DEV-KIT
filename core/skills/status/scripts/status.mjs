@@ -20,7 +20,7 @@ import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { parsePlan, ruleState, isTestFile } from './plan.mjs';
 import { overview, byWave, WORDS, stageCell } from './views.mjs';
-import { context as teamContext, team as teamOf, parseClaims, docLang } from '../../feature/scripts/team.mjs';
+import { context as teamContext, team as teamOf, parseClaims, docLang, canon } from '../../feature/scripts/team.mjs';
 
 const args = process.argv.slice(2);
 export const root = (() => {
@@ -246,6 +246,9 @@ export function pick(s, T = TEXT.en) {
   return lines.join('\n');
 }
 
+/** The feature of a "docs(F<ID>): <what>" commit subject, written as the PRD writes it. */
+const subjectId = (subject, what) => { const m = new RegExp(`^docs\\((F\\d{2,3}[a-z]?)\\):\\s*${what}`, 'i').exec(subject || ''); return m ? canon(m[1]) : null; };
+
 /** The Steps table of a journal (the first table under "## Steps" or "## Etapas"). */
 export function journalSteps(text) {
   const lines = (text || '').replace(/\r\n/g, '\n').split('\n');
@@ -265,8 +268,8 @@ const journalNow = text => /^\|\s*\*\*(Now|Agora)\*\*\s*\|\s*(.+?)\s*\|\s*$/im.e
 
 /** /status F<ID>: one feature in detail. info: { branch, journal } read by collectDetail. */
 export function detail(s, id, info = {}, T = TEXT.en) {
-  const r = s.features.find(x => x.id === id.toUpperCase());
-  if (!r) return T.notFound(id.toUpperCase());
+  const r = s.features.find(x => x.id === canon(id));
+  if (!r) return T.notFound(canon(id));
   const stage = r.status === 'done' ? 'done' : r.stage || r.status;
   const lines = [`## ${feat(r)}`, '', '| | |', '|---|---|'];
   if (r.who) lines.push(`| ${T.who} | ${r.whoName || r.who}${r.who === s.me ? ` (${T.you})` : ''} |`);
@@ -377,13 +380,13 @@ function closings(integration) {
   const lines = (git('log', ref, '--format=%an|%aI|%s', '-i', '--grep=close feature', '--grep=add spec, plan and contract') || '').split('\n');
   for (const line of lines) {
     const [by, at, subject] = line.split('|');
-    const id = /^docs\((F\d{2,3}[a-z]?)\):\s*close feature/i.exec(subject || '')?.[1]?.toUpperCase();
+    const id = subjectId(subject, 'close feature');
     if (id && !out[id]) out[id] = { by: firstName(by), at: String(at) };
   }
   // The oldest spec commit of a closed feature starts its build time.
   for (const line of lines) {
     const [, at, subject] = line.split('|');
-    const id = /^docs\((F\d{2,3}[a-z]?)\):\s*add spec, plan and contract/i.exec(subject || '')?.[1]?.toUpperCase();
+    const id = subjectId(subject, 'add spec, plan and contract');
     if (id && out[id]) out[id].specAt = String(at);
   }
   return out;
@@ -438,7 +441,7 @@ function localDocs(id) {
 
 /** The journal of one feature: here when it is mine or local, otherwise from the claimed branch on the remote. */
 export function collectDetail(s, id) {
-  const r = s.features.find(x => x.id === id.toUpperCase());
+  const r = s.features.find(x => x.id === canon(id));
   if (!r) return {};
   const latest = files => files.filter(f => new RegExp(`^docs/${r.id}-[^/]+/orchestration-[^/]+\\.md$`).test(f)).sort().pop();
   const local = latest(localDocs(r.id));

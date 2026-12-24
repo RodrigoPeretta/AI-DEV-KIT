@@ -6,6 +6,7 @@
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
+import { canon } from '../../feature/scripts/team.mjs';
 
 export const MIN_FEATURES = 3;
 const IGNORE = /^(docs\/|\.claude\/|stack\/)|(^|\/)(package-lock\.json|pnpm-lock\.yaml|yarn\.lock|uv\.lock|poetry\.lock|AGENTS\.md|CLAUDE\.md)$|(^|\/)migrations?\//;
@@ -23,7 +24,8 @@ export function parseLog(text) {
 export function sharedLists(commits, max = 15) {
   const by = new Map(), all = new Set();
   for (const c of commits) {
-    const id = SCOPE.exec(c.subject)?.[1]?.toUpperCase();
+    let id = SCOPE.exec(c.subject)?.[1];
+    if (id) id = canon(id);
     if (!id) continue;
     all.add(id);
     for (const f of c.files) if (!IGNORE.test(f)) (by.get(f) || by.set(f, new Set()).get(f)).add(id);
@@ -65,8 +67,8 @@ if (isMain) {
       .filter(b => /^origin\/f\d+[a-z]?-/i.test(b));
     const open = [];
     for (const branch of branches) {
-      const feature = /^origin\/(f\d+[a-z]?)-/i.exec(branch)[1].toUpperCase();
-      if (self && feature === self.toUpperCase()) continue;
+      const feature = canon(/^origin\/(f\d+[a-z]?)-/i.exec(branch)[1]);
+      if (self && feature === canon(self)) continue;
       const files = git('diff', '--name-only', `${base}...${branch}`).split('\n').map(s => s.trim()).filter(Boolean);
       if (files.length) open.push({ feature, branch, files });
     }

@@ -19,7 +19,7 @@ const tests = [
   }],
   ['linking features count as their own (F01b)', () => {
     const c = parseLog(log([['feat(F01): a', 'x/y.ts'], ['feat(F01b): b', 'x/y.ts'], ['feat(F02): c', 'x/y.ts']]));
-    assert.deepStrictEqual(sharedLists(c)[0].features, ['F01', 'F01B', 'F02']);
+    assert.deepStrictEqual(sharedLists(c)[0].features, ['F01', 'F01b', 'F02']);
   }],
   ['Windows line endings', () => assert.deepStrictEqual(parseLog(log([['feat(F01): a', 'a/b.ts']]).replace(/\n/g, '\r\n'))[0].files, ['a/b.ts'])],
   ['open branches: who else changes each file', () => {

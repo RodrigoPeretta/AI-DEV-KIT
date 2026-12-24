@@ -22,7 +22,7 @@
  *   - Skipped: git's own "Merge ..." and "Revert ..." messages, fixup!/squash!/amend!.
  *
  * Optional project config: .claude/commit-format.json
- *   { "scopes": "^(F\\d{2,3}|project|release)$", "requireScope": true,
+ *   { "scopes": "^(F\\d{2,3}[a-z]?|project|release)$", "requireScope": true,
  *     "maxHeader": 72, "roles": ["..."], "extraTrailers": ["..."],
  *     "adopted": true }
  *
@@ -43,7 +43,7 @@ const TYPES = ['feat', 'fix', 'test', 'refactor', 'docs', 'chore', 'build', 'ci'
 const ROLES = ['analyst', 'architect', 'tester', 'developer', 'evaluator', 'reviewer', 'fixer', 'orchestrator', 'release'];
 const TRAILERS = ['Agent-Role', 'Finding', 'Ruling', 'Human-check', 'Refs',
   'BREAKING CHANGE', 'BREAKING-CHANGE', 'Signed-off-by', 'Co-authored-by'];
-const DEFAULTS = { scopes: '^(F\\d{2,3}|project|release)$', requireScope: true, maxHeader: 72 };
+const DEFAULTS = { scopes: '^(F\\d{2,3}[a-z]?|project|release)$', requireScope: true, maxHeader: 72 };
 
 const EXAMPLE = [
   'fix(F01): make login lockout counter atomic',
