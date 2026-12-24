@@ -311,7 +311,8 @@ export function scanSecrets(root) {
     if (base && base !== 'HEAD') patches.push(git(root, 'diff', ...opts, `${base}...HEAD`));
     patches.push(git(root, 'diff', ...opts, 'HEAD'));
     if (patches.includes(null)) throw new Error('git could not show what changed');
-    added.push(...patches.flatMap(addedLines));
+    // One push per line: spreading a large branch's lines into one call overflows the stack.
+    for (const line of patches.flatMap(addedLines)) added.push(line);
   }
   const untracked = (git(root, 'ls-files', '-o', ...(hasHead ? [] : ['-c']), '--exclude-standard', '-z') || '').split('\0').filter(Boolean);
   for (const f of untracked) {

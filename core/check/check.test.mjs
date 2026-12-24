@@ -78,6 +78,12 @@ check('secrets: only what changed, even if removed later; the value is never sho
   assert.deepStrictEqual(s.map(x => [x.level, x.at]), [['block', 'a b.ts:2']]);
   assert.ok(!JSON.stringify(s).includes(KEY));
 });
+check('secrets: a branch with many added lines', () => {
+  const p = project({ 'a.ts': '1' });
+  p.git('switch', '-q', '-c', 'x');
+  p.put('seed.sql', 'insert into t values (1);\n'.repeat(200000)); p.commit();
+  assert.deepStrictEqual(scanSecrets(p.dir), []);
+});
 check('secrets: files not committed, and .env', () => {
   const p = project({ 'a.ts': '1', '.gitignore': 'ignored.ts' });
   p.put('new.ts', KEY); p.put('ignored.ts', KEY); p.put('.env', 'A=1'); p.put('.env.example', 'A='); p.put('a.ts', KEY);
