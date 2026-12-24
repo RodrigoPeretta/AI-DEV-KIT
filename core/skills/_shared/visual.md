@@ -69,7 +69,9 @@ The evaluator, the human check and a feature that revises screens already built 
 
 Each finding names its place and the rule, not a feeling: "Order detail, Items section: 'Remove' has the same style as 'Add item' (rule 2)".
 
-**Revising screens already built** is a feature like any other. Its spec lists the screens; for each one, the findings of this review become requirements (`S<n>`), and its contract has one `UI-LOOK` item per screen with the rules as bullets. Behavior does not change: the existing tests stay green.
+**Revising screens already built** is a feature like any other, and nobody has to remember which screens exist. Its spec starts with an **inventory**: every screen of every app, found from the routes; each one opened with realistic data, captured, and reviewed in the order above. The spec shows it as one table (screen, route, findings, needs revision) and the user approves the scope with the spec: the screens with findings. A screen added later by another feature is not in scope by accident.
+
+For each screen in scope, the findings become requirements (`S<n>`), and the contract has one `UI-LOOK` item per screen with the rules as bullets. Behavior does not change: the existing tests stay green.
 
 ## Sources
 
