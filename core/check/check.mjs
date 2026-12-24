@@ -281,14 +281,20 @@ export function addedLines(patch) {
   return out;
 }
 
-function baseRef(root) {
+export function baseRef(root) {
   const ok = r => r && git(root, 'rev-parse', '--verify', '-q', `${r}^{commit}`) !== null;
   const pr = process.env.GITHUB_BASE_REF;
   if (pr) return ok(`origin/${pr}`) ? `origin/${pr}` : null;
-  const before = process.env.CHECK_BEFORE; // push to the main branch
-  if (before) return ok(before) ? before : ok('HEAD~1') ? 'HEAD~1' : null;
   const branch = git(root, 'branch', '--show-current');
   const def = (git(root, 'symbolic-ref', '-q', '--short', 'refs/remotes/origin/HEAD') || '').replace(/^origin\//, '');
+  // A feature branch, here or pushed to CI, is compared with the branch it will merge into.
+  let integration = null;
+  try { integration = JSON.parse(fs.readFileSync(path.join(root, 'docs', 'prd_progress.json'), 'utf8')).integration_branch || null; } catch { /* no PRD */ }
+  if (integration && branch && ![integration, def, 'main', 'master', 'trunk'].includes(branch)) {
+    for (const r of [`origin/${integration}`, integration]) if (ok(r)) return r;
+  }
+  const before = process.env.CHECK_BEFORE; // push to a long-lived branch
+  if (before) return ok(before) ? before : ok('HEAD~1') ? 'HEAD~1' : null;
   for (const b of [def, 'main', 'master', 'develop', 'trunk'].filter(Boolean)) {
     for (const r of [`origin/${b}`, b]) if (ok(r) && !(r === branch)) return r;
     if (b === branch) return 'HEAD';
@@ -365,7 +371,7 @@ function workflow(root, config) {
   const nvm = ['.nvmrc', '.node-version'].find(f => fs.existsSync(path.join(root, f)));
   const y = [
     '# Created by ai-dev-kit. Runs the same command that people run: node .claude/check.mjs',
-    'name: check', '', 'on:', '  pull_request:', '  push:', `    branches: [${JSON.stringify(branch)}]`, '',
+    'name: check', '', 'on:', '  pull_request:', '  push:', `    branches: [${JSON.stringify(branch)}, "f*"]`, '', 'concurrency:', '  group: check-${{ github.ref }}', '  cancel-in-progress: true', '',
     'permissions:', '  contents: read', '',
     'jobs:', '  check:', '    name: check', `    runs-on: ${uses.windows ? 'windows-latest' : 'ubuntu-latest'}`, '    timeout-minutes: 30', '    steps:',
     '      - uses: actions/checkout@v7', '        with:', '          fetch-depth: 0', '          persist-credentials: false',

@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { detect, problems, compare, passed, staleRefs, secretIn, scanSecrets, vulnerable } from './check.mjs';
+import { detect, problems, compare, passed, staleRefs, secretIn, scanSecrets, vulnerable, baseRef } from './check.mjs';
 
 let fail = 0;
 const check = (name, fn) => { try { fn(); console.log('ok   ' + name); } catch (e) { fail++; console.log('FAIL ' + name + ' ' + e.message.replace(/\n/g, ' ')); } };
@@ -83,6 +83,16 @@ check('secrets: a branch with many added lines', () => {
   p.git('switch', '-q', '-c', 'x');
   p.put('seed.sql', 'insert into t values (1);\n'.repeat(200000)); p.commit();
   assert.deepStrictEqual(scanSecrets(p.dir), []);
+});
+check('base: a feature branch compares with the integration branch, not main', () => {
+  const p = project({ 'a.ts': '1' });
+  p.git('switch', '-q', '-c', 'develop'); p.put('docs/prd_progress.json', '{"integration_branch":"develop"}'); p.commit();
+  p.git('switch', '-q', '-c', 'f02b-visual');
+  assert.strictEqual(baseRef(p.dir), 'develop');
+  process.env.CHECK_BEFORE = 'HEAD';
+  try { assert.strictEqual(baseRef(p.dir), 'develop'); } finally { delete process.env.CHECK_BEFORE; }
+  p.git('switch', '-q', 'develop');
+  assert.notStrictEqual(baseRef(p.dir), 'develop');
 });
 check('secrets: files not committed, and .env', () => {
   const p = project({ 'a.ts': '1', '.gitignore': 'ignored.ts' });
