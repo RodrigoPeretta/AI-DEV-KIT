@@ -16,7 +16,8 @@ Shared references: `../_shared/role-protocol.md`, `../_shared/feature-state.md`,
 ## Visibility (applies to every step)
 
 - Announce each step in the chat with one line when it starts and one line with its result when it ends ("Tester: 61 tests written, red for the right reason (c731975)").
-- Rewrite the journal's status panel at every step change.
+- Rewrite the journal's status panel at every step change. Steps go through `node .claude/skills/implement-and-evaluate/scripts/journal.mjs`: `start <journal> "<step>"` when one begins, `end <journal> "<step>" "<role>" "<result>" --tokens=<k> --waited=<minutes>` when it ends. The script writes the row and its time, so every feature's journal reads the same and `/status F<ID>` can show it; `--waited` keeps time spent waiting for the human (questions, permission prompts, a pause) apart from the work. Never write a step row by hand.
+- Every file name with `<ts>` (journal, reports, captures, human check) takes it from `journal.mjs ts`.
 - After each step that committed, run `node .claude/skills/feature/scripts/team.mjs push` (`../_shared/team.md`, "At each stage"), so the others see the stage. It does nothing with the team off; a failed push does not stop the step.
 - Give every sub-agent a descriptive name: `Tester F01 — failing tests`, `Review F01 — security`, `Fixer F01 cycle 2 — R-SEC-02, R-CODE-02`.
 - Any investigation you open (a probe, a background command, a hypothesis you check) goes in the journal's Investigations table and must be closed there. Shell probes always run with a timeout; kill what they started.
@@ -47,7 +48,7 @@ After each role returns, **check the work, not the summary** (`../_shared/role-p
    Record the branch in `prd_progress.json` (`branch`).
 3. **Lock.** Create `<feature-folder>/.orchestrate.lock` with the run id. If one exists, ask whether a previous run is still active before removing it.
 4. **Baseline.** Start the environment with the project's command, so it points at this branch's database, and run the fast gate (in F00, skip what does not exist yet). If it is red before any work, stop: the branch is already broken, and fixing it is not this feature's job.
-5. Create the journal `orchestration-<ts>.md`.
+5. Create the journal: `node .claude/skills/implement-and-evaluate/scripts/journal.mjs new <feature-folder> "F<ID> <name>"` (in the documents language of `AGENTS.md`).
 
 ### 2. Tests first (tester)
 
@@ -126,6 +127,15 @@ Usually there is nothing new since step 3b. Run the sync of step 3b again; if th
 - **Product code changed** since the last clean full evaluation (a fix, or a sync in step 6 that brought something; not the sync of step 3b, which ran before it, nor a look change verified in step 5b): run the evaluator once with `scope=full`, no review. It must come back `clean`; otherwise return to step 5 (it counts as a cycle).
 - **Only tests changed:** the product is the one already evaluated. Run the full gate; the earlier verdict stands, so set `verified` again.
 - **Nothing changed:** go on.
+
+### 7b. CI on the branch
+
+The local gate passed on this machine; CI runs on a clean runner (other system, other fonts, a new database), and what fails only there used to show up after the human check, when the pull request ran. Push the branch (`team.mjs push`, or `git push -u origin <branch>` with the team off) and run `node .claude/skills/close-feature/scripts/ci-status.mjs <branch> --wait --sha=<HEAD>`:
+- **0**: write "CI green on <sha>" in the panel and go on.
+- **1**: read the failing job (`gh run view <run id> --log-failed`, the last lines) set the status back to `implemented` and go back to step 5 with it as a contract failure (`CI-<workflow>`); it counts as a cycle, full lane, and this step runs again after it. A failure inside `.claude/` (the kit check, a hook) is the human's: stop as `aborted` with reason `harness` and show the lines. A failure in the CI configuration is fixed by the fixer like code.
+- **2 with "no run yet"** (no workflow runs on feature branches) or **3** (no remote or no `gh`): say once "CI does not run on this branch: what fails only there will show in the pull request (project-base checklist, item 18)" and go on.
+
+**Light lane:** the same.
 
 ### 8. Debt, environment and human check
 

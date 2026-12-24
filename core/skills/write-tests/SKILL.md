@@ -43,7 +43,7 @@ For each contract item, choose the lowest test level that proves the behavior be
 | `UI` with `notes: visual` | None in the repository: evaluator only, by screenshot. Contrast: a unit test over the theme's tokens |
 | `E2E` | Automated end-to-end test only if the testing strategy asks for them in the repository; otherwise "evaluator only" |
 
-**A browser test is the most expensive kind:** it runs again in every gate of every later feature. Write one for what breaks the use (a main flow, navigation, keyboard, content cut, data lost) and only when no lower level proves it; variations of the same behavior (each platform, each status, each color) go in one unit or component test with a table of cases. Never assert an exact color, pixel or measure in a browser test: the next change of taste would break it.
+**A browser test is the most expensive kind:** it runs again in every gate of every later feature. Write one for what breaks the use (a main flow, navigation, keyboard, content cut, data lost) and only when no lower level proves it; variations of the same behavior (each platform, each status, each color) go in one unit or component test with a table of cases. Never assert an exact color, pixel or measure in a browser test: the next change of taste would break it, and the fonts of another machine (CI) change every width. A layout test compares an element with its box (`scrollWidth <= clientWidth`, the element inside its parent's rectangle).
 
 Also cover the spec's error-handling cases and the boundaries the items imply (empty, invalid, unauthorized, someone else's data). Name or comment each test with the item it proves (`covers API-TASKS-03`). **A test of a business rule starts its name with the rule's number** (`R14: ...`, `R14_...` in C#), as in `../_shared/rules-format.md`, and has the refused case, the accepted one and the exact limit. Keep the item → test list for the report.
 
@@ -52,6 +52,7 @@ Also cover the spec's error-handling cases and the boundaries the items imply (e
 - Put files where the spec's testing strategy and the project's conventions say.
 - Import from the module paths and names the spec declares, even though they do not exist yet. **Never write the implementation, stubs that return fake values, or empty modules to make imports resolve.** "Module not found" for a declared deliverable is the expected red. The typecheck hook will complain about those imports; do not silence it by writing production code.
 - Test data comes from the project's factories or seeding convention and from the contract's Prerequisites (same handles). Test-only fixture files may be created here.
+- **A test creates the data it depends on.** It never relies on what other tests, an earlier run or the dev seed left in the database: a test about a list's layout fills the page it looks at with its own rows, with the data that pushes the layout (longest values). Otherwise it passes or fails by the order the suite ran in.
 - Assert observable behavior (responses, persisted state, rendered output, raised errors). Do not assert private internals or how many times the code under test called something. Mock only external services, as the testing strategy says.
 
 ### 5. Prove red, for the right reason

@@ -32,6 +32,8 @@ One line per piece: name, version, link to the official documentation. No tutori
 
 Layers and what may import what: link the TD and the gate that enforces it.
 
+Shared lists (routes, menu, permissions, API routers, query keys, event kinds, seed): one line each, with the file that collects it and how a feature registers there from its own module. A feature adds its line in name order and never reorders or reformats the list.
+
 ## Components (projects with a UI)
 
 - Theme tokens: <file>. Feature code never uses raw colors, sizes or shadows.

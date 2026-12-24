@@ -1,6 +1,6 @@
 # Orchestration journal template
 
-File: `<feature-folder>/orchestration-<ts>.md`. The **status panel** at the top is rewritten every time the run changes step; the log below only grows.
+File: `<feature-folder>/orchestration-<ts>.md`, created by `scripts/journal.mjs new`, which also writes each step row (`start`, `end`); headings follow the documents language (`Etapas`, `Registro`... in Portuguese). The **status panel** at the top is rewritten every time the run changes step; the log below only grows.
 
 ```markdown
 # Orchestration: F<ID> <Feature name>
@@ -39,4 +39,4 @@ File: `<feature-folder>/orchestration-<ts>.md`. The **status panel** at the top 
 - (role return block vs git, agent type fallbacks, retried dispatches)
 ```
 
-**Time** separates active work from waiting for the human (permission prompts, questions). Take tokens and duration from each sub-agent's result when the harness reports them.
+**Time** is computed by `journal.mjs end` from the step's start line. It separates active work from waiting for the human (permission prompts, questions). Take tokens and duration from each sub-agent's result when the harness reports them.

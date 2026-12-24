@@ -67,7 +67,7 @@ Map the results onto the Coverage table: a requirement is `✓` when all its ite
 | `aborted` | The environment or a service could not run |
 | `scoped-pass` / `scoped-fail` | Scoped run results |
 
-Write `eval-report-<ts>.md` (see `reference/report-template.md`). Then update `prd_progress.json` for the feature:
+Write `eval-report-<ts>.md`, `<ts>` from `node .claude/skills/implement-and-evaluate/scripts/journal.mjs ts` (see `reference/report-template.md`). Then update `prd_progress.json` for the feature:
 - `clean` → `status: verified`, `report_path`, `failure_reason: null`;
 - `fail` or `aborted` → `status: fail`, `report_path`, a short `failure_reason`;
 - `pending` and scoped runs → only `report_path` and `updated_at`.

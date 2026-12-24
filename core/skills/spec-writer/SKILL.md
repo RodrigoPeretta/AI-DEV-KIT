@@ -54,6 +54,8 @@ While both are open, neither can wire that part: one would build against somethi
 
 Show it in a visible message with the criteria that move, and recommend it. On yes, apply it with `prd-writer refine` before writing the documents. Offer the notice of `team.md` for the other feature, claimed or not: its spec may already include the part that moved. No overlap: say so in one line.
 
+**Files in common.** Run `node .claude/skills/spec-writer/scripts/shared-files.mjs <integration> F<ID>` (after the plan is written, again with `--plan=<plan.md>`): it lists the files other open feature branches are changing and the shared lists most features changed. Where this plan touches one, the plan says so in the phase ("shared: `router.tsx`, also changed by F04"), adds only this feature's lines, registers from the feature's own module when the guideline has that pattern, and never reorders or reformats the file. A file that another open branch is rewriting goes in the understanding as a risk, with who owns that branch.
+
 ### 4. Review and confirm the understanding
 
 **Full lane: someone else looks first.** Write the understanding (scope, main behaviors, error cases, assumptions) to the scratchpad and dispatch the `plan-reviewer` agent once, with `model: opus`, its path, the feature's ID and the files of the code it will reuse. Who wrote it defends it; the reviewer looks for what breaks. Check each item against the code or the document it cites before using it, then:
@@ -70,7 +72,7 @@ Show the understanding in a visible message, in parts: scope (included and exclu
 In `docs/F<ID>-<slug>/`, in the document language, using `reference/spec-and-plan.md` and `../_shared/contract-format.md`:
 - `spec.md`: what will be built and how it fits the architecture, with its **business rules** (`R<n>`, the project's numbers) and its other requirements (`S1`, `S2`...), so they can be referenced from the contract.
 - `docs/rules.md`: add this feature's business rules, or update the ones it changes, in the format of `rules-format.md` (with `F<ID>` and the PRD's reference). The tester names their tests by those numbers, and the check blocks the delivery while one has no test.
-- `plan.md`: phases small enough for one commit each, each with its steps, files, what it reuses (components, reference files) and done criterion. Phases are ordered so each one leaves the build green.
+- `plan.md`: phases small enough for one commit each, each with its steps, files, what it reuses (components, reference files) and done criterion. Phases are ordered so each one leaves the build green. A phase that touches a file in common names it ("shared: ...", step 3b, checked with `--plan`).
 - `contract.md`: observable items per surface, the Prerequisites and the Gates.
 
 **Light lane:** `Lane: light (<reason>)` under the spec's title; plan of at most 3 phases; contract items only for the PRD acceptance criteria, the business rules and the main error of each flow, with the `kit check` gate as always. **Promote:** keep what exists and add what the full lane needs (the remaining requirements, phases and items), then run the coverage gate on the whole.

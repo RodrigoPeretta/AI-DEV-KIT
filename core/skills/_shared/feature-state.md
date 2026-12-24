@@ -12,7 +12,7 @@ Each PRD feature has a folder `docs/F<ID>-<slug>/`:
 | `review-report-<ts>.md` | orchestrator, from the reviewers' JSON | One per review run |
 | `human-check-<ts>.md` | orchestrator writes the script; `close-feature` records the outcome | |
 
-`<ts>` is an ISO-8601 UTC timestamp safe for file names: `2026-12-03T14-05-09Z`.
+`<ts>` is an ISO-8601 UTC timestamp safe for file names: `2026-12-03T14-05-09Z`. Take it from `node .claude/skills/implement-and-evaluate/scripts/journal.mjs ts`, never write it by hand.
 
 ## `docs/prd_progress.json`
 
