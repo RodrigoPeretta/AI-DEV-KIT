@@ -18,6 +18,7 @@ export const WORDS = {
     failed: f => `❌ **${f}** failed its evaluation.`,
     blocked: f => `⛔ **${f}**: merge blocked.`,
     question: (q, text, affects) => `❓ **${q}** waits for a decision: ${text}${affects ? ` (holds up ${affects})` : ''}.`,
+    merged: (f, id, n) => `🔀 **${f}**: pull request #${n} was merged; finish with \`/close-feature ${id}\`.`,
     releasable: 'Done features not yet released: /release when you want a version.',
     more: 'Every feature: /status all · one feature: /status F<ID>',
     pace: 'Pace and estimate', paceL: 'Pace', leftL: 'Left', estimateL: 'Estimate', rangeL: 'Range',
@@ -43,6 +44,7 @@ export const WORDS = {
     failed: f => `❌ **${f}** falhou na avaliação.`,
     blocked: f => `⛔ **${f}**: merge bloqueado.`,
     question: (q, text, affects) => `❓ **${q}** espera uma decisão: ${text}${affects ? ` (trava ${affects})` : ''}.`,
+    merged: (f, id, n) => `🔀 **${f}**: o PR #${n} foi mesclado; falta \`/close-feature ${id}\`.`,
     releasable: 'Há funcionalidades concluídas sem versão: /release quando quiser uma versão.',
     more: 'Todas as funcionalidades: /status all · uma funcionalidade: /status F<ID>',
     pace: 'Ritmo e estimativa', paceL: 'Ritmo', leftL: 'Falta', estimateL: 'Estimativa', rangeL: 'Faixa',
@@ -210,6 +212,7 @@ export function overview(s, W = WORDS.en, nowTs = Date.now()) {
     if (r.status === 'fail') attention.push(W.failed(named(r)));
     if (r.status === 'merge-blocked') attention.push(W.blocked(named(r)));
   }
+  for (const r of rows) if (r.mergedPr && r.status !== 'done') attention.push(W.merged(named(r), r.id, r.mergedPr));
   for (const q of s.openQuestions || []) attention.push(W.question(q.id, q.question, q.affects));
   out.push('', `**⚠️ ${W.attention}**`, '', ...(attention.length ? attention.map(a => `- ${a}`) : [W.nothingAttention]));
 

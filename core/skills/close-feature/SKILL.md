@@ -1,9 +1,11 @@
 ---
 name: close-feature
-description: "Closes a verified PRD feature after the human check: records the human's verdict, settles the feature's technical debt, writes the as-built notes, turns significant implementation rulings into TDs, promotes the feature's ADRs, proposes AGENTS.md gotchas with a recommendation for each, merges into the integration branch with the tests re-run on the merge result, marks the feature done and restarts the environment on the integration branch. Use after the human check of a verified feature ('/close-feature F02'), usually through /feature. Do NOT use before the human check, or to cut a version (release)."
+description: "Closes a verified PRD feature. In a project that merges locally, after the human check: records the human's verdict, settles the feature's technical debt, writes the as-built notes, turns significant implementation rulings into TDs, promotes the feature's ADRs, proposes AGENTS.md gotchas with a recommendation for each, merges into the integration branch with the tests re-run on the merge result, marks the feature done and restarts the environment on the integration branch. In a project that merges through pull requests (Remote: pr), deliver does the first part and opens the pull request; this skill runs after the merge: updates the integration branch, marks the feature done, cleans the branch and releases the claim. Use after the human check ('/close-feature F02'), or after the pull request was merged. Do NOT use before the human check, to open the pull request (deliver), or to cut a version (release)."
 ---
 
 # Close Feature
+
+With `Remote: pr` in `AGENTS.md`, only the section **After the pull request is merged** applies; steps 1 to 7 are run by `deliver`.
 
 Shared references: `../_shared/feature-state.md`, `../_shared/commit-format.md`, `../_shared/interaction-rules.md`, `../_shared/decision-format.md`, `../_shared/team.md`.
 
@@ -17,6 +19,8 @@ Stop and explain when:
 - the feature's status is not `verified` (show the status and the way forward);
 - the current branch is not the feature's branch, or the working tree has unrelated changes;
 - the last full evaluation report is not `clean` (light lane, `../_shared/lane.md`: the journal shows no green full gate and kit check after the last change, or the last review is not clean), or there is no `human-check-*.md`.
+
+With `Remote: pr` only the first applies, plus an approved human-check file; the current branch can be any.
 
 ## Procedure
 
@@ -70,7 +74,15 @@ On the feature branch: `docs(F<ID>): close feature` (`Agent-Role: orchestrator`)
 6. **Branch cleanup, without asking.** The feature is merged and closed: its branch has no more use. Run `node .claude/skills/close-feature/scripts/branch-cleanup.mjs <feature branch> <integration>` and report its lines. It deletes the local branch (`git branch -d`) and, when the branch was pushed, the remote one, but only when everything the branch has is already in the integration branch (or its pull request is merged with that same last commit). It never touches `main`, `master`, `develop` or the integration branch. When it keeps a branch, it says why (a commit that is not merged): show that to the user and ask; this is the only case that asks. A cleanup the tool refuses goes in the final command block (step 9). For a linked worktree, offer to remove it when it is clean.
 7. **Release the claim**: `node .claude/skills/feature/scripts/team.mjs release F<ID> --comment "<merge commit or pull request>"` (`../_shared/team.md`; prints `team: off` and does nothing for one person).
 
-With `Remote: pr` in `AGENTS.md`, do not merge locally: push the feature branch when the user agrees and give them the merge message as the pull request body. The status becomes `done` when the pull request is merged and this skill is run again; that run first switches to the integration branch and runs `node .claude/skills/feature/scripts/sync-integration.mjs <integration>`, so the merged pull request is in the local copy and the environment restarts on it; then it does items 6 and 7 (branch cleanup and claim), without asking again.
+### After the pull request is merged (`Remote: pr`)
+
+1. Find the feature's pull request: `gh pr list --head <feature branch> --state all --json number,state,mergeCommit,url`.
+   - None: "Nothing was delivered yet: run `/deliver F<ID>`." Stop.
+   - Open: "Pull request #N is not merged yet: <url>." Stop. Never merge it here.
+   - Closed without merging: say so and ask what the user wants; stop.
+2. Merged: `git switch <integration>` (from a clean tree; unrelated changes stop and ask) and `node .claude/skills/feature/scripts/sync-integration.mjs <integration>`, so the merge is in the local copy.
+3. Update the feature in `prd_progress.json` (`status: done`, `completed_at`, `updated_at`), regenerate `docs/ROADMAP.md` if the project keeps it, commit `docs(F<ID>): mark F<ID> done` (`Agent-Role: orchestrator`) and push the integration branch.
+4. Items 6 and 7 of step 8 (branch cleanup and claim, with the pull request link), then steps 8b and 9, with the pull request's merge commit.
 
 ### 8b. What runs on GitHub
 
@@ -88,6 +100,6 @@ Restart the environment on the integration branch (the project's stop, reset and
 
 ## Rules
 
-- Only this skill writes `done`, and only after an approved human check and a green re-test of the merge result.
+- Only this skill writes `done`, and only after an approved human check and a green re-test of the merge result (with a pull request: after it was merged).
 - Never force, never rewrite history, never `--no-verify`.
 - Discarding a feature branch without merging needs the user to type the branch name to confirm.

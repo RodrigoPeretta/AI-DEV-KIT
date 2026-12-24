@@ -80,7 +80,8 @@ Record the branch in `prd_progress.json`.
 | Spec present, status `pending`, `implementing`, `implemented` or `fail` | `implement-and-evaluate F<ID>` (it resumes from its journal) |
 | `implement-and-evaluate` returned `aborted` with reason `scope: ...`, or `failure_reason` starts with `orchestrator aborted: scope` (new scope found in a sync) | `spec-writer F<ID> amend`, approval, then `implement-and-evaluate F<ID> from=2 items=<new items>` |
 | Status `merge-blocked` | `implement-and-evaluate F<ID> from=6` after the user decides on the conflict |
-| Status `verified` | human check, then `close-feature F<ID>` |
+| Status `verified` | human check, then `close-feature F<ID>`; with `Remote: pr` in `AGENTS.md`, `deliver F<ID>` (opens the pull request) |
+| Status `verified`, its pull request merged | `close-feature F<ID>` |
 | Status `done` | nothing to do; show `status` |
 
 To decide whether research is needed, look for pending TDs that list the feature and ask the user one question: "Is there a technical choice still open for F<ID>?" Recommend "no" when the decisions in force and the architecture cover it.
@@ -102,12 +103,12 @@ If the user prefers to go on here, go on.
 ### 4. Human check
 
 When the feature is `verified`, the app is running and the chat shows what needs human eyes (from `implement-and-evaluate`). Wait for the user.
-- **Approved**: run `close-feature F<ID>`.
+- **Approved**: run `close-feature F<ID>`; with `Remote: pr`, run `deliver F<ID>`, and `close-feature F<ID>` after the pull request is merged.
 - **Problems found**: write each one as a finding from the human (`H-01`: what was expected, what happened, where), mark each as `look` (changes only what is seen) or `behavior`, add them to the human-check file, and run `implement-and-evaluate F<ID>`: `from=5` with the behavior findings as blocking, `from=5b` with the look ones, which the user sees and approves **before** any test is redone. Then back to the human check.
 
 ### 5. End
 
-After `close-feature`: show the status table and recommend opening a **new session** for the next feature, with the suggestion of step 1 (`/feature F<ID>`). If the user also wants a version, recommend a new session for `/release` too.
+After `deliver`: the pull request link, and that `/close-feature F<ID>` finishes once it is merged. After `close-feature`: show the status table and recommend opening a **new session** for the next feature, with the suggestion of step 1 (`/feature F<ID>`). If the user also wants a version, recommend a new session for `/release` too.
 
 ## Rules
 

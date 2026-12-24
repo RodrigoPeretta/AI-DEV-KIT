@@ -67,7 +67,7 @@ Project level (once)                         Feature level (per PRD feature)
 5. **Build.** The tester writes failing tests first. The developer implements until they pass and may not weaken the tester's tests (disagreements go back to the tester and, if needed, to the human).
 6. **Verify.** The evaluator checks the contract against the running application. A general reviewer looks at the code (quality, architecture, tests and scope) and a security reviewer joins when the change calls for it; a skeptical verifier confirms each serious finding before it counts. Fixes run in **proportional cycles**: a small local fix re-checks only what it touched; the full cycle runs for large changes and once before the human check.
 7. **Human check.** The application is left running. The chat shows only what needs human eyes (visual details, UX, deviations from the spec, what the evaluator could not check); the full script is saved to a file.
-8. **Integrate.** `close-feature` records the human check, writes the as-built notes, confirms the feature's ADRs, proposes new gotchas for `AGENTS.md`, merges into the integration branch and marks the feature `done`.
+8. **Integrate.** `close-feature` records the human check, writes the as-built notes, confirms the feature's ADRs, proposes new gotchas for `AGENTS.md`, merges into the integration branch and marks the feature `done`. When features reach the integration branch through pull requests, `deliver` does the first part and opens the pull request, and `close-feature` runs after the merge.
 
 **Release.** `/release` runs the full regression on the integration branch, writes the changelog and the semantic version from the commit history, waits for human approval, merges into `main` and tags the version.
 

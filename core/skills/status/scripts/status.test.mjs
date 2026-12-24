@@ -252,5 +252,19 @@ check('stack: permission staged but not installed', () => {
   assert.deepStrictEqual([s.ok, s.permissions], [false, ['Bash(y)']]);
 });
 
+check('pull requests: verified asks for /deliver, a merged one for /close-feature', () => {
+  const verified = () => ({ ...f('verified', [], 1, 'Item bank'), slug: 'item-bank' });
+  assert.strictEqual(computeStatus({ progress: progress({ F07: verified() }) }).features[0].next, 'human check, then /close-feature F07');
+  assert.strictEqual(computeStatus({ progress: progress({ F07: verified() }), remotePr: true, merged: {} }).features[0].next, 'human check, then /deliver F07');
+  const s = computeStatus({ progress: progress({ F07: verified() }), remotePr: true, merged: { 'f07-item-bank': 14, 'f03-people': 12 } });
+  assert.deepStrictEqual([s.features[0].next, s.features[0].mergedPr], ['/close-feature F07', 14]);
+  assert.match(overview(s, WORDS.pt, NOW), /🔀 \*\*Item bank \(F07\)\*\*: o PR #14 foi mesclado; falta `\/close-feature F07`/);
+  const claimed = computeStatus({ progress: progress({ F07: verified() }), remotePr: true, merged: { 'f07-other-name': 9 },
+    claims: [{ feature: 'F07', login: 'ana', branch: 'f07-other-name' }], me: 'ana' });
+  assert.strictEqual(claimed.features[0].mergedPr, 9);
+  const done = computeStatus({ progress: progress({ F07: { ...verified(), status: 'done' } }), remotePr: true, merged: { 'f07-item-bank': 14 } });
+  assert.doesNotMatch(overview(done, WORDS.en, NOW), /🔀/);
+});
+
 console.log(fail ? `\n${fail} failure(s)` : '\nall passed');
 process.exit(fail ? 1 : 0);

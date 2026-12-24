@@ -117,7 +117,7 @@ export function planStatus(plan, testTexts = []) {
   return { stage: 'plan', title, approved, next, rules, deliveries, features: [], openQuestions: [] };
 }
 
-export function computeStatus({ progress, prd, plan, testTexts, branch, aheadOfMain, claims = null, me = null }) {
+export function computeStatus({ progress, prd, plan, testTexts, branch, aheadOfMain, claims = null, me = null, remotePr = false, merged = null }) {
   if (!progress && plan) return { ...planStatus(plan, testTexts), branch };
   if (!progress) return { stage: 'start', next: '/start-project', features: [], openQuestions: [] };
   const feats = progress.features || {};
@@ -133,7 +133,8 @@ export function computeStatus({ progress, prd, plan, testTexts, branch, aheadOfM
     let ready = false, next = '';
     if (f.status === 'done') next = '';
     else if (claim && claim.login !== me) next = `in progress by ${claim.login}`;
-    else if (f.status === 'verified') next = `human check, then /close-feature ${id}`;
+    else if (f.status === 'verified' && mergedPr(merged, id, f, claim)) next = `/close-feature ${id}`;
+    else if (f.status === 'verified') next = `human check, then /${remotePr ? 'deliver' : 'close-feature'} ${id}`;
     else if (['implementing', 'implemented', 'fail', 'merge-blocked'].includes(f.status)) next = `/feature ${id} (resume)`;
     else if (outline.has(id)) next = 'outline: /prd-writer refine';
     else if (questions.length) next = `open questions ${questions.join(', ')}: /prd-writer refine`;
@@ -141,6 +142,7 @@ export function computeStatus({ progress, prd, plan, testTexts, branch, aheadOfM
     else { ready = true; next = `/feature ${id}`; }
     return { id, name: f.name, wave: f.wave ?? '', depends_on: deps, status: f.status, icon: ICON[f.status] || '?', ready, next, branch: f.branch || null, lane: f.lane || null, who: claim?.login || null,
       slug: f.slug || null, since: claim?.since || null, sinceTs: claim?.createdAt ? Date.parse(claim.createdAt) || null : null, whoName: claim?.name || null, url: claim?.url || null, claimBranch: claim?.branch || null,
+      mergedPr: f.status === 'verified' ? mergedPr(merged, id, f, claim) : null,
       active: f.status !== 'done' && (IN_FLIGHT.includes(f.status) || Boolean(claim)),
       stage: claim && claim.login !== me ? claim.stage || 'in progress' : IN_FLIGHT.includes(f.status) ? f.status : null };
   }).sort((a, b) => (a.wave - b.wave) || a.id.localeCompare(b.id, undefined, { numeric: true }));
@@ -281,6 +283,26 @@ export function detail(s, id, info = {}, T = TEXT.en) {
   return lines.join('\n');
 }
 
+/**
+ * The pull request merged from a feature's branch, when the project merges through pull requests:
+ * its number, or null. `merged` maps a head branch to the number of its merged pull request.
+ */
+export function mergedPr(merged, id, f, claim) {
+  if (!merged) return null;
+  const names = [claim?.branch, f.branch, f.slug && `${id.toLowerCase()}-${f.slug}`].filter(Boolean);
+  for (const n of names) if (merged[n]) return merged[n];
+  return null;
+}
+
+/** Merged pull requests by head branch ({} without gh or offline). */
+function mergedPulls() {
+  try {
+    const out = execFileSync('gh', ['pr', 'list', '--state', 'merged', '--limit', '100', '--json', 'number,headRefName', '-q', '.[] | "\\(.headRefName)|\\(.number)"'],
+      { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 20000, windowsHide: true });
+    return Object.fromEntries(out.split('\n').filter(Boolean).map(l => { const [b, n] = l.split('|'); return [b, Number(n)]; }));
+  } catch { return {}; }
+}
+
 /** Who claimed what, when a team works on GitHub; {} when off, offline or gh is missing. */
 function teamClaims(integration = 'develop') {
   if ((process.env.AI_DEV_KIT_TEAM || '').toLowerCase() === 'off') return {};
@@ -328,13 +350,17 @@ export function collect() {
     : [];
   const ahead = git('rev-list', '--count', `main..${progress?.integration_branch || 'develop'}`);
   const { claims, me } = progress ? teamClaims(progress.integration_branch || 'develop') : {};
-  const s = computeStatus({ progress, prd: read('docs/PRD.md'), plan, testTexts, branch: git('branch', '--show-current'), aheadOfMain: Number(ahead) > 0, claims, me });
+  const agents = read('AGENTS.md');
+  const remotePr = /Remote:\s*\**\s*pr\b/i.test(agents || '');
+  const verified = Object.values(progress?.features || {}).some(f => f.status === 'verified');
+  const merged = remotePr && verified ? mergedPulls() : null;
+  const s = computeStatus({ progress, prd: read('docs/PRD.md'), plan, testTexts, branch: git('branch', '--show-current'), aheadOfMain: Number(ahead) > 0, claims, me, remotePr, merged });
   if (s.stage === 'features') {
     s.stack = checkStack(root);
     // My own claimed feature before the build: the spec here tells the stage.
     for (const r of s.features) if (r.active && !r.stage) r.stage = stageOf(r.id, raw, localDocs(r.id));
   }
-  s.lang = docLang(read('AGENTS.md'));
+  s.lang = docLang(agents);
   if (s.stage === 'features' && !args.includes('--json')) enrich(s, progress);
   return s;
 }
@@ -418,7 +444,7 @@ export function collectDetail(s, id) {
   const local = latest(localDocs(r.id));
   const theirs = r.who && r.who !== s.me;
   if (local && !theirs) return { branch: r.claimBranch || r.branch, journal: read(local) };
-  const ref = [theirs && r.claimBranch && `origin/${r.claimBranch}`, r.claimBranch, r.branch, r.slug && `f${r.id.toLowerCase()}-${r.slug}`]
+  const ref = [theirs && r.claimBranch && `origin/${r.claimBranch}`, r.claimBranch, r.branch, r.slug && `${r.id.toLowerCase()}-${r.slug}`]
     .filter(Boolean).find(x => git('rev-parse', '--verify', '-q', x) !== null);
   if (ref) {
     const f = latest((git('ls-tree', '-r', '--name-only', ref, '--', 'docs') || '').split('\n'));

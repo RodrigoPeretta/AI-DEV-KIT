@@ -153,7 +153,7 @@ Usually there is nothing new since step 3b. Run the sync of step 3b again; if th
 2. The steps table from the journal (role, result, time, tokens).
 3. Fallbacks to `general-purpose`, discrepancies found, investigations and how each ended.
 4. The human check (as in step 8.4).
-5. Next step: "Check the app, then run `/close-feature F<ID>`" (or the blocking reason).
+5. Next step: "Check the app, then run `/close-feature F<ID>`" (`/deliver F<ID>` with `Remote: pr` in `AGENTS.md`), or the blocking reason.
 
 ## Rules
 

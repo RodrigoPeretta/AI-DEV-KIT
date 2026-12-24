@@ -1,6 +1,6 @@
 # Interaction rules (shared reference)
 
-Every skill that talks with the user (`start-project`, `prd-writer`, `architect`, `project-base`, `research`, `decide`, `spec-writer`, `close-feature`, `release`) follows these rules.
+Every skill that talks with the user (`start-project`, `prd-writer`, `architect`, `project-base`, `research`, `decide`, `spec-writer`, `deliver`, `close-feature`, `release`) follows these rules.
 
 ## Language
 

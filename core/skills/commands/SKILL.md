@@ -42,7 +42,8 @@ Example, `/commands status`:
 | | `/status` | where the project stands: progress, who is on what, what needs attention, estimate |
 | | `/status F03` | one feature in detail, with the steps of its journal |
 | | `/status all` | every feature, one table per wave |
-| | `/close-feature F03` | after your human check: records it, merges (or opens the PR) and cleans the branch |
+| | `/deliver F03` | with pull requests only, after your human check: records it and opens the pull request |
+| | `/close-feature F03` | after your human check: records it, merges and cleans the branch. With pull requests: after the merge, marks it done and cleans the branch |
 | **Decisions** | `/decide <what changed>` | a technical decision changed or is missing |
 | | `/prd-writer refine` | the scope changed: features, criteria, open questions |
 | | `/research F03` | a technical choice of a feature is still open |
