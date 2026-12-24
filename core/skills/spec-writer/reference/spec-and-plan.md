@@ -29,6 +29,7 @@ Testable statements. The contract's Coverage table references them.
 - **Components:** modules, routes, jobs and their responsibilities (paths and exported names the tests will import).
 - **Data:** entities and fields added or changed, constraints, migrations.
 - **Interfaces:** request and response shapes, events, error codes.
+- **Screens** (when the feature has any): for each, its page model (`.claude/skills/_shared/visual.md`, part 2) or the layout it uses instead, its field groups, its primary action, its destructive actions, and what it shows when loading, empty and on error.
 - **Decisions applied:** <TD refs and what they imply here>.
 
 ## 5. Testing strategy

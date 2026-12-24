@@ -88,7 +88,7 @@ Run `node validate.mjs` before every commit. Commits follow the kit's own format
 ## Credits
 
 - Three hooks in `core/hooks/ecc/` come from [ECC](https://github.com/affaan-m/ECC) (MIT, license kept in that folder), with small patches marked in the code.
-- Ideas borrowed and rewritten: [obra/superpowers](https://github.com/obra/superpowers) (verification before completion, worktree handling, systematic debugging) and [mattpocock/skills](https://github.com/mattpocock/skills) (bug diagnosis).
+- Ideas borrowed and rewritten: [obra/superpowers](https://github.com/obra/superpowers) (verification before completion, worktree handling, systematic debugging) [mattpocock/skills](https://github.com/mattpocock/skills) (bug diagnosis), and [whawkinsiv/solo-founder-skills](https://github.com/whawkinsiv/solo-founder-skills) and [anthropics/skills](https://github.com/anthropics/skills) (visual rules for screens).
 
 ## License
 

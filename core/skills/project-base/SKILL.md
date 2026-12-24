@@ -7,7 +7,7 @@ description: "Proposes the project's foundation as ONE document for block approv
 
 Tooling and foundation choices are many, mostly standard for a given stack, and some are expensive to change later (folder layout). They are always decided through **one proposal document** that the user approves in a block, whatever the depth setting.
 
-Shared references: `../_shared/decision-format.md`, `../_shared/interaction-rules.md`, `../_shared/prd-format.md`. What F00 must deliver and prove: `reference/stack-checklist.md`. Stack notes from earlier projects: `reference/stacks/` (read the one matching the decided stack, if any, and carry its lessons into the proposal and the Gotchas).
+Shared references: `../_shared/decision-format.md`, `../_shared/interaction-rules.md`, `../_shared/prd-format.md`, `../_shared/visual.md` (products with screens). What F00 must deliver and prove: `reference/stack-checklist.md`. Stack notes from earlier projects: `reference/stacks/` (read the one matching the decided stack, if any, and carry its lessons into the proposal and the Gotchas).
 
 ## Input
 
@@ -37,7 +37,8 @@ In the document language. Start with a **summary table**, then one short section
 | Dead code | Tool and what it checks |
 | Tests | Unit, integration, end to end: runners, folders, how integration tests get a database, factories, fixtures path |
 | Browser tool | What the evaluator uses to drive the UI, and how it is installed |
-| UI base (products with screens) | Component library, theme tokens (colors, type, spacing, radius), the base components F00 builds and the page shell. The visual identity can come later: with tokens and base components it is a change of values |
+| UI base (products with screens) | Component library, theme tokens (colors, type, spacing, radius), the base components F00 builds and the page shell |
+| Visual direction (products with screens) | Two or three directions in plain words, each with its palette, for the user to pick one (`../_shared/visual.md`, part 1). The page pieces and the three page models F00 builds (part 2). The identity can change later as token values; the areas being told apart cannot wait |
 | Reference files | One real, working file of each kind the features will repeat (page, endpoint, use case, data access, each test level). Agents copy what exists, so the first one sets the standard |
 | Git hooks | Pre-commit (`check:commit`) and commit-msg (the kit's `.claude/hooks/commit-msg.js`), and the hook manager. They must be **active after a fresh clone and install**, not only configured |
 | CI | Only if there is a remote: what runs on push and on pull requests |
@@ -68,6 +69,7 @@ On approval:
    - a bad commit is rejected by both git hooks (proven by trying one);
    - the browser tool opens the app;
    - with screens: the base components and theme tokens exist, the home page uses them, and the gate rejects a raw color in feature code;
+   - with screens: the chosen direction is in the tokens, a token test proves text contrast and area separation, and the page pieces and the three page models exist, each model used by a real page;
    - the guideline's "Copy from" column points to a reference file for each kind;
    - the health URL answers, locally and, when the project is hosted, at the public address; every workflow has run green once;
    - the guideline and permissions in `stack/` match what was built, and the permissions are installed;

@@ -36,6 +36,7 @@ Layers and what may import what: link the TD and the gate that enforces it.
 
 - Theme tokens: <file>. Feature code never uses raw colors, sizes or shadows.
 - Base components: <list and folder>. Reuse first; extend second; create only when neither works.
+- Page pieces and models: <folder>. Every screen uses a page model (list, detail, form) or its spec names another layout. Rules: `.claude/skills/_shared/visual.md`.
 
 ## Code
 

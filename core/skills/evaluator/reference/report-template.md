@@ -38,6 +38,9 @@ File: `<feature-folder>/eval-report-<ts>.md`
 ## Items needing the human
 - MANUAL: UI-ACCOUNT-07 (visual identity)
 - Interpreted (`*`): E2E-SIGNUP-01 — "interpreted as: ..."
+
+## Visual observations (do not fail the run)
+- Order list, filters: the date filter and the status filter are not aligned on one edge (rule 6)
 ```
 
 The chat summary repeats only the header, the failed and `⊘` requirements, the failed items with their cause, the coverage gaps and the report path.

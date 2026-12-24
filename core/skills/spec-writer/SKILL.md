@@ -5,7 +5,7 @@ description: "Writes a PRD feature's spec.md, plan.md and contract.md from the P
 
 # Spec Writer
 
-Shared references: `../_shared/contract-format.md`, `../_shared/decision-format.md`, `../_shared/prd-format.md`, `../_shared/interaction-rules.md`, `../_shared/rules-format.md`, `../_shared/team.md`. Templates: `reference/spec-and-plan.md`.
+Shared references: `../_shared/contract-format.md`, `../_shared/decision-format.md`, `../_shared/prd-format.md`, `../_shared/interaction-rules.md`, `../_shared/rules-format.md`, `../_shared/team.md`, `../_shared/visual.md` (features with screens). Templates: `reference/spec-and-plan.md`.
 
 ## Input
 
