@@ -196,8 +196,11 @@ export function overview(s, W = WORDS.en, nowTs = Date.now()) {
   else {
     out.push(`| | ${W.id} | ${W.feature} | ${W.who} | ${W.stage} | ${W.ago} |`, '|---|---|---|---|---|---|');
     for (const r of active) {
-      const icon = /spec/.test(r.stage || '') ? '📝' : '🔨';
-      out.push(`| ${icon} | ${r.id} | ${r.name} | ${whoOf(r)} | ${stageCell(W, r)} | ${agoText(W, r.sinceTs ? nowTs - r.sinceTs : null)} |`);
+      // Started, but a dependency is not done yet: it waits, it is not being built.
+      const waits = (r.next || '').startsWith('waits for') && r.blockedBy?.length;
+      const icon = waits ? '⏳' : /spec/.test(r.stage || '') ? '📝' : '🔨';
+      const cell = waits ? `${stageCell(W, r)} · ${W.missing.toLowerCase()} ${list(W, r.blockedBy)}` : stageCell(W, r);
+      out.push(`| ${icon} | ${r.id} | ${r.name} | ${whoOf(r)} | ${cell} | ${agoText(W, r.sinceTs ? nowTs - r.sinceTs : null)} |`);
     }
   }
 

@@ -266,5 +266,23 @@ check('pull requests: verified asks for /deliver, a merged one for /close-featur
   assert.doesNotMatch(overview(done, WORDS.en, NOW), /🔀/);
 });
 
+check('a started feature whose dependency is not done waits, it is not resumed', () => {
+  // Planning found that F14 needs code F09 creates: F09 went into depends_on.
+  const p = progress({ F01: f('done', [], 1), F09: f('pending', ['F01'], 2), F14: { ...f('pending', ['F01', 'F09'], 2), branch: 'f14-x' } });
+  const s = computeStatus({ progress: p, claims: [{ ...claimed('F14', 'ana'), stage: 'implementing' }, claimed('F09', 'bia')], me: 'ana' });
+  const r = s.features.find(x => x.id === 'F14');
+  assert.strictEqual(r.next, 'waits for F09');
+  assert.strictEqual(s.next, 'waits for F09');
+  assert.match(pick(s, TEXT.pt), /\| ⏳ \| F14 \|[^\n]*espera F09/);
+  assert.match(render(s, { T: TEXT.pt }), /\| ⏳ \| F14 \|/);
+  assert.match(overview(s, WORDS.pt, '2026-12-29T00:00:00Z'), /\| ⏳ \| F14 \|[^\n]*falta F09/);
+  const implementing = computeStatus({ progress: progress({ F09: f('pending'), F14: f('implementing', ['F09']) }) });
+  assert.strictEqual(implementing.next, 'waits for F09');
+});
+check('a dependency built against a stub does not block', () => {
+  const s = computeStatus({ progress: progress({ F09: f('pending'), F14: { ...f('pending', ['F09']), stubs: ['F09'] } }) });
+  assert.strictEqual(s.features.find(x => x.id === 'F14').next, '/feature F14');
+});
+
 console.log(fail ? `\n${fail} failure(s)` : '\nall passed');
 process.exit(fail ? 1 : 0);

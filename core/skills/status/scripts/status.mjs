@@ -127,12 +127,14 @@ export function computeStatus({ progress, prd, plan, testTexts, branch, aheadOfM
   const done = id => feats[id]?.status === 'done';
   const rows = Object.entries(feats).map(([id, f]) => {
     const deps = f.depends_on || [];
-    const blockedBy = deps.filter(d => !done(d));
+    // A dependency built against a stub (the user's choice, recorded in `stubs`) does not block.
+    const blockedBy = deps.filter(d => !done(d) && !(f.stubs || []).includes(d));
     const questions = openQuestions.filter(q => q.affects.split(/[,\s]+/).includes(id)).map(q => q.id);
     const claim = claims?.find(c => c.feature === id) || null;
     let ready = false, next = '';
     if (f.status === 'done') next = '';
     else if (claim && claim.login !== me) next = `in progress by ${claim.login}`;
+    else if (blockedBy.length && f.status !== 'verified') next = `waits for ${blockedBy.join(', ')}`;
     else if (f.status === 'verified' && mergedPr(merged, id, f, claim)) next = `/close-feature ${id}`;
     else if (f.status === 'verified') next = `human check, then /${remotePr ? 'deliver' : 'close-feature'} ${id}`;
     else if (['implementing', 'implemented', 'fail', 'merge-blocked'].includes(f.status)) next = `/feature ${id} (resume)`;
@@ -140,7 +142,7 @@ export function computeStatus({ progress, prd, plan, testTexts, branch, aheadOfM
     else if (questions.length) next = `open questions ${questions.join(', ')}: /prd-writer refine`;
     else if (blockedBy.length) next = `waits for ${blockedBy.join(', ')}`;
     else { ready = true; next = `/feature ${id}`; }
-    return { id, name: f.name, wave: f.wave ?? '', depends_on: deps, status: f.status, icon: ICON[f.status] || '?', ready, next, branch: f.branch || null, lane: f.lane || null, who: claim?.login || null,
+    return { id, name: f.name, wave: f.wave ?? '', depends_on: deps, blockedBy, status: f.status, icon: ICON[f.status] || '?', ready, next, branch: f.branch || null, lane: f.lane || null, who: claim?.login || null,
       slug: f.slug || null, since: claim?.since || null, sinceTs: claim?.createdAt ? Date.parse(claim.createdAt) || null : null, whoName: claim?.name || null, url: claim?.url || null, claimBranch: claim?.branch || null,
       mergedPr: f.status === 'verified' ? mergedPr(merged, id, f, claim) : null,
       active: f.status !== 'done' && (IN_FLIGHT.includes(f.status) || Boolean(claim)),
@@ -150,7 +152,7 @@ export function computeStatus({ progress, prd, plan, testTexts, branch, aheadOfM
   // Mine first: a feature in flight here, or one I claimed that is still at its spec.
   const inFlight = rows.find(r => IN_FLIGHT.includes(r.status))
     || rows.find(r => r.active && r.who && r.who === me && r.status !== 'done');
-  if (inFlight && !IN_FLIGHT.includes(inFlight.status)) inFlight.next = `/feature ${inFlight.id} (resume)`;
+  if (inFlight && !IN_FLIGHT.includes(inFlight.status) && !inFlight.blockedBy.length) inFlight.next = `/feature ${inFlight.id} (resume)`;
   const firstReady = rows.find(r => r.ready);
   let next;
   if (inFlight) next = inFlight.next;
@@ -177,7 +179,7 @@ export function render(s, { who = true, T = TEXT.en } = {}) {
   for (const r of s.features) {
     const theirs = r.who && r.who !== s.me && r.status !== 'done';
     const status = theirs ? r.stage || 'in progress' : r.active && r.stage ? r.stage : r.status;
-    const icon = !theirs && !r.active ? r.icon : ICON[status] || (/spec/.test(status) ? '📝' : ICON.implementing);
+    const icon = !theirs && !r.active ? r.icon : r.next.startsWith('waits for') ? '⏳' : ICON[status] || (/spec/.test(status) ? '📝' : ICON.implementing);
     lines.push(`| ${icon} | ${r.id} | ${r.name} | ${r.wave} | ${r.depends_on.join(', ') || '-'} | ${stageText(T, status)}${r.ready && !r.active ? ` (${T.readyMark})` : ''} | ${r.lane || '-'} |${showWho ? ` ${r.who || '-'} |` : ''} ${nextText(T, r.next)} |`);
   }
   lines.push(...footer(s, T));
@@ -234,6 +236,7 @@ export function pick(s, T = TEXT.en) {
       icon = /spec/.test(r.stage || '') ? '📝' : '🔨';
       const who = r.who ? (r.who === s.me ? `${r.who} (${T.you})` : r.who) : null;
       text = who ? T.by(stageText(T, r.stage || 'in progress'), who) : stageText(T, r.stage || 'in progress');
+      if (r.next.startsWith('waits for')) { icon = '⏳'; text += ` · ${T.waitsFor} ${list(T, r.blockedBy)}`; }
     } else if (g === 2) { icon = '🟢'; text = T.readyToStart; }
     else if (r.next.startsWith('waits for')) text = `${T.waitsFor} ${list(T, r.next.replace('waits for ', '').split(', '))}`;
     else if (r.next.startsWith('outline')) text = T.outline;

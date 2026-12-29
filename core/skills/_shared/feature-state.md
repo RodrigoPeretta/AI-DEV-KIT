@@ -42,6 +42,8 @@ Each PRD feature has a folder `docs/F<ID>-<slug>/`:
 }
 ```
 
+`depends_on` is the only place a dependency counts: `status`, `feature` and the build read it, never the spec text. A dependency found while writing the spec is added here (`spec-writer`). `stubs` (optional, a list of IDs): dependencies the user chose to build against a stub of; they do not block.
+
 **Statuses and who writes them**
 
 | Status | Meaning | Written by |

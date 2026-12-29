@@ -20,6 +20,8 @@ Stop and explain when:
 - a dependency is not `done` and the user did not choose to work against a stub of it;
 - the folder already has a spec and `regenerate` was not given: ask.
 
+**A dependency found while writing.** When the spec needs something another feature creates (a module, a library, a shared piece), or the user decides this feature waits for another one, add that feature to `depends_on` in `prd_progress.json` and to the "Depends on" column of the PRD table, in the same commit as the spec, and say it in the approval message ("F<ID> waits for F<other>: the build starts after it is `done`"). The spec text alone is not enough: `status`, `feature` and the build read only `depends_on`. If the user chooses to build against a stub of it instead, record the ID in `stubs` of the feature in `prd_progress.json` and, in the spec, the stub and what replaces it later.
+
 ### 2. Load
 
 - The feature in the PRD (story, capabilities, experience, errors, provides, acceptance criteria) and the cross-feature criteria it owns.

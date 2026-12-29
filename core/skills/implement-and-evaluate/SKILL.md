@@ -41,6 +41,7 @@ After each role returns, **check the work, not the summary** (`../_shared/role-p
 ### 1. Preflight
 
 1. Resolve the feature folder (`spec.md`, `plan.md`, `contract.md` required) and the integration branch (`integration_branch` in `prd_progress.json`, else the `Integration` line of `AGENTS.md`, else `main`).
+   **Dependencies.** Every feature in `depends_on` is `done` in the integration branch's `prd_progress.json`, except those in `stubs`. If one is not, or the spec or the plan says the build waits for a feature that is not `done`, stop before any branch work and return `aborted` with reason `waiting: F<other>`; in the second case, also add it to `depends_on` (the spec-writer missed it), so `status` shows the feature waiting.
 2. **Branch.** If you are in a linked worktree (`git rev-parse --git-dir` differs from `--git-common-dir`), stay where you are. Otherwise:
    - on the integration branch: create `f<id>-<slug>` from it (or switch to it if it exists) and commit the feature's pending documents (spec, plan, contract, new decisions) as `docs(F<ID>): add spec, plan and contract` (`Agent-Role: orchestrator`);
    - on this feature's branch: continue;
