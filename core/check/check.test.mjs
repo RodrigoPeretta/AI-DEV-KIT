@@ -133,6 +133,27 @@ check('CI advice: what the project workflows miss of item 18', () => {
   gen.run('--github');
   assert.deepStrictEqual(ciAdvice(gen.dir), []);
 });
+check('--steps runs only the steps named; a group runs at the same time', () => {
+  const wait = n => `node -e "setTimeout(() => console.log('${n} passed'), 1500)"`;
+  const p = project({ '.claude/check.json': JSON.stringify({ language: 'en', steps: [
+    { name: 'Fast', run: 'node -e "0"', dir: '.' },
+    { name: 'A', run: wait(1), dir: '.', group: 'tests' },
+    { name: 'B', run: wait(2), dir: '.', group: 'tests' },
+    { name: 'Bad', run: 'node -e "process.exit(3)"', dir: '.' },
+  ] }) });
+  let r = p.run('--ci', '--steps=Fast');
+  assert.strictEqual(r.code, 0, r.out); assert.match(r.out, /Fast/); assert.doesNotMatch(r.out, /Bad|Secrets/);
+  const t0 = Date.now();
+  r = p.run('--ci', '--steps=A,B');
+  assert.strictEqual(r.code, 0, r.out); assert.ok(Date.now() - t0 < 2900, `took ${Date.now() - t0} ms`);
+  assert.ok(r.out.indexOf(' A ') < r.out.indexOf(' B '), r.out);
+  r = p.run('--ci', '--steps=Fast', '--kit');
+  assert.match(r.out, /Secrets/);
+  assert.strictEqual(p.run('--ci', '--steps=Nope').code, 1);
+  assert.strictEqual(p.run('--ci').code, 1);
+  r = p.run('--ci', '--twin');
+  assert.strictEqual(r.code, 0); assert.match(r.out, /everything runs/);
+});
 check('secrets: files not committed, and .env', () => {
   const p = project({ 'a.ts': '1', '.gitignore': 'ignored.ts' });
   p.put('new.ts', KEY); p.put('ignored.ts', KEY); p.put('.env', 'A=1'); p.put('.env.example', 'A='); p.put('a.ts', KEY);

@@ -8,6 +8,13 @@
 //   node .claude/check.mjs --github   create .github/workflows/check.yml
 //   node .claude/check.mjs --setup    install the project's dependencies (used by the workflow)
 //   node .claude/check.mjs --accept   PEOPLE ONLY: the problems that exist now stop blocking
+//   --steps=<name>,<name>             only these steps of check.json (a CI job of a split gate); add --kit
+//                                     for the kit's own checks (rules, secrets, dependencies), which then run alone
+//   --ci --twin                       only says whether a commit with the same code already passed in CI
+//                                     (same=<sha> in GITHUB_OUTPUT), so a split gate can skip its jobs;
+//                                     CHECK_JOB names the job whose success counts (the last job of the gate)
+// In check.json, consecutive steps with the same "group" run at the same time; "minutes" (default 20)
+// is the time limit of a step.
 //
 // .claude/check.json        what to run; the team edits it
 // .claude/check-known.json  problems that were already there; they do not block. It only shrinks:
@@ -16,7 +23,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { readRules, prove } from './rules.mjs';
 
@@ -35,7 +42,7 @@ const TEXT = {
     none: 'this project has none', stale: 'cites files that no longer exist; update it', detected: 'new check found in the project; add it with --update',
     good: 'CAN BE DELIVERED', bad: 'CANNOT BE DELIVERED', more: 'more', nothing: 'no check found for this project: write them in ' + CONFIG,
     created: 'created ' + CONFIG, recorded: 'problems that were already there recorded in ' + KNOWN,
-    twin: 'same code as {sha}, which already passed in CI: nothing to run again',
+    twin: 'same code as {sha}, which already passed in CI: nothing to run again', noTwin: 'no commit with the same code passed in CI: everything runs',
     dirty: 'there are changes not committed, so existing problems could not be told from new ones. Commit or set them aside and run again, or a person runs --accept.',
   },
   pt: {
@@ -48,7 +55,7 @@ const TEXT = {
     none: 'não existe neste projeto', stale: 'cita arquivos que não existem mais; atualize', detected: 'verificação nova no projeto; inclua com --update',
     good: 'PODE ENTREGAR', bad: 'NÃO PODE ENTREGAR', more: 'a mais', nothing: 'nenhuma verificação encontrada: escreva em ' + CONFIG,
     created: CONFIG + ' criado', recorded: 'problemas que já existiam registrados em ' + KNOWN,
-    twin: 'mesmo código de {sha}, que já passou no CI: nada para rodar de novo',
+    twin: 'mesmo código de {sha}, que já passou no CI: nada para rodar de novo', noTwin: 'nenhum commit com o mesmo código passou no CI: tudo roda',
     dirty: 'há alterações sem commit, então não dá para separar os problemas antigos dos novos. Faça commit ou guarde-as e rode de novo, ou uma pessoa roda --accept.',
   },
 };
@@ -345,16 +352,47 @@ export function scanSecrets(root) {
 
 // ---------------------------------------------------------------- running
 
+// Some tools on Windows break with a lower case drive letter (the VS Code terminal uses one).
+const drive = cwd => cwd.replace(/^[a-z]:/, d => d.toUpperCase());
+const shellEnv = () => ({ ...process.env, CI: process.env.CI || '1', NO_COLOR: '1', FORCE_COLOR: '0', DOTNET_CLI_UI_LANGUAGE: 'en', VSLANG: '1033',
+  // .NET leaves build servers running that hold the output open: the check would wait for them.
+  MSBUILDDISABLENODEREUSE: '1', DOTNET_CLI_USE_MSBUILD_SERVER: '0', UseSharedCompilation: 'false' });
+
 function shell(run, cwd, quiet, minutes = 20) {
-  // Some tools on Windows break with a lower case drive letter (the VS Code terminal uses one).
   const r = spawnSync(run, {
-    shell: true, cwd: cwd.replace(/^[a-z]:/, d => d.toUpperCase()), encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, timeout: Math.round(Math.max(1, minutes) * 60000),
-    stdio: quiet ? ['ignore', 'pipe', 'pipe'] : ['ignore', 'inherit', 'inherit'],
-    env: { ...process.env, CI: process.env.CI || '1', NO_COLOR: '1', FORCE_COLOR: '0', DOTNET_CLI_UI_LANGUAGE: 'en', VSLANG: '1033',
-      // .NET leaves build servers running that hold the output open: the check would wait for them.
-      MSBUILDDISABLENODEREUSE: '1', DOTNET_CLI_USE_MSBUILD_SERVER: '0', UseSharedCompilation: 'false' },
+    shell: true, cwd: drive(cwd), encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, timeout: Math.round(Math.max(1, minutes) * 60000),
+    stdio: quiet ? ['ignore', 'pipe', 'pipe'] : ['ignore', 'inherit', 'inherit'], env: shellEnv(),
   });
   return { code: r.status ?? 1, out: r.stdout || '', all: `${r.stdout || ''}\n${r.stderr || ''}${r.error ? `\n${r.error.message}` : ''}` };
+}
+
+/** The same as shell(), quiet, without blocking: for the steps of a group, which run at the same time. */
+function shellAsync(run, cwd, minutes = 20) {
+  return new Promise(resolve => {
+    const c = spawn(run, { shell: true, cwd: drive(cwd), stdio: ['ignore', 'pipe', 'pipe'], env: shellEnv() });
+    let so = '', se = '';
+    c.stdout.on('data', d => { so += d; });
+    c.stderr.on('data', d => { se += d; });
+    const timer = setTimeout(() => { se += `\ntimed out after ${minutes} min`; c.kill(); }, Math.round(Math.max(1, minutes) * 60000));
+    c.on('error', e => { se += `\n${e.message}`; });
+    c.on('close', code => { clearTimeout(timer); resolve({ code: code ?? 1, out: so, all: `${so}\n${se}` }); });
+  });
+}
+
+/** Runs the steps in order; consecutive steps with the same "group" run at the same time. Results keep the order. */
+export async function runSteps(steps, root) {
+  const out = [];
+  for (let i = 0; i < steps.length;) {
+    let j = i + 1;
+    while (steps[i].group && j < steps.length && steps[j].group === steps[i].group) j++;
+    const batch = steps.slice(i, j);
+    const dir = s => path.join(root, s.dir || '.');
+    const rs = batch.length === 1 ? [shell(batch[0].run, dir(batch[0]), true, batch[0].minutes)]
+      : await Promise.all(batch.map(s => shellAsync(s.run, dir(s), s.minutes)));
+    batch.forEach((s, k) => out.push([s, rs[k]]));
+    i = j;
+  }
+  return out;
 }
 
 /** Packages with a known serious vulnerability, or null when it could not be found out. */
@@ -384,10 +422,11 @@ export function twins(root, before) {
   });
 }
 
-/** In GitHub Actions: a commit with the same code whose job of this name already passed. Needs GH_TOKEN and the
+/** In GitHub Actions: a commit with the same code whose job of this name (CHECK_JOB, else this job) already passed. Needs GH_TOKEN and the
  *  permission checks: read; without them, or on any error, nothing is reused and everything runs. */
 function greenTwin(root) {
-  const { GITHUB_ACTIONS, GITHUB_REPOSITORY: repo, GITHUB_JOB: job, CHECK_BEFORE } = process.env;
+  const { GITHUB_ACTIONS, GITHUB_REPOSITORY: repo, CHECK_BEFORE } = process.env;
+  const job = process.env.CHECK_JOB || process.env.GITHUB_JOB;
   if (GITHUB_ACTIONS !== 'true' || !repo || !job || !process.env.GH_TOKEN) return null;
   for (const sha of twins(root, CHECK_BEFORE)) {
     let runs;
@@ -448,7 +487,7 @@ function workflow(root, config) {
   return y.join('\n');
 }
 
-function main(args) {
+async function main(args) {
   const here = process.env.CLAUDE_PROJECT_DIR || process.cwd();
   const root = path.resolve(git(here, 'rev-parse', '--show-toplevel') || here);
   const ci = args.includes('--ci');
@@ -487,8 +526,19 @@ function main(args) {
   }
   if (ci) {
     const twin = greenTwin(root);
+    if (args.includes('--twin')) {
+      if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `same=${twin || ''}\n`);
+      console.log(twin ? t.twin.replace('{sha}', twin.slice(0, 7)) : t.noTwin);
+      return 0;
+    }
     if (twin) { console.log(t.twin.replace('{sha}', twin.slice(0, 7))); return 0; }
   }
+  const only = args.find(a => a.startsWith('--steps='))?.slice(8);
+  const names = (only || '').split(',').map(x => x.trim()).filter(Boolean);
+  const steps = only === undefined ? config.steps : config.steps.filter(s => names.includes(s.name));
+  const missing = names.filter(n => !config.steps.some(s => s.name === n));
+  if (missing.length) { console.error(`check: no step named ${missing.join(', ')} in ${CONFIG}`); return 1; }
+  const kitChecks = only === undefined || args.includes('--kit');
 
   const lines = [];
   const say = (mark, name, text, details = []) => {
@@ -506,8 +556,7 @@ function main(args) {
   const record = accept || (isNew && !ci && !knownAll && !userChanges.length);
   const known = {};
   let bad = 0, recorded = 0, unran = 0;
-  for (const s of config.steps) {
-    const r = shell(s.run, path.join(root, s.dir || '.'), true);
+  for (const [s, r] of await runSteps(steps, root)) {
     if (r.code === 0) {
       const n = /\bcheck$/.test(s.run) ? null : passed(r.all); // several suites: one number would mislead
       say('✓', s.name, n ? `${n} ${t.passed}` : t.ok);
@@ -528,20 +577,22 @@ function main(args) {
       say('✗', s.name, `${fresh.length} ${t.fresh}${old ? ` (${old} ${t.old})` : ''}`, fresh);
     } else say('✓', s.name, `${old} ${t.old}`);
   }
-  for (const k of ['Tests', 'Lint']) {
-    if (!config.steps.some(s => s.name.startsWith(t[k]) || s.name.startsWith(t.Check))) say('-', t[k], t.none);
+  if (only === undefined) {
+    for (const k of ['Tests', 'Lint']) {
+      if (!config.steps.some(s => s.name.startsWith(t[k]) || s.name.startsWith(t.Check))) say('-', t[k], t.none);
+    }
+    for (const s of extra) say('!', s.name, `${t.detected}: ${s.run}`);
   }
-  for (const s of extra) say('!', s.name, `${t.detected}: ${s.run}`);
 
   // The page that explains the project: a warning when it got old
-  for (const doc of ['docs/architecture.md']) {
+  for (const doc of kitChecks ? ['docs/architecture.md'] : []) {
     const ignored = r => git(root, 'check-ignore', '-q', r) !== null;
     const gone = staleRefs(read(at(doc)), r => fs.existsSync(at(r)) || fs.existsSync(path.join(root, path.dirname(doc), r)) || ignored(r));
     if (gone.length) say('!', doc, t.stale, gone);
   }
 
   // 1b) Business rules: each keeps its tests, and the tests of those that this change touches are put to the proof
-  if (git(root, 'rev-parse', '-q', '--verify', 'HEAD') !== null) {
+  if (kitChecks && git(root, 'rev-parse', '-q', '--verify', 'HEAD') !== null) {
     const ref = baseRef(root);
     const base = ref && (git(root, 'merge-base', ref, 'HEAD') || ref);
     const r = readRules(root, base, git);
@@ -579,9 +630,9 @@ function main(args) {
   }
 
   // 2) Secrets
-  const secrets = scanSecrets(root);
+  const secrets = kitChecks ? scanSecrets(root) : [];
   if (!secrets) say('-', t.secrets, t.noGit);
-  else {
+  else if (kitChecks) {
     const block = secrets.filter(s => s.level === 'block'), suspect = secrets.filter(s => s.level === 'suspect');
     bad += block.length;
     if (block.length) say('✗', t.secrets, `${block.length} ${t.secret}`, block.map(s => `${s.at}: ${s.what}`));
@@ -590,13 +641,13 @@ function main(args) {
   }
 
   // 3) Dependencies: a warning, never a block
-  for (const d of config.dependencies || []) {
+  for (const d of kitChecks ? config.dependencies || [] : []) {
     const n = vulnerable(d.kind, shell(d.run, path.join(root, d.dir || '.'), true));
     const name = t.deps + (d.dir && d.dir !== '.' ? ` (${d.dir})` : '');
     say(n ? '!' : n === null ? '-' : '✓', name, n ? `${n} ${t.vulnerable}` : n === null ? t.unknownDeps : t.clean);
   }
 
-  if (!ci && config.steps.length) {
+  if (!ci && config.steps.length && only === undefined) {
     // A first run that could not run everything, or that cannot tell old problems from new, does not count as the first.
     const again = isNew && !accept && (unran || (bad && !record && !knownAll));
     if (again) fs.rmSync(at(CONFIG));
@@ -607,7 +658,7 @@ function main(args) {
 
   const width = Math.max(...lines.map(l => l[1].length));
   const text = lines.map(([m, n, x]) => (n ? `${m} ${n.padEnd(width)}  ${x}` : `  ${' '.repeat(width)}    ${x}`)).join('\n')
-    + `\n\n${bad ? `${t.bad} (${bad})` : config.steps.length ? t.good : t.nothing}`;
+    + `\n\n${bad ? `${t.bad} (${bad})` : steps.length || only !== undefined ? t.good : t.nothing}`;
   console.log(`\n${text}`);
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '```text\n' + text.replaceAll('```', "'''") + '\n```\n');
   return bad ? 1 : 0;
@@ -616,6 +667,5 @@ function main(args) {
 const isMain = Boolean(process.argv[1]) &&
   import.meta.url.toLowerCase() === pathToFileURL(path.resolve(process.argv[1])).href.toLowerCase();
 if (isMain) {
-  try { process.exitCode = main(process.argv.slice(2)); }
-  catch (e) { console.error(`check: ${e.message}`); process.exitCode = 1; }
+  main(process.argv.slice(2)).then(code => { process.exitCode = code; }, e => { console.error(`check: ${e.message}`); process.exitCode = 1; });
 }
