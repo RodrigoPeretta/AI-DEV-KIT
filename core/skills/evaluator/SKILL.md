@@ -14,7 +14,7 @@ Shared references: `../_shared/contract-format.md`, `../_shared/feature-state.md
 `F<ID>` (or the feature folder, a file in it, or the feature name). Options:
 - `scope=full` (default): every item, the gates and the coverage check.
 - `scope=items:<ID>,<ID>`: only these items, plus the fast gate. Used by the orchestrator's fast lane after a small fix. A scoped run never sets `verified`; it only reports.
-- `gate-ok=<sha>`: the orchestrator ran the full gate on this commit and it passed. Skip the gate if nothing outside `docs/` changed since (`git diff --stat <sha> -- . ":!docs"` is empty), and report it as "passed at <sha>".
+- `gate-ok=<sha>`: the full gate passed on this commit, locally or in CI. Skip the gate if nothing outside `docs/` changed since (`git diff --stat <sha> -- . ":!docs"` is empty), and report it as "passed at <sha>".
 - `keep-state`: do not reset data between items (manual debugging).
 
 ## Procedure

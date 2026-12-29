@@ -27,6 +27,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { projectFiles, codeFiles } from './core/skills/request/scripts/situation.mjs';
+import { ciAdvice } from './core/check/check.mjs';
 
 const KIT = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -258,6 +259,9 @@ if (isGit) {
     }
   }
 }
+
+// 5b) The project's CI against project-base checklist item 18 (said, never rewritten: the workflows are the project's)
+for (const w of ciAdvice(PROJ)) log.warnings.push(w);
 
 // 6) .gitignore
 const giPath = path.join(PROJ, '.gitignore');

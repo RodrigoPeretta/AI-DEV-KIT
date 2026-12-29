@@ -35,6 +35,7 @@ const TEXT = {
     none: 'this project has none', stale: 'cites files that no longer exist; update it', detected: 'new check found in the project; add it with --update',
     good: 'CAN BE DELIVERED', bad: 'CANNOT BE DELIVERED', more: 'more', nothing: 'no check found for this project: write them in ' + CONFIG,
     created: 'created ' + CONFIG, recorded: 'problems that were already there recorded in ' + KNOWN,
+    twin: 'same code as {sha}, which already passed in CI: nothing to run again',
     dirty: 'there are changes not committed, so existing problems could not be told from new ones. Commit or set them aside and run again, or a person runs --accept.',
   },
   pt: {
@@ -47,6 +48,7 @@ const TEXT = {
     none: 'não existe neste projeto', stale: 'cita arquivos que não existem mais; atualize', detected: 'verificação nova no projeto; inclua com --update',
     good: 'PODE ENTREGAR', bad: 'NÃO PODE ENTREGAR', more: 'a mais', nothing: 'nenhuma verificação encontrada: escreva em ' + CONFIG,
     created: CONFIG + ' criado', recorded: 'problemas que já existiam registrados em ' + KNOWN,
+    twin: 'mesmo código de {sha}, que já passou no CI: nada para rodar de novo',
     dirty: 'há alterações sem commit, então não dá para separar os problemas antigos dos novos. Faça commit ou guarde-as e rode de novo, ou uma pessoa roda --accept.',
   },
 };
@@ -364,6 +366,59 @@ export function vulnerable(kind, { code, out }) {
   return new Set([...out.matchAll(/^\s+> (\S+).*\b(?:High|Critical)\b/gm)].map(m => m[1])).size;
 }
 
+// Files in docs/ that a check reads (business rules, architecture references): a change to them is not only a document.
+const READ_DOCS = ['docs/rules.md', 'docs/plan.md', 'docs/architecture.md'];
+/** Only documents changed (docs/, the Markdown files at the root): there is nothing new for the checks to run. */
+export const onlyDocs = files => files.every(f => (/^docs\//.test(f) || /^[^/]+\.md$/i.test(f)) && !READ_DOCS.includes(f));
+
+/** Commits with the same code as HEAD that CI may already have checked: the branch head of a merge (and the commit
+ *  before it, when the last push only closed the documents), the commit before, the commit before the push. */
+export function twins(root, before) {
+  const head = git(root, 'rev-parse', 'HEAD');
+  const sha = r => git(root, 'rev-parse', '-q', '--verify', r + '^{commit}');
+  const all = [sha('HEAD^2'), sha('HEAD^2^'), sha('HEAD^'), before && !/^0+$/.test(before) ? sha(before) : null];
+  return [...new Set(all)].filter(s => {
+    if (!s || s === head) return false;
+    const d = git(root, 'diff', '--name-only', s, 'HEAD');
+    return d !== null && onlyDocs(d.split('\n').filter(Boolean));
+  });
+}
+
+/** In GitHub Actions: a commit with the same code whose job of this name already passed. Needs GH_TOKEN and the
+ *  permission checks: read; without them, or on any error, nothing is reused and everything runs. */
+function greenTwin(root) {
+  const { GITHUB_ACTIONS, GITHUB_REPOSITORY: repo, GITHUB_JOB: job, CHECK_BEFORE } = process.env;
+  if (GITHUB_ACTIONS !== 'true' || !repo || !job || !process.env.GH_TOKEN) return null;
+  for (const sha of twins(root, CHECK_BEFORE)) {
+    let runs;
+    try { runs = JSON.parse(execFileSync('gh', ['api', `repos/${repo}/commits/${sha}/check-runs?per_page=100`], { encoding: 'utf8', timeout: 30000, stdio: ['ignore', 'pipe', 'pipe'] })).check_runs || []; }
+    catch { return null; }
+    if (runs.some(r => r.conclusion === 'success' && (r.name === job || r.name.endsWith(` / ${job}`)))) return sha;
+  }
+  return null;
+}
+
+/** What the project's CI misses of project-base checklist item 18. The workflows belong to the project, so the
+ *  installer only says it; it never rewrites them. */
+export function ciAdvice(root) {
+  const dir = path.join(root, '.github', 'workflows');
+  let files = [];
+  try { files = fs.readdirSync(dir).filter(f => /\.ya?ml$/.test(f)); } catch { return []; }
+  if (!files.length) return [];
+  const text = Object.fromEntries(files.map(f => [f, read(path.join(dir, f))]));
+  const gates = files.filter(f => /check\.mjs --ci/.test(text[f]));
+  const out = [];
+  if (!gates.length) return ['CI does not run the kit check (node .claude/check.mjs --ci): see project-base checklist, item 18'];
+  if (!files.some(f => /\bpush:[\s\S]*?branches:[^\n]*["']f\*["']|\bpush:[\s\S]*?branches:\s*\n\s*-\s*["']?f\*/.test(text[f])))
+    out.push('CI does not run on feature branch pushes (f*): what fails only there shows after the human check. See project-base checklist, item 18');
+  const callers = files.filter(f => gates.some(g => text[f].includes(`./.github/workflows/${g}`)));
+  const noToken = gates.filter(f => !/GH_TOKEN/.test(text[f]));
+  const noPerm = [...callers, ...gates.filter(f => /^permissions:/m.test(text[f]))].filter(f => !/checks:\s*read/.test(text[f]));
+  if (noToken.length || noPerm.length)
+    out.push(`CI tests again code that already passed (the pull request of a tested branch, the merge of an up-to-date one): ${[...noToken.map(f => `${f} needs GH_TOKEN: \${{ github.token }} on the check.mjs step`), ...[...new Set(noPerm)].map(f => `${f} needs the permission checks: read`)].join('; ')}. See project-base checklist, item 18`);
+  return out;
+}
+
 function workflow(root, config) {
   const { uses } = detect(root);
   const branch = (git(root, 'symbolic-ref', '-q', '--short', 'refs/remotes/origin/HEAD') || '').replace(/^origin\//, '')
@@ -372,7 +427,7 @@ function workflow(root, config) {
   const y = [
     '# Created by ai-dev-kit. Runs the same command that people run: node .claude/check.mjs',
     'name: check', '', 'on:', '  pull_request:', '  push:', `    branches: [${JSON.stringify(branch)}, "f*"]`, '', 'concurrency:', '  group: check-${{ github.ref }}', '  cancel-in-progress: true', '',
-    'permissions:', '  contents: read', '',
+    'permissions:', '  contents: read', '  checks: read', '',
     'jobs:', '  check:', '    name: check', `    runs-on: ${uses.windows ? 'windows-latest' : 'ubuntu-latest'}`, '    timeout-minutes: 30', '    steps:',
     '      - uses: actions/checkout@v7', '        with:', '          fetch-depth: 0', '          persist-credentials: false',
     '      - uses: actions/setup-node@v7', '        with:', nvm ? `          node-version-file: ${nvm}` : '          node-version: lts/*',
@@ -389,7 +444,7 @@ function workflow(root, config) {
   if (uses.go) y.push('      - uses: actions/setup-go@v7', '        with:', '          go-version-file: go.mod');
   if (uses.java) y.push('      - uses: actions/setup-java@v6', '        with:', '          distribution: temurin', "          java-version: '21'");
   if (config.setup?.length) y.push('      - run: node .claude/check.mjs --setup');
-  y.push('      - run: node .claude/check.mjs --ci', '        env:', '          CHECK_BEFORE: ${{ github.event.before }}', '');
+  y.push('      - run: node .claude/check.mjs --ci', '        env:', '          CHECK_BEFORE: ${{ github.event.before }}', '          GH_TOKEN: ${{ github.token }}', '');
   return y.join('\n');
 }
 
@@ -429,6 +484,10 @@ function main(args) {
   if (args.includes('--setup')) {
     for (const s of config.setup || []) { const r = shell(s.run, path.join(root, s.dir || '.'), false); if (r.code) return r.code; }
     return 0;
+  }
+  if (ci) {
+    const twin = greenTwin(root);
+    if (twin) { console.log(t.twin.replace('{sha}', twin.slice(0, 7))); return 0; }
   }
 
   const lines = [];

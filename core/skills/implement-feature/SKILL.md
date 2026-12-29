@@ -67,7 +67,7 @@ Change only what is seen (color, font, spacing, icon, position, label), reusing 
 ### 4. Final verification
 
 After the last phase:
-- run the **full** gate from `AGENTS.md` (typecheck, lint, architecture rules, dead code, all test suites). All green, or fix and commit (`fix(F<ID>): ...`, same trailers without `Refs`);
+- run the **fast** gate from `AGENTS.md` and every test of this feature: the tester's tests and the tests of the files you changed, browser tests included. Not the full gate: the orchestrator runs it once, after the sync (`../_shared/checks.md`). All green, or fix and commit (`fix(F<ID>): ...`, same trailers without `Refs`);
 - check every contract **Prerequisite** is produced: configuration keys present in the project's example/test env files, seed data reachable by the project's seed command, fixture files at the declared paths with the declared shape, services startable by the project's environment command;
 - start the environment the way `AGENTS.md` says and confirm it comes up (health check or first page). Leave it running.
 
@@ -80,7 +80,7 @@ End with the role-protocol return block. `details`:
 ```json
 {
   "phases": [{ "n": 1, "name": "data model", "commit": "a1b2c3d", "checks": "check:fast exit 0; 12 tests passed" }],
-  "full_gate": { "command": "npm run check", "result": "exit 0" },
+  "final_checks": { "command": "npm run check:fast; npx playwright test e2e/f07-*", "result": "exit 0" },
   "prerequisites": [{ "item": "Configuration: SESSION_TTL_SECONDS", "status": "present in .env.example" }],
   "environment": "up at http://localhost:3000 (health 200)",
   "test_disputes": [],

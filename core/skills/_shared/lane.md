@@ -27,7 +27,7 @@ No trigger: recommend the **light lane**. The user may still choose full.
 | Interview | As deep as `Depth` says | One round at most, only what changes what the user sees |
 | Documents | `spec.md`, `plan.md`, `contract.md` | The same three, short: plan of at most 3 phases; contract items only for the PRD criteria, the rules and the main error of each flow |
 | Tests and code | Tester first, then developer | The same: the separation is what catches most errors |
-| Verification | Evaluator on the whole contract, plus the review | Full gate and the kit check (`node .claude/check.mjs`), plus the review (`review-feature`, which adds security only when the diff touches a trigger); no evaluator run |
+| Verification | Evaluator on the whole contract, plus the review | The full gate (`node .claude/check.mjs`, which includes the kit check) after the sync and in CI, plus the review (`review-feature`, which adds security only when the diff touches a trigger); no evaluator run |
 | Fix cycles | Up to 3, lanes by size | Up to 2; a fix that touches a trigger promotes the feature |
 | Human check and close | As always | As always |
 

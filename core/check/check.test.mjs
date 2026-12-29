@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { detect, problems, compare, passed, staleRefs, secretIn, scanSecrets, vulnerable, baseRef } from './check.mjs';
+import { detect, problems, compare, passed, staleRefs, secretIn, scanSecrets, vulnerable, baseRef, onlyDocs, twins, ciAdvice } from './check.mjs';
 
 let fail = 0;
 const check = (name, fn) => { try { fn(); console.log('ok   ' + name); } catch (e) { fail++; console.log('FAIL ' + name + ' ' + e.message.replace(/\n/g, ' ')); } };
@@ -94,6 +94,45 @@ check('base: a feature branch compares with the integration branch, not main', (
   p.git('switch', '-q', 'develop');
   assert.notStrictEqual(baseRef(p.dir), 'develop');
 });
+check('same code: only documents changed, never the rules', () => {
+  assert.ok(onlyDocs([]));
+  assert.ok(onlyDocs(['docs/F02-x/as-built.md', 'AGENTS.md', 'docs/prd_progress.json']));
+  assert.ok(!onlyDocs(['docs/rules.md']));
+  assert.ok(!onlyDocs(['src/a.ts', 'docs/x.md']));
+  assert.ok(!onlyDocs(['.claude/skills/x/SKILL.md']));
+});
+check('same code: the branch of an up-to-date merge and the commit before a documents push', () => {
+  const p = project({ 'a.ts': '1' });
+  const sha = r => p.git('rev-parse', r).trim();
+  p.git('switch', '-q', '-c', 'f01-x'); p.put('a.ts', '2'); p.commit();
+  const tested = sha('HEAD');
+  p.put('docs/F01-x/as-built.md', 'x'); p.commit();
+  assert.deepStrictEqual(twins(p.dir, tested), [sha('HEAD^')]);
+  p.git('switch', '-q', 'main'); p.git('merge', '-q', '--no-ff', '-m', 'merge', 'f01-x');
+  assert.deepStrictEqual(twins(p.dir).sort(), [sha('HEAD^2'), sha('HEAD^2^')].sort());
+  p.put('b.ts', '1'); p.commit();
+  assert.deepStrictEqual(twins(p.dir, tested), []);
+});
+check('CI advice: what the project workflows miss of item 18', () => {
+  const none = project({ 'a.ts': '1' });
+  assert.deepStrictEqual(ciAdvice(none.dir), []);
+  const old = project({
+    '.github/workflows/pr.yml': 'on:\n  pull_request:\npermissions:\n  contents: read\njobs:\n  gate:\n    uses: ./.github/workflows/gate.yml\n',
+    '.github/workflows/gate.yml': 'on:\n  workflow_call:\njobs:\n  gate:\n    steps:\n      - run: node .claude/check.mjs --ci\n',
+  });
+  const a = ciAdvice(old.dir);
+  assert.strictEqual(a.length, 2);
+  assert.match(a[0], /feature branch pushes/);
+  assert.match(a[1], /gate\.yml needs GH_TOKEN/); assert.match(a[1], /pr\.yml needs the permission checks: read/);
+  const good = project({
+    '.github/workflows/pr.yml': 'on:\n  pull_request:\n  push:\n    branches: ["f*"]\npermissions:\n  contents: read\n  checks: read\njobs:\n  gate:\n    uses: ./.github/workflows/gate.yml\n',
+    '.github/workflows/gate.yml': 'on:\n  workflow_call:\njobs:\n  gate:\n    steps:\n      - run: node .claude/check.mjs --ci\n        env:\n          GH_TOKEN: x\n',
+  });
+  assert.deepStrictEqual(ciAdvice(good.dir), []);
+  const gen = project({ 'package.json': JSON.stringify({ scripts: { check: 'x' } }) });
+  gen.run('--github');
+  assert.deepStrictEqual(ciAdvice(gen.dir), []);
+});
 check('secrets: files not committed, and .env', () => {
   const p = project({ 'a.ts': '1', '.gitignore': 'ignored.ts' });
   p.put('new.ts', KEY); p.put('ignored.ts', KEY); p.put('.env', 'A=1'); p.put('.env.example', 'A='); p.put('a.ts', KEY);
@@ -139,7 +178,8 @@ check('--ci writes nothing', () => {
 check('--github creates the workflow once', () => {
   const p = legacy('fine\n');
   assert.strictEqual(p.run('--github').code, 0); assert.strictEqual(p.run('--github').code, 1);
-  assert.match(fs.readFileSync(path.join(p.dir, '.github/workflows/check.yml'), 'utf8'), /check\.mjs --ci/);
+  const wf = fs.readFileSync(path.join(p.dir, '.github/workflows/check.yml'), 'utf8');
+  assert.match(wf, /check\.mjs --ci/); assert.match(wf, /checks: read/); assert.match(wf, /GH_TOKEN/);
 });
 for (const d of dirs) fs.rmSync(d, { recursive: true, force: true });
 process.exit(fail ? 1 : 0);

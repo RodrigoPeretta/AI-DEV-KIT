@@ -58,7 +58,7 @@ Dispatch `tester`. Check: a `test(F<ID>)` commit with `Agent-Role: tester`; only
 
 Dispatch `developer` with the tester's notes. Then:
 - **Test disputes** (`NEEDS_CONTEXT` with `test_disputes`): send them to the tester. If the tester changes the test, resume the developer. If the tester keeps it and the developer still disagrees, show both arguments to the user in a visible message and let the user decide.
-- Check: no file from the tester's commit was modified (`git diff <tester sha>..HEAD -- <tester files>` is empty), phases committed, environment up. Run the full gate yourself, once, and keep the commit sha it passed on (the **gate sha**). Red: back to the developer.
+- Check: no file from the tester's commit was modified (`git diff <tester sha>..HEAD -- <tester files>` is empty), phases committed, environment up. Run the fast gate yourself (the developer ran the feature's tests). The full gate runs once, in step 3b, on the code that is evaluated.
 
 ### 3b. Sync before verifying
 
@@ -67,9 +67,9 @@ Evaluate once, on the code that will be merged: bring in what others merged **be
 1. Run `node .claude/skills/feature/scripts/sync-integration.mjs <integration>`: the integration branch to merge is the remote's latest (exit 4 or 1: report and ask; never merge a stale copy silently).
 2. If the integration branch has commits the feature branch does not, merge it into the feature branch (`git merge --no-edit <integration>`). Conflicts go to `fixer` (`merge=<integration>`). Conflicts the fixer cannot resolve: set `merge-blocked` and stop.
 3. Look at **what the sync brought** (below).
-4. Run the full gate on the merge result; its sha becomes the gate sha. Red: back to the developer for what the merge broke (part of the implementation, not a fix cycle).
+4. Run the full gate, once, on the result: `node .claude/check.mjs`, which runs the project's gate and the kit check together (`../_shared/checks.md`). Its sha is the **gate sha**. Red: back to the developer (what a merge broke is part of the implementation, not a fix cycle).
 
-Nothing new on the integration branch: go on.
+Nothing new on the integration branch: skip points 2 and 3 and run point 4.
 
 **What the sync brought.** A feature that another person merged meanwhile may change the plan: something this feature was told to leave for later can now be wired, or the PRD moved a criterion.
 - **Merge work** stays here: conflicts, and the adaptations the existing contract items need to keep working on the merged code.
@@ -85,7 +85,7 @@ In **one message**, dispatch the evaluator (`scope=full gate-ok=<gate sha>`) and
 
 Nothing to fix: go to step 6. Otherwise, if the evaluator already wrote `verified`, set the status back to `implemented`: an interrupted run must not look ready for the human check.
 
-**Light lane.** No evaluator run. Run the full gate and `node .claude/check.mjs` (it must say the work can be delivered) on the gate sha, and dispatch the review (`review-feature` orchestrate mode) in the same message. Gate or check red: back to the developer. Nothing left to fix: set `verified` yourself in `prd_progress.json` and go to step 6.
+**Light lane.** No evaluator run. The full gate already passed on the gate sha in step 3b (`check.mjs` said the work can be delivered); dispatch the review (`review-feature` orchestrate mode). Nothing left to fix: set `verified` yourself in `prd_progress.json` and go to step 6.
 
 **Trigger found (light lane).** If the developer, the fixer or the review reports a trigger of `lane.md` (a migration, a new dependency, an external call, a change to access), stop the run, record it in the journal and return `aborted` with reason `promote`: the conductor promotes the feature, `spec-writer promote` completes the documents, and the run resumes in the full lane.
 
@@ -100,9 +100,9 @@ Repeat while there is something to fix, up to `max-cycles`:
    |---|---|---|
    | **test-only** | `tests_only` | Fast gate and the new tests. No evaluator, no review. |
    | **fast** | ≤ 5 files and ≤ 150 lines, no schema or migration, no contract or spec, no shared config, no other feature touched | Fast gate; evaluator `scope=items:<items_touched + previously failed>`; review `scope=fix-diff` with one reviewer: `security` when it fixes security findings, `general` otherwise. In parallel. |
-   | **full** | anything else | Full gate; evaluator `scope=items:<items_touched + previously failed>`; review `scope=fix-diff` with `general`, plus `security` when the fix diff touches a trigger. In parallel. The whole contract runs again in step 7. |
+   | **full** | anything else | Fast gate and the tests of the changed files; evaluator `scope=items:<items_touched + previously failed>`; review `scope=fix-diff` with `general`, plus `security` when the fix diff touches a trigger. In parallel. The full gate (CI, step 7) and the whole contract (step 7b) run again at the end. |
 
-   **Light lane:** every re-verification is the fast gate, `node .claude/check.mjs` and the review of the fix diff; the evaluator does not run.
+   **Light lane:** every re-verification is the fast gate, the tests of the changed files and the review of the fix diff; the evaluator does not run. The full gate and the kit check run in CI (step 7).
 3. **Stopping rules.** In re-reviews, only findings in the fix diff and at least MEDIUM enter the next cycle; the rest is debt. If two consecutive cycles fail on the same items or findings with no progress, stop as `stuck`. When cycles run out, stop as `exhausted`.
 
 ### 5b. Look changes from the human check
@@ -113,29 +113,29 @@ For a finding of the human that changes **only what is seen** (color, font, spac
 2. **Show the user**: the captures at each size (or the address of the running app) and what changed, and ask with `AskUserQuestion`: approved, or adjust. Repeat until approved; these rounds do not count as fix cycles.
 3. Approved: the developer commits. Update the sentences of spec, contract and decisions that describe the old look (`docs(F<ID>): ...`), and only those.
 4. **Tester, only for what broke**: dispatch `tester` with the failing tests and the approved look. It adjusts or removes those tests and adds none for the look itself, except contrast.
-5. Full gate, review with `scope=fix-diff` (`general`) and evaluator with `scope=items:<items of the changed screens>`, in parallel. Clean: set `verified` again and go to step 6; the earlier full evaluation stands, so step 7 does not repeat it for a look change. Not clean: step 5.
+5. Fast gate and the tests of the changed screens, review with `scope=fix-diff` (`general`) and evaluator with `scope=items:<items of the changed screens>`, in parallel. Clean: set `verified` again and go to step 6; the earlier full evaluation stands, so step 7b does not repeat it for a look change. Not clean: step 5.
 
 A finding that mixes look and behavior is split: the behavior goes through step 5 as always. In doubt, it is behavior.
 
 ### 6. Sync with the integration branch, once more
 
-Usually there is nothing new since step 3b. Run the sync of step 3b again; if the integration branch moved, merge it the same way (conflicts, what the sync brought) and step 7 confirms the contract on the result. Never merge the feature into the integration branch; that is `close-feature`'s job, after the human check.
+Usually there is nothing new since step 3b. Run the sync of step 3b again; if the integration branch moved, merge it the same way (conflicts, what the sync brought) and step 7b confirms the contract on the result. Never merge the feature into the integration branch; that is `close-feature`'s job, after the human check.
 
-### 7. Confirm the contract once
+### 7. CI on the branch
 
-- **Light lane:** run the full gate and `node .claude/check.mjs` once more when product code changed; green keeps `verified`.
-- **Product code changed** since the last clean full evaluation (a fix, or a sync in step 6 that brought something; not the sync of step 3b, which ran before it, nor a look change verified in step 5b): run the evaluator once with `scope=full`, no review. It must come back `clean`; otherwise return to step 5 (it counts as a cycle).
-- **Only tests changed:** the product is the one already evaluated. Run the full gate; the earlier verdict stands, so set `verified` again.
-- **Nothing changed:** go on.
-
-### 7b. CI on the branch
-
-The local gate passed on this machine; CI runs on a clean runner (other system, other fonts, a new database), and what fails only there used to show up after the human check, when the pull request ran. Push the branch (`team.mjs push`, or `git push -u origin <branch>` with the team off) and run `node .claude/skills/close-feature/scripts/ci-status.mjs <branch> --wait --sha=<HEAD>`:
-- **0**: write "CI green on <sha>" in the panel and go on.
+The full gate of the final state runs here, once, on a clean runner (other system, other fonts, a new database): what fails only there used to show up after the human check, when the pull request ran. It runs even when nothing changed since step 3b. Push the branch (`team.mjs push`, or `git push -u origin <branch>` with the team off) and run `node .claude/skills/close-feature/scripts/ci-status.mjs <branch> --wait --sha=<HEAD>`:
+- **0**: write "CI green on <sha>" in the panel. That sha is the gate sha of step 7b.
 - **1**: read the failing job (`gh run view <run id> --log-failed`, the last lines) set the status back to `implemented` and go back to step 5 with it as a contract failure (`CI-<workflow>`); it counts as a cycle, full lane, and this step runs again after it. A failure inside `.claude/` (the kit check, a hook) is the human's: stop as `aborted` with reason `harness` and show the lines. A failure in the CI configuration is fixed by the fixer like code.
-- **2 with "no run yet"** (no workflow runs on feature branches) or **3** (no remote or no `gh`): say once "CI does not run on this branch: what fails only there will show in the pull request (project-base checklist, item 18)" and go on.
+- **2, still running** after the wait: run it again, once; then report it and stop as `aborted` with reason `ci-slow`.
+- **2 with "no run yet"** (no workflow runs on feature branches) or **3** (no remote or no `gh`): say once "CI does not run on this branch: what fails only there will show in the pull request (project-base checklist, item 18)", run the full gate locally (`node .claude/check.mjs`) on HEAD and use its sha.
 
-**Light lane:** the same.
+**Light lane:** the same; green keeps `verified` (the CI run is the full gate and the kit check).
+
+### 7b. Confirm the contract once
+
+- **Product code changed** since the last clean full evaluation (a fix, or a sync in step 6 that brought something; not the sync of step 3b, which ran before it, nor a look change verified in step 5b): run the evaluator once with `scope=full gate-ok=<gate sha of step 7>`, no review. It must come back `clean`; otherwise return to step 5 (it counts as a cycle).
+- **Only tests changed**, or **light lane**: the green gate of step 7 is the confirmation; set `verified` again.
+- **Nothing changed:** go on.
 
 ### 8. Debt, environment and human check
 
@@ -151,7 +151,7 @@ The local gate passed on this machine; CI runs on a clean runner (other system, 
 
 | Orchestrator status | `prd_progress.json` |
 |---|---|
-| `success` | `verified` (written by the clean evaluator run, or restored in step 7) |
+| `success` | `verified` (written by the clean evaluator run, or restored in step 7b) |
 | `exhausted`, `stuck` with contract failures | `fail` (from the evaluator), `failure_reason` prefixed with the orchestrator's reason |
 | `exhausted`, `stuck` with only review findings left | the orchestrator sets `fail`: `verified` must not survive an unresolved blocking finding |
 | `merge-blocked` | `merge-blocked` |

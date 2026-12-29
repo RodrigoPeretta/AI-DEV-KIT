@@ -2,7 +2,7 @@
 // Last result of every GitHub Actions workflow on the given branches, so that a workflow
 // that fails in silence (a deploy, the migrations) is seen. Usage:
 //   node .claude/skills/close-feature/scripts/ci-status.mjs <branch> [branch ...] [--wait] [--sha=<commit>]
-// --sha: that commit must already have runs; --wait: waits for what is running (up to 15 min).
+// --sha: that commit must already have runs; --wait: waits for what is running (up to 45 min).
 // Exit codes: 0 = all passed, 1 = something failed, 2 = still running, 3 = could not check.
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
@@ -39,7 +39,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const branches = args.filter(a => !a.startsWith('--'));
   const sha = args.find(a => a.startsWith('--sha='))?.slice(6);
   if (!branches.length) { console.error('usage: ci-status.mjs <branch> [branch ...] [--wait] [--sha=<commit>]'); process.exit(3); }
-  const until = Date.now() + (args.includes('--wait') ? 15 * 60000 : 0);
+  const until = Date.now() + (args.includes('--wait') ? 45 * 60000 : 0);
   for (;;) {
     let v;
     try { v = verdict(branches.flatMap(read), sha); } catch (e) {
