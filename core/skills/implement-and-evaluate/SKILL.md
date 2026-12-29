@@ -142,7 +142,7 @@ The full gate of the final state runs here, once, on a clean runner (other syste
 
 1. **Debt.** Append to `docs/tech-debt.md` every debt finding and every `shortcut:` comment added by this feature (`git diff <base>...HEAD` lines containing `shortcut:`). Commit as `docs(F<ID>): record technical debt` (`Agent-Role: orchestrator`).
 2. **Environment.** Make sure the app is running with this branch's code and data (the project's start and reset commands from `AGENTS.md`), and check its health URL or first page.
-3. **Human-check script.** Write `human-check-<ts>.md` with: how to open the app (URL, test user); what only a human can judge (manual items, visual and UX points with the links to the evaluator's captures, interpreted items); deviations from the spec; coverage gaps; disputed findings; debt recorded; a short regression list of the main flows. Commit it with the debt file or on its own.
+3. **Human-check script.** Write `human-check-<ts>.md` with: how to open the app (URL, test user); what only a human can judge (manual items, visual and UX points with the links to the evaluator's captures, interpreted items); deviations from the spec; coverage gaps; disputed findings; debt recorded; a short regression list of the main flows. Never ask the human to run `check.mjs --accept` for new rules or a new check (`../_shared/checks.md`): new rules go in the script as a list to read, with their numbers. Commit it with the debt file or on its own.
 4. **What the chat shows** depends on `Human check` in `AGENTS.md`:
    - `essential` (default): URL and test user, then only what needs human eyes (manual items, deviations, coverage gaps, disputed findings), with the file path for the full script;
    - `complete`: the full script.

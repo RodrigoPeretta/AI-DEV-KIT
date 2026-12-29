@@ -42,6 +42,7 @@ const TEXT = {
     none: 'this project has none', stale: 'cites files that no longer exist; update it', detected: 'new check found in the project; add it with --update',
     good: 'CAN BE DELIVERED', bad: 'CANNOT BE DELIVERED', more: 'more', nothing: 'no check found for this project: write them in ' + CONFIG,
     created: 'created ' + CONFIG, recorded: 'problems that were already there recorded in ' + KNOWN,
+    ruleReview: 'to read in the review; nothing to accept',
     twin: 'same code as {sha}, which already passed in CI: nothing to run again', noTwin: 'no commit with the same code passed in CI: everything runs',
     dirty: 'there are changes not committed, so existing problems could not be told from new ones. Commit or set them aside and run again, or a person runs --accept.',
   },
@@ -55,6 +56,7 @@ const TEXT = {
     none: 'não existe neste projeto', stale: 'cita arquivos que não existem mais; atualize', detected: 'verificação nova no projeto; inclua com --update',
     good: 'PODE ENTREGAR', bad: 'NÃO PODE ENTREGAR', more: 'a mais', nothing: 'nenhuma verificação encontrada: escreva em ' + CONFIG,
     created: CONFIG + ' criado', recorded: 'problemas que já existiam registrados em ' + KNOWN,
+    ruleReview: 'para ler na revisão; não há nada a aceitar',
     twin: 'mesmo código de {sha}, que já passou no CI: nada para rodar de novo', noTwin: 'nenhum commit com o mesmo código passou no CI: tudo roda',
     dirty: 'há alterações sem commit, então não dá para separar os problemas antigos dos novos. Faça commit ou guarde-as e rode de novo, ou uma pessoa roda --accept.',
   },
@@ -502,7 +504,19 @@ async function main(args) {
   config ??= { language: t === TEXT.pt ? 'pt' : 'en', steps: named, setup: found.setup, dependencies: found.deps };
   if (isNew && !ci && config.steps.length) { save(CONFIG, config); console.log(t.created); }
 
-  const has = s => config.steps.some(c => c.run === s.run && c.dir === s.dir) || (config.ignored || []).includes(s.run);
+  // The team may split the project's own "check" script into its parts: the parts cover it.
+  const script = (dir, run) => {
+    const name = /^(?:npm|pnpm|yarn) run (\S+)$/.exec(run)?.[1];
+    if (!name) return { name: null, body: null };
+    try { return { name, body: JSON.parse(read(path.join(root, dir || '.', 'package.json'))).scripts?.[name] ?? null }; } catch { return { name, body: null }; }
+  };
+  const coveredByParts = s => {
+    const { body } = script(s.dir, s.run);
+    if (!body) return false;
+    const parts = config.steps.filter(c => (c.dir || '.') === (s.dir || '.')).map(c => script(c.dir, c.run).name).filter(Boolean);
+    return parts.length > 0 && parts.every(p => body.split(/\s*(?:&&|;|\|\|)\s*/).some(cmd => new RegExp(`^(?:npm|pnpm|yarn) run ${p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`).test(cmd.trim())));
+  };
+  const has = s => config.steps.some(c => c.run === s.run && c.dir === s.dir) || (config.ignored || []).includes(s.run) || coveredByParts(s);
   // Same kind of check, same folder, written in another way by the team: not missing.
   const extra = named.filter(s => !has(s) && !config.steps.some(c => c.name === s.name));
   if (args.includes('--update')) {
@@ -624,7 +638,7 @@ async function main(args) {
       }
       bad += errors.length;
       if (errors.length) say('✗', t.Rules, `${errors.length}`, errors);
-      if (news.length || notes.length) say('!', t.Rules, `${news.length ? [...new Set([...r.added, ...r.changed, ...r.removed, ...r.fewer, ...r.untested])].map(n => `R${n}`).join(', ') : notes.length}`, [...news, ...notes]);
+      if (news.length || notes.length) say('!', t.Rules, `${news.length ? [...new Set([...r.added, ...r.changed, ...r.removed, ...r.fewer, ...r.untested])].map(n => `R${n}`).join(', ') : notes.length} (${t.ruleReview})`, [...news, ...notes]);
       if (!errors.length && (sure || !(news.length || notes.length))) say('✓', t.Rules, sure || t.ruleTests);
     }
   }

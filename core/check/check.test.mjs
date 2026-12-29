@@ -154,6 +154,15 @@ check('--steps runs only the steps named; a group runs at the same time', () => 
   r = p.run('--ci', '--twin');
   assert.strictEqual(r.code, 0); assert.match(r.out, /everything runs/);
 });
+check('a check script split into its parts in check.json is not a new check', () => {
+  const pkg = { scripts: { check: 'npm run check:fast && npm run test:py', 'check:fast': 'node -e 0', 'test:py': 'node -e 0', lint: 'node -e 0' } };
+  const p = project({ 'package.json': JSON.stringify(pkg), '.claude/check.json': JSON.stringify({ language: 'en', steps: [
+    { name: 'Fast', run: 'npm run check:fast', dir: '.' }, { name: 'Py', run: 'npm run test:py', dir: '.' }] }) });
+  assert.doesNotMatch(p.run('--ci').out, /new check found/);
+  const q = project({ 'package.json': JSON.stringify(pkg), '.claude/check.json': JSON.stringify({ language: 'en', steps: [
+    { name: 'Other', run: 'npm run lint', dir: '.' }] }) });
+  assert.match(q.run('--ci').out, /new check found/);
+});
 check('secrets: files not committed, and .env', () => {
   const p = project({ 'a.ts': '1', '.gitignore': 'ignored.ts' });
   p.put('new.ts', KEY); p.put('ignored.ts', KEY); p.put('.env', 'A=1'); p.put('.env.example', 'A='); p.put('a.ts', KEY);
