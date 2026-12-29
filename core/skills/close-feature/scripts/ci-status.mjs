@@ -3,7 +3,8 @@
 // that fails in silence (a deploy, the migrations) is seen. Usage:
 //   node .claude/skills/close-feature/scripts/ci-status.mjs <branch> [branch ...] [--wait] [--sha=<commit>]
 // --sha: that commit must already have runs; --wait: waits for what is running (up to 45 min).
-// Exit codes: 0 = all passed, 1 = something failed, 2 = still running, 3 = could not check.
+// Exit codes: 0 = all passed, 1 = something failed, 2 = still running, 3 = could not check,
+// 4 = GitHub did not start the jobs (billing, spending limit, runners): nothing in the code failed.
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
@@ -31,7 +32,14 @@ export function verdict(runs, sha) {
   return { rows, failed, code: failed.length ? 1 : running.length || waitingForSha ? 2 : 0, waitingForSha };
 }
 
-const FIELDS = 'workflowName,headBranch,headSha,status,conclusion,createdAt,url';
+/** A failed run whose failed jobs never started (no step ran): GitHub refused it, the code was not tested. */
+export const notStarted = jobs => {
+  const failed = (jobs || []).filter(j => FAILED.includes(j.conclusion));
+  return failed.length > 0 && failed.every(j => !(j.steps || []).length);
+};
+
+const FIELDS = 'databaseId,workflowName,headBranch,headSha,status,conclusion,createdAt,url';
+const jobsOf = id => JSON.parse(execFileSync('gh', ['run', 'view', String(id), '--json', 'jobs'], { encoding: 'utf8', timeout: 60000, stdio: ['ignore', 'pipe', 'pipe'] })).jobs;
 const read = branch => JSON.parse(execFileSync('gh', ['run', 'list', '--branch', branch, '--limit', '100', '--json', FIELDS], { encoding: 'utf8', timeout: 60000, stdio: ['ignore', 'pipe', 'pipe'] }));
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -53,6 +61,14 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       console.log(`${FAILED.includes(r.conclusion) ? 'FAILED ' : '       '}${r.workflowName} on ${r.headBranch}: ${state}${r.streak > 1 ? `, ${r.streak} times in a row` : ''} (${String(r.headSha).slice(0, 7)})${FAILED.includes(r.conclusion) ? ` ${r.url}` : ''}`);
     }
     if (v.waitingForSha) console.log(`no run yet for ${sha}`);
+    if (v.code === 1) {
+      let refused = false;
+      try { refused = v.failed.every(r => notStarted(jobsOf(r.databaseId))); } catch { /* jobs unreadable: a failure as usual */ }
+      if (refused) {
+        console.log('CI DID NOT START: GitHub did not run the jobs (billing, spending limit or runners). Nothing in the code failed; the person who owns the account solves it (GitHub > Settings > Billing and plans > Budgets), then the run is started again.');
+        process.exit(4);
+      }
+    }
     process.exit(v.code);
   }
 }

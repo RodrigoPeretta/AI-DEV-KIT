@@ -1,10 +1,17 @@
 // Run: node core/skills/close-feature/scripts/ci-status.test.mjs
 import assert from 'node:assert';
-import { latest, verdict } from './ci-status.mjs';
+import { latest, verdict, notStarted } from './ci-status.mjs';
 
 let n = 0;
 const run = (workflowName, conclusion, o = {}) => ({ workflowName, headBranch: 'develop', headSha: 'aaa111', status: conclusion ? 'completed' : 'in_progress', conclusion: conclusion || '', createdAt: `2026-01-01T00:00:${String(59 - n++).padStart(2, '0')}Z`, url: 'u', ...o });
 const tests = [
+  ['jobs that never started are not a code failure', () => {
+    assert.ok(notStarted([{ conclusion: 'failure', steps: [] }, { conclusion: 'skipped', steps: [] }]));
+    assert.ok(!notStarted([{ conclusion: 'failure', steps: [{}] }]));
+    assert.ok(!notStarted([{ conclusion: 'failure', steps: [] }, { conclusion: 'failure', steps: [{}] }]));
+    assert.ok(!notStarted([{ conclusion: 'success', steps: [{}] }]));
+    assert.ok(!notStarted([]));
+  }],
   ['all green', () => assert.strictEqual(verdict([run('check', 'success'), run('deploy', 'success')]).code, 0)],
   ['an old failure already fixed does not count', () => assert.strictEqual(verdict([run('check', 'success'), run('check', 'failure')]).code, 0)],
   ['a workflow that did not run on the last commit still shows its failure', () => {

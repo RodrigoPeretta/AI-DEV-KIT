@@ -92,7 +92,7 @@ Skip when the project has no GitHub remote. A merge is not finished while a work
 2. **It looks at every workflow, not only the tests**, and at the last run of each, because some run only when certain files change.
 3. **Something failed:** read the log (`gh run view <id> --log-failed`), say in plain words what failed, since when, and what it means for the published app. A code problem goes to `fix-runner`; a missing secret or account goes to the user as a step with the exact name and page. Never report the feature as finished without this line, and record it in `docs/tech-debt.md` if the user leaves it for later.
 4. **The published app answers:** with a public address in `AGENTS.md`, open its health URL after the deploy of this merge. An error there is treated like a failed workflow.
-5. Could not check (`gh` missing or not logged in): say so; do not assume it passed.
+5. Could not check (`gh` missing or not logged in): say so; do not assume it passed. Exit 4 (GitHub did not start the jobs): not a code problem; say it with the script's line, as a step for the account owner, and do not send it to `fix-runner`.
 
 ### 9. Environment and next step
 

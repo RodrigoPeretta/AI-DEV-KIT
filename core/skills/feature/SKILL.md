@@ -49,7 +49,7 @@ git commit -m "chore(project): install stack skills"
 
 **Someone else on it?** Run `node .claude/skills/feature/scripts/team.mjs claim F<ID> --branch f<id>-<slug>` before creating the branch. Exit 3: another person is building this feature; do not start, and ask as `team.md` says. Exit 0 with `team: off`: one person, go on.
 
-**GitHub check.** With a GitHub remote, run `node .claude/skills/close-feature/scripts/ci-status.mjs <integration>`. A failed workflow is said before starting, with what it means; the user decides whether it is solved first. Recommend solving first when this feature depends on it (migrations, deploy).
+**GitHub check.** With a GitHub remote, run `node .claude/skills/close-feature/scripts/ci-status.mjs <integration>`. A failed workflow is said before starting, with what it means (exit 4: GitHub did not start the jobs, an account matter, not the code: CI on the branch will not run until the account owner solves it); the user decides whether it is solved first. Recommend solving first when this feature depends on it (migrations, deploy).
 
 ### 1b. Lane
 
