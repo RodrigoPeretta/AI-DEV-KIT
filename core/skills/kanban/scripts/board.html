@@ -178,6 +178,16 @@ table.data tr.click { cursor: pointer; } table.data tr.click:hover td { backgrou
 .gantt .lane-bg { position: relative; height: 16px; }
 .gantt .lane-bg i { position: absolute; top: 2px; height: 12px; border-radius: 4px; min-width: 6px; }
 .gantt .today { position: absolute; top: 0; bottom: 0; width: 0; border-left: 2px dashed var(--accent); pointer-events: none; }
+.status-banner { display: flex; gap: 14px; align-items: center; background: var(--panel); border-radius: var(--radius); padding: 14px 18px; box-shadow: var(--shadow); margin: 0 0 14px; border-left: 4px solid var(--sc); }
+.status-banner .sdot { width: 14px; height: 14px; border-radius: 50%; background: var(--sc); flex: none; box-shadow: 0 0 0 4px color-mix(in srgb, var(--sc) 25%, transparent); }
+.status-banner b { font-size: 18px; }
+.status-banner .facts { color: var(--muted); margin-top: 2px; }
+.critpath { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.crit { display: flex; flex-direction: column; border: 1px solid var(--line); border-left: 3px solid var(--cc); border-radius: 8px; padding: 6px 12px; cursor: pointer; color: var(--text); }
+.crit:hover { background: var(--panel-2); text-decoration: none; }
+.crit span { font-size: 11.5px; color: var(--muted); }
+.critpath .arrow { color: var(--soft); font-size: 18px; }
+.list.clamp li > span:nth-child(2) { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 #tip { position: fixed; z-index: 10; pointer-events: none; background: var(--text); color: var(--bg); font-size: 12px; padding: 5px 8px; border-radius: 6px; max-width: 320px; display: none; box-shadow: var(--shadow); }
 @media (max-width: 900px) { .cols { grid-template-columns: repeat(6, 240px); } .grid2 { grid-template-columns: 1fr; } }
 </style>
@@ -362,46 +372,136 @@ const PAGES = ['summary', 'board', 'table', 'tokens', 'timeline', 'decisions', '
 const FILTERED = ['board', 'table', 'tokens', 'timeline'];
 const PAGE = {
   summary() {
-    const F = D.features, by = k => F.filter(f => f.col === k);
-    const done = by('done'), active = F.filter(f => ['spec', 'build', 'check'].includes(f.col));
-    const builds = done.map(f => f.buildMs).filter(Boolean);
-    const withU = F.filter(f => f.usage);
-    const tok = withU.reduce((n, f) => n + f.usage.total, 0), out = withU.reduce((n, f) => n + f.usage.output, 0), mins = withU.reduce((n, f) => n + (f.usage.activeMinutes || 0), 0);
+    const F = D.features, M = W.m, day = 864e5, now = Date.now();
+    const by = k => F.filter(f => f.col === k);
+    const done = by('done'), left = F.length - done.length;
+    const ts = x => { const t = Date.parse(x || ''); return isNaN(t) ? null : (String(x).length === 10 ? t + day / 2 : t); };
+    const doneAt = done.map(f => ({ f, t: ts(endOf(f)) })).filter(x => x.t).sort((a, b) => a.t - b.t);
+    const starts = F.map(f => ts(startOf(f))).filter(Boolean);
+    const t0 = Math.min(...starts, ...doneAt.map(x => x.t), now);
+    const age = Math.max(1, (now - t0) / day);
+    // Rhythm: deliveries in the last 7 days against the pace before them.
+    const win = Math.min(7, age);
+    const recent = doneAt.filter(x => x.t > now - win * day).length;
+    const rate = recent / win;
+    const beforeDays = age - win, before = doneAt.length - recent, rateBefore = beforeDays >= 3 ? before / beforeDays : null;
+    const lastDone = doneAt.at(-1)?.t || null;
+    const movingNow = F.some(f => f.col !== 'done' && f.lastTs && now - f.lastTs < day);
+    let state;
+    if (!left) state = { c: 'var(--c-done)', t: M.finished };
+    else if (doneAt.length < 3) state = { c: 'var(--soft)', t: M.early };
+    else if ((!lastDone || now - lastDone > 3 * day) && !movingNow) state = { c: 'var(--bad)', t: M.stopped };
+    else if (rateBefore && rate < rateBefore * 0.5) state = { c: 'var(--warn)', t: M.slowing };
+    else if (rateBefore && rate > rateBefore * 1.2) state = { c: 'var(--c-done)', t: M.speeding };
+    else state = { c: 'var(--c-done)', t: M.steady };
+    const daysLeft = rate > 0 && left ? left / rate : null;
+    const eta = daysLeft != null && doneAt.length >= 3 ? now + daysLeft * day : null;
+    const deadline = ts(D.deadline);
+    const late = eta && deadline && eta > deadline;
+    if (late && state.c !== 'var(--bad)') state = { c: 'var(--warn)', t: M.atRisk };
+    const fmtD = t => new Date(t).toLocaleDateString(D.lang, { day: '2-digit', month: '2-digit' });
+    const rateTxt = r => r.toLocaleString(D.lang, { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+    const facts = [
+      left ? `${left} ${M.left}` : '',
+      doneAt.length >= 3 ? `${rateTxt(rate)} ${M.perDay} ${M.last7}${rateBefore != null ? ` (${M.before} ${rateTxt(rateBefore)})` : ''}` : '',
+      eta ? `${M.eta} ${fmtD(eta)}` : '',
+      deadline ? `${M.deadline} ${fmtD(deadline)} ${late ? '⚠' : '✓'}` : '',
+    ].filter(Boolean).join(' · ');
+
+    // Critical path: the longest chain of features still to do, following depends_on.
+    const memo = {};
+    const chain = id => {
+      if (memo[id]) return memo[id];
+      const f = byId[id]; if (!f || f.col === 'done') return (memo[id] = []);
+      let best = [];
+      for (const d of f.deps) { const c = chain(d); if (c.length > best.length) best = c; }
+      return (memo[id] = [...best, id]);
+    };
+    const path = F.filter(f => f.col !== 'done').map(f => chain(f.id)).sort((a, b) => b.length - a.length)[0] || [];
+
+    // Needs attention: the alerts, plus who or what each stuck feature waits for.
+    const since = f => Math.max(f.lastTs || 0, ts(f.updated) || 0, ts(f.started) || 0) || null;
+    const att = [];
+    for (const f of F) {
+      for (const a of f.alerts) att.push({ lv: a.level === 'bad' ? 0 : 1, html: `<span class="k">${featLink(f.id)}</span><span>${esc(a.text)}</span>` });
+      if (f.col === 'check') att.push({ lv: 1, html: `<span class="k">${featLink(f.id)}</span><span>${esc(M.humanCheck)}${f.who ? ` · <b>${esc(D.names[f.who] || f.who)}</b>` : ''}</span><span class="when">${since(f) ? `${esc(W.ago)} ${esc(ago(since(f)))}` : ''}</span>` });
+      if (f.blockedBy.length && (f.started || f.stage)) att.push({ lv: 1, html: `<span class="k">${featLink(f.id)}</span><span>${esc(M.startedWaits)} ${f.blockedBy.map(featLink).join(', ')}</span><span class="when">${since(f) ? `${esc(W.ago)} ${esc(ago(since(f)))}` : ''}</span>` });
+    }
+    att.sort((a, b) => a.lv - b.lv);
+    const unblocks = path.length ? byId[path[0]] : null;
+
     const tiles = [
       tile(`${done.length}<span class="none" style="font-size:15px"> / ${F.length}</span>`, `${W.s.done} · ${Math.round(done.length / (F.length || 1) * 100)}%`),
-      tile(active.length, W.s.inProgress), tile(by('waiting').length, W.s.waiting), tile(by('ready').length, W.s.canStart),
-      builds.length ? tile(esc(fmtDur(avg(builds))), W.s.avgBuild) : '',
-      done.length ? tile(avg(done.map(f => f.cycles || 0)).toFixed(1), W.s.avgCycles) : '',
-      tile(D.debt.filter(isOpenDebt).length, W.s.openDebt), tile(D.decisions.length, W.s.decisionsN), tile(D.adrs.length, W.s.adrsN),
-      withU.length ? tile(fmtTok(tok), `${W.s.tokens} · ${withU.length} ${W.u.withData}`) : '',
-      withU.length ? tile(fmtTok(out), W.s.output) : '',
-      mins ? tile((mins / 60).toFixed(0), W.s.activeH) : '',
+      tile(F.filter(f => ['spec', 'build', 'check'].includes(f.col)).length, W.s.inProgress),
+      tile(by('waiting').length, M.stuck), tile(by('ready').length, W.s.canStart),
+      tile(doneAt.length >= 3 ? rateTxt(rate) : '—', `${M.perDay} · ${M.last7}`),
+      tile(eta ? fmtD(eta) : '—', M.etaLong),
+      done.some(f => f.buildMs) ? tile(esc(fmtDur(avg(done.map(f => f.buildMs).filter(Boolean)))), W.s.avgBuild) : '',
     ].join('');
+
+    // Burn-up: deliveries per day, the total, and the projection at the current rhythm.
+    const start = Math.floor(t0 / day) * day, endT = Math.max(now, eta || 0, deadline || 0) + day / 2;
+    const Wd = 760, H = 220, P = { l: 34, r: 16, t: 14, b: 26 };
+    const X = t => P.l + (t - start) / (endT - start) * (Wd - P.l - P.r), Y = n => H - P.b - n / (F.length || 1) * (H - P.t - P.b);
+    let pts = `${X(start)},${Y(0)}`, n = 0;
+    for (const x of doneAt) { pts += ` ${X(x.t)},${Y(n)} ${X(x.t)},${Y(++n)}`; }
+    pts += ` ${X(now)},${Y(n)}`;
+    const dayTicks = []; const nDays = Math.round((endT - start) / day), stepD = Math.max(1, Math.ceil(nDays / 10));
+    for (let t = start; t <= endT; t += stepD * day) dayTicks.push(t);
+    const hits = []; for (let t = start; t < endT; t += day) {
+      const k = doneAt.filter(x => x.t < t + day).length, got = doneAt.filter(x => x.t >= t && x.t < t + day).map(x => x.f.id);
+      hits.push(`<rect x="${X(t)}" y="${P.t}" width="${Math.max(1, X(t + day) - X(t))}" height="${H - P.t - P.b}" fill="transparent" data-tip="${esc(fmtD(t + day / 2))}: ${t > now ? M.projected : `${k} ${W.s.done}${got.length ? ` (+${got.join(', ')})` : ''}`}"></rect>`);
+    }
+    const svg = `<svg viewBox="0 0 ${Wd} ${H}" width="100%" role="img" aria-label="${esc(M.burnup)}" style="display:block">
+      <g font-size="10" fill="var(--soft)">${[0, Math.round(F.length / 2), F.length].map(v => `<line x1="${P.l}" x2="${Wd - P.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)" stroke-width="1"/><text x="${P.l - 6}" y="${Y(v) + 3}" text-anchor="end">${v}</text>`).join('')}
+      ${dayTicks.map(t => `<text x="${X(t)}" y="${H - 8}" text-anchor="middle">${esc(fmtD(t))}</text>`).join('')}</g>
+      <text x="${Wd - P.r}" y="${Y(F.length) - 4}" text-anchor="end" font-size="10.5" fill="var(--muted)">${esc(M.total)} ${F.length}</text>
+      ${eta ? `<line x1="${X(now)}" y1="${Y(n)}" x2="${X(eta)}" y2="${Y(F.length)}" stroke="var(--r1)" stroke-width="2" stroke-dasharray="5 4" opacity=".7"/><circle cx="${X(eta)}" cy="${Y(F.length)}" r="4" fill="var(--panel)" stroke="var(--r1)" stroke-width="2"/>` : ''}
+      ${deadline ? `<line x1="${X(deadline)}" x2="${X(deadline)}" y1="${P.t}" y2="${H - P.b}" stroke="${late ? 'var(--bad)' : 'var(--muted)'}" stroke-width="1.5"/><text x="${X(deadline) - 4}" y="${P.t + 10}" text-anchor="end" font-size="10.5" fill="var(--muted)">${esc(M.deadline)}</text>` : ''}
+      <line x1="${X(now)}" x2="${X(now)}" y1="${P.t}" y2="${H - P.b}" stroke="var(--line)" stroke-dasharray="2 3"/>
+      <polyline points="${pts}" fill="none" stroke="var(--r1)" stroke-width="2" stroke-linejoin="round"/>
+      <circle cx="${X(now)}" cy="${Y(n)}" r="4" fill="var(--r1)" stroke="var(--panel)" stroke-width="2"/>
+      ${hits.join('')}</svg>
+      <div class="legend-row" style="margin:6px 0 0"><span><i style="background:var(--r1)"></i>${esc(M.delivered)}</span>${eta ? `<span><i style="background:transparent;border:2px dashed var(--r1);width:14px;height:0;border-radius:0"></i>${esc(M.projection)}</span>` : ''}</div>`;
+
+    const pathHtml = path.length > 1 ? path.map(id => { const f = byId[id]; return `<a class="crit" data-open="${esc(id)}" style="--cc:${color(f.col)}" data-tip="${esc(f.name)} · ${esc(COLS.find(c => c.key === f.col).label)}${f.who ? ` · ${esc(D.names[f.who] || f.who)}` : ''}"><b>${esc(id)}</b><span>${esc(COLS.find(c => c.key === f.col).label)}</span></a>`; }).join('<span class="arrow">→</span>') : '';
+    const deliveries = [...doneAt].reverse().slice(0, 6).map(({ f, t }) => `<li><span class="k">${featLink(f.id)}</span><span>${esc(f.name)}<br><span class="none">${[f.buildMs ? `${W.buildTime} ${fmtDur(f.buildMs)}` : '', f.cycles ? `${f.cycles} ${W.k.cycles}` : ''].filter(Boolean).map(esc).join(' · ')}</span></span><span class="when">${esc(fmtD(t))}</span></li>`).join('');
+    const nextIds = new Set(F.filter(f => f.col !== 'done').map(f => f.id));
+    const debtSoon = F.filter(f => nextIds.has(f.id)).flatMap(f => f.debt.scheduled.map(r => ({ f, r })));
+    const questions = F.flatMap(f => f.questions.map(q => ({ f, q })));
+    const uniqQ = [...new Map(questions.map(x => [x.q.id, x])).values()];
+    const risks = [
+      ...uniqQ.map(({ f, q }) => `<li><span class="k">${featLink(f.id)}</span><span>${esc(q.question)}</span><span class="when">${esc(q.due || '')}</span></li>`),
+      ...debtSoon.map(({ f, r }) => `<li><span class="k">${featLink(f.id)}</span><span>${inline(r.item)}</span><span class="when">${esc(M.debtFor)}</span></li>`),
+    ];
     const waveRows = waves.map(w => {
-      const all = F.filter(f => f.wave === w), n = k => all.filter(f => f.col === k).length;
-      const segs = ['done', 'check', 'build', 'spec', 'ready', 'waiting'].filter(k => n(k)).map(k => `<span style="flex:${n(k)};background:${color(k)}" data-tip="${esc(W.wave)} ${esc(w)} · ${esc(COLS.find(c => c.key === k).label)}: ${n(k)} (${all.filter(f => f.col === k).map(f => f.id).join(', ')})"></span>`).join('');
-      return `<div class="hrow"><span class="lbl">${esc(W.wave)} ${esc(w)}</span><div class="track">${segs}</div><span class="val">${n('done')}/${all.length}</span></div>`;
+      const all = F.filter(f => f.wave === w), k = c => all.filter(f => f.col === c).length;
+      const segs = ['done', 'check', 'build', 'spec', 'ready', 'waiting'].filter(c => k(c)).map(c => `<span style="flex:${k(c)};background:${color(c)}" data-tip="${esc(W.wave)} ${esc(w)} · ${esc(COLS.find(x => x.key === c).label)}: ${all.filter(f => f.col === c).map(f => f.id).join(', ')}"></span>`).join('');
+      return `<div class="hrow" style="grid-template-columns:70px 1fr 40px"><span class="lbl">${esc(W.wave)} ${esc(w)}</span><div class="track">${segs}</div><span class="val">${k('done')}/${all.length}</span></div>`;
     }).join('');
-    const colLegend = `<div class="legend-row">${['done', 'check', 'build', 'spec', 'ready', 'waiting'].map(k => `<span><i style="background:${color(k)}"></i>${esc(COLS.find(c => c.key === k).label)}</span>`).join('')}</div>`;
+    const colLegend = `<div class="legend-row">${['done', 'check', 'build', 'ready', 'waiting'].map(c => `<span><i style="background:${color(c)}"></i>${esc(COLS.find(x => x.key === c).label)}</span>`).join('')}</div>`;
     const who = f => f.who || loginOf(f.doneBy);
     const ppl = [...new Set(F.map(who).filter(Boolean))];
     const personRows = ppl.map(p => {
-      const mine = F.filter(f => who(f) === p);
-      return `<tr><td><span class="dot" style="background:${personColor(p)}"></span>${esc(D.names[p] || p)}${p === D.me ? ` <span class="none">(${esc(W.you)})</span>` : ''}</td><td class="n">${mine.filter(f => f.col === 'done').length}</td><td class="n">${mine.filter(f => f.col !== 'done').length}</td><td>${mine.filter(f => f.col !== 'done').map(f => featLink(f.id)).join(' ')}</td></tr>`;
+      const mine = F.filter(f => who(f) === p), open = mine.filter(f => f.col !== 'done');
+      const act = F.filter(f => f.col === 'check' && f.who === p);
+      return `<tr><td><span class="dot" style="background:${personColor(p)}"></span>${esc(D.names[p] || p)}${p === D.me ? ` <span class="none">(${esc(W.you)})</span>` : ''}</td><td class="n">${mine.filter(f => f.col === 'done').length}</td><td>${open.map(f => featLink(f.id)).join(' ')}${act.length ? ` <span class="tag warn">${esc(M.yourMove)}</span>` : ''}</td></tr>`;
     }).join('');
-    const attention = F.flatMap(f => f.alerts.map(a => `<li><span class="k">${featLink(f.id)}</span><span>${esc(a.text)}</span></li>`));
-    const ready = by('ready').map(f => `<li><span class="k">${featLink(f.id)}</span><span>${esc(f.name)}</span><span class="when">${esc(W.wave)} ${esc(f.wave)}${f.frees.length ? ` · ${esc(W.frees)} ${f.frees.length}` : ''}</span></li>`);
-    const waiting = by('waiting').filter(f => f.blockedBy.length || f.started).map(f => `<li><span class="k">${featLink(f.id)}</span><span>${esc(f.name)}</span><span class="when">${f.blockedBy.length ? `⏳ ${esc(W.waitsFor)} ${f.blockedBy.map(featLink).join(', ')}` : esc(f.reason)}</span></li>`);
-    const commits = F.flatMap(f => f.commits.map(c => ({ ...c, id: f.id }))).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 14)
-      .map(c => `<li><span class="k">${featLink(c.id)}</span><span>${esc(c.subject)}</span><span class="when">${esc(c.author)} · ${esc(fmtDateTime(c.date))}</span></li>`).join('');
-    return `<div class="page"><div class="tiles">${tiles}</div>
+
+    return `<div class="page">
+      <div class="status-banner" style="--sc:${state.c}"><span class="sdot"></span><div><b>${esc(state.t)}</b><div class="facts">${esc(facts)}</div></div></div>
+      <div class="tiles">${tiles}</div>
+      <div class="grid-2" style="grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr)">
+        <div class="panel"><h3>${esc(M.burnup)}</h3>${svg}<p class="note">${esc(eta ? M.etaNote : M.noEta)}${path.length > 1 ? ` ${esc(M.pathNote.replace('{n}', path.length))}` : ''}</p></div>
+        <div class="panel"><h3>${esc(W.s.attention)}</h3>${att.length ? `<ul class="list">${att.map(a => `<li>${a.html}</li>`).join('')}</ul>` : `<p class="none">${esc(W.s.noneAttention)}</p>`}
+          ${unblocks && path.length > 1 ? `<div class="box info" style="margin-top:12px"><h4>${esc(M.unblock)}</h4>${featLink(unblocks.id)} ${esc(unblocks.name)} · ${esc(unblocks.stageText)} <span class="none">· ${esc(M.unblockWhy.replace('{n}', path.length - 1))}</span></div>` : ''}</div>
+      </div>
+      ${pathHtml ? `<div class="panel"><h3>${esc(M.path)}</h3><div class="critpath">${pathHtml}</div></div>` : ''}
       <div class="grid-2">
+        ${deliveries ? `<div class="panel"><h3>${esc(M.deliveries)}</h3><ul class="list">${deliveries}</ul></div>` : ''}
+        <div class="panel"><h3>${esc(M.risks)}</h3>${risks.length ? `<ul class="list clamp">${risks.slice(0, 6).join('')}</ul>${risks.length > 6 ? `<p class="note">+${risks.length - 6} ${esc(M.more)}</p>` : ''}` : `<p class="none">${esc(M.noRisks)}</p>`}</div>
         <div class="panel"><h3>${esc(W.s.perWave)}</h3>${colLegend}${waveRows}</div>
-        <div class="panel"><h3>${esc(W.s.attention)}</h3>${attention.length ? `<ul class="list">${attention.join('')}</ul>` : `<p class="none">${esc(W.s.noneAttention)}</p>`}
-          ${waiting.length ? `<h3>${esc(W.s.waitingWhy)}</h3><ul class="list">${waiting.join('')}</ul>` : ''}
-          ${ready.length ? `<h3>${esc(W.s.nextUp)}</h3><ul class="list">${ready.join('')}</ul>` : ''}</div>
-        ${ppl.length ? `<div class="panel"><h3>${esc(W.s.perPerson)}</h3><table class="data"><tr><th>${esc(W.s.person)}</th><th class="n">${esc(W.s.done)}</th><th class="n">${esc(W.s.active)}</th><th></th></tr>${personRows}</table></div>` : ''}
-        ${commits ? `<div class="panel"><h3>${esc(W.s.recent)}</h3><ul class="list">${commits}</ul></div>` : ''}
+        ${ppl.length ? `<div class="panel"><h3>${esc(W.s.perPerson)}</h3><table class="data"><tr><th>${esc(W.s.person)}</th><th class="n">${esc(W.s.done)}</th><th>${esc(M.withThem)}</th></tr>${personRows}</table></div>` : ''}
       </div></div>`;
   },
   board(list) {

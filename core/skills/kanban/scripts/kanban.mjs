@@ -349,6 +349,14 @@ export const WORDS_KANBAN = {
     debtPage: { open: 'Open', all: 'All', date: 'Date', origin: 'Origin', item: 'Item', why: 'Why accepted', when: 'When to pay', status: 'Status' },
     decPage: { scope: 'Scope', features: 'Features', none: 'No decisions recorded yet.' },
     today: 'today',
+    m: { finished: 'All features done', early: 'Rhythm: not enough deliveries yet', stopped: 'Stopped', slowing: 'Slowing down', speeding: 'Speeding up', steady: 'Steady rhythm', atRisk: 'At risk',
+      left: 'features left', perDay: 'features/day', last7: 'in the last 7 days', before: 'before', eta: 'at this rhythm, done around', etaLong: 'forecast end (at this rhythm)', deadline: 'deadline', stuck: 'waiting',
+      burnup: 'Deliveries over time', delivered: 'done', projection: 'projection at the current rhythm', projected: 'projection', total: 'total',
+      etaNote: 'The forecast divides what is left by the rhythm of the last 7 days: an estimate, it does not know the size of each feature.', noEta: 'No forecast yet: it needs at least 3 deliveries and one in the last 7 days.',
+      pathNote: 'The longest chain still to do has {n} features in a row, each waiting for the one before.',
+      humanCheck: 'waiting for the human check', startedWaits: 'started, waiting for', unblock: 'What unblocks the most', unblockWhy: 'first of the longest chain: {n} features wait behind it',
+      path: 'Critical path: the longest chain still to do', deliveries: 'Recent deliveries', risks: 'Risks', noRisks: 'No open question and no debt scheduled for the features left.', debtFor: 'debt scheduled',
+      withThem: 'with them now', yourMove: 'their move', more: 'more in the Debt page' },
   },
   pt: {
     kanban: 'Painel do projeto', generated: 'Gerado em', branch: 'branch', refresh: 'rode /kanban de novo para atualizar', search: 'Buscar (/)', byWave: 'Por onda', oneBoard: 'Quadro único',
@@ -379,6 +387,14 @@ export const WORDS_KANBAN = {
     debtPage: { open: 'Abertas', all: 'Todas', date: 'Data', origin: 'Origem', item: 'Item', why: 'Por que foi aceita', when: 'Quando pagar', status: 'Status' },
     decPage: { scope: 'Escopo', features: 'Features', none: 'Nenhuma decisão registrada ainda.' },
     today: 'hoje',
+    m: { finished: 'Todas as features concluídas', early: 'Ritmo: ainda sem entregas suficientes', stopped: 'Parado', slowing: 'Desacelerando', speeding: 'Acelerando', steady: 'Ritmo estável', atRisk: 'Em risco',
+      left: 'features faltando', perDay: 'features/dia', last7: 'nos últimos 7 dias', before: 'antes', eta: 'no ritmo atual, termina por volta de', etaLong: 'previsão de término (no ritmo atual)', deadline: 'prazo', stuck: 'esperando',
+      burnup: 'Entregas ao longo do tempo', delivered: 'concluídas', projection: 'projeção no ritmo atual', projected: 'projeção', total: 'total',
+      etaNote: 'A previsão divide o que falta pelo ritmo dos últimos 7 dias: é uma estimativa, não sabe o tamanho de cada feature.', noEta: 'Ainda sem previsão: precisa de pelo menos 3 entregas e de uma nos últimos 7 dias.',
+      pathNote: 'A maior sequência que falta tem {n} features em fila, cada uma esperando a anterior.',
+      humanCheck: 'esperando a checagem humana', startedWaits: 'começou e espera', unblock: 'O que mais destrava', unblockWhy: 'primeira da maior sequência: {n} features esperam atrás dela',
+      path: 'Caminho crítico: a maior sequência que falta', deliveries: 'Entregas recentes', risks: 'Riscos', noRisks: 'Nenhuma pergunta aberta e nenhuma dívida agendada para as features que faltam.', debtFor: 'dívida agendada',
+      withThem: 'com a pessoa agora', yourMove: 'vez dela', more: 'na aba Dívidas' },
   },
 };
 
@@ -428,7 +444,7 @@ export function buildData(outFile) {
     lang, key: path.basename(root), title: s.title || path.basename(root), generatedAt: new Date().toISOString(), branch: s.branch || null,
     me: s.me || null, names, repo, words: W,
     columns: COLUMN_KEYS.map(key => ({ key, label: W.columns[key] })),
-    features, debt: allDebt(ctx.debtText), decisions, adrs, person: ctx.person,
+    features, deadline: progressJson.deadline || null, debt: allDebt(ctx.debtText), decisions, adrs, person: ctx.person,
   };
 }
 
