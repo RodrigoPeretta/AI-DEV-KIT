@@ -188,6 +188,8 @@ table.data tr.click { cursor: pointer; } table.data tr.click:hover td { backgrou
 .crit span { font-size: 11.5px; color: var(--muted); }
 .critpath .arrow { color: var(--soft); font-size: 18px; }
 .list.clamp li > span:nth-child(2) { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.dot.ring { background: transparent; border: 2px solid; box-sizing: border-box; }
+.mark { display: inline-block; width: 14px; margin-right: 2px; font-weight: 800; font-size: 13px; line-height: 1; text-align: center; }
 #tip { position: fixed; z-index: 10; pointer-events: none; background: var(--text); color: var(--bg); font-size: 12px; padding: 5px 8px; border-radius: 6px; max-width: 320px; display: none; box-shadow: var(--shadow); }
 @media (max-width: 900px) { .cols { grid-template-columns: repeat(6, 240px); } .grid2 { grid-template-columns: 1fr; } }
 </style>
@@ -308,7 +310,7 @@ function columns(list) {
   return `<div class="cols">${COLS.map(c => {
     const items = list.filter(f => f.col === c.key);
     const shut = st.collapsed.has(c.key);
-    return `<section class="col"><div class="col-head"><span class="dot" style="background:${color(c.key)}"></span>${esc(c.label)}<span class="n">${items.length}</span>
+    return `<section class="col"><div class="col-head">${colMark(c.key)}${esc(c.label)}<span class="n">${items.length}</span>
       <button class="toggle" data-col="${c.key}" title="${esc(shut ? W.expand : W.collapse)}">${shut ? '▸' : '▾'}</button></div>
       ${shut ? '' : items.length ? items.map(card).join('') : `<div class="empty">${esc(W.empty)}</div>`}</section>`;
   }).join('')}</div>`;
@@ -360,7 +362,9 @@ const groupRoles = byRole => { const out = {}; for (const [r, v] of Object.entri
 const isOpenDebt = r => !/resolv|paid|pago|done|feito|closed|fechad/i.test(r.status);
 const tile = (v, label, tip) => `<div class="tile"${tip ? ` data-tip="${esc(tip)}"` : ''}><b>${v}</b><span>${esc(label)}</span></div>`;
 const featLink = id => byId[id] ? `<a class="idlink" data-open="${esc(id)}" data-tip="${esc(byId[id].name)}">${esc(id)}</a>` : esc(id);
-const colDot = f => `<span class="dot" style="background:${color(f.col)}"></span>`;
+// Each column has its own mark, not only its colour: done is a check, can start an empty ring.
+const colMark = k => k === 'done' ? `<span class="mark" style="color:${color(k)}">✓</span>` : k === 'ready' ? `<span class="dot ring" style="border-color:${color(k)}"></span>` : `<span class="dot" style="background:${color(k)}"></span>`;
+const colDot = f => colMark(f.col);
 const startOf = f => f.started || f.usage?.first || f.commits.at(-1)?.date || null;
 const endOf = f => f.col === 'done' ? (f.doneAt || f.completed || f.usage?.last || f.commits[0]?.date || null) : null;
 // A name written by close (doneBy: "Ana") back to the login the claims use ("ana-souza"), when it is the same person.
