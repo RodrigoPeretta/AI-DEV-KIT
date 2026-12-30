@@ -1,0 +1,353 @@
+#!/usr/bin/env node
+// ai-dev-kit — /kanban: every feature on a board in the browser, read-only.
+//
+// Usage: node .claude/skills/kanban/scripts/kanban.mjs [--out=<file>] [--no-open]
+//
+// Writes one HTML file (default docs/kanban.html, kept out of git) with the data inside it:
+// no server, no library, works offline. The status comes from the status skill (the same
+// computation as /status); this script adds what each feature has on disk or on its branch:
+// PRD section, spec and rules, plan, contract, journal, evaluations, reviews, human checks,
+// screenshots, technical debt, decisions, ADRs, commits and links to GitHub.
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawn, execFileSync } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
+import { collect, collectDetail, root, read, git, TEXT } from '../../status/scripts/status.mjs';
+import { stageIndex, WORDS } from '../../status/scripts/views.mjs';
+
+const MAX_DOC = 120_000; // characters of one document embedded in the page
+
+export const COLUMN_KEYS = ['waiting', 'ready', 'spec', 'build', 'check', 'done'];
+
+/** The column of a feature on the board, from the row computed by status. */
+export function columnOf(r) {
+  if (r.status === 'done') return 'done';
+  if (r.active && (r.next || '').startsWith('waits for')) return 'waiting';
+  if (r.active) {
+    if (r.stage === 'verified' || r.status === 'verified') return 'check';
+    if (/spec/.test(r.stage || '')) return 'spec';
+    return 'build';
+  }
+  return r.ready ? 'ready' : 'waiting';
+}
+
+/** spec.md: its overview (first paragraph under the first section), its rules (R1...) and how many S items. */
+export function parseSpec(text) {
+  const t = (text || '').replace(/\r\n/g, '\n');
+  const rules = [...t.matchAll(/^[-*]\s+\*\*(R\d+[a-z]?)\.?\*\*\.?\s*(.*)$/gm)].map(m => ({ id: m[1], text: m[2].trim() }));
+  const sItems = new Set([...t.matchAll(/^[-*]\s+\*\*(S\d+[a-z]?)\.?\*\*/gm)].map(m => m[1])).size;
+  const first = /^##\s+[^\n]*\n+([\s\S]*?)(?=\n##\s|(?![\s\S]))/m.exec(t)?.[1] || '';
+  const overview = first.split(/\n{2,}/).map(p => p.trim()).filter(p => p && !p.startsWith('|')).slice(0, 2).join('\n\n');
+  return { rules, sItems, overview };
+}
+
+/** plan.md: how many phases. */
+export const countPhases = text => new Set([...(text || '').matchAll(/^(?:#{2,4}\s+|\*\*|[-*]\s+\*\*|\d+\.\s+\*\*)(?:Fase|Phase)\s+(\d+)/gim)].map(m => m[1])).size;
+
+/** contract.md: the distinct criterion IDs (API-HOST-03, UI-LOOK-01...) it lists. */
+export const countCriteria = text =>
+  new Set([...(text || '').matchAll(/^(?:#{2,5}\s+|[-*]\s+\*\*|\|\s*)`?\**([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-\d{2,}[a-z]?)\b/gm)].map(m => m[1])).size;
+
+/** The result line of an evaluation, a review or a human check. */
+export function reportResult(text) {
+  const t = text || '';
+  const field = name => new RegExp(`\\*\\*(?:${name}):\\*\\*\\s*([^*\\n]+?)(?:\\s{2,}|\\s*\\*\\*|$)`, 'im').exec(t)?.[1]?.trim() || '';
+  const result = field('Status|Situação|Veredito|Verdict|Result|Resultado');
+  const scope = field('Scope|Escopo');
+  const approved = /^\*\*((?:Aprovad[oa]|Approved)[^*]*)\*\*/im.exec(t)?.[1]?.trim() || '';
+  return { result: result || approved, scope };
+}
+
+/** The timestamp in a report's file name (…-2026-12-30T14-45-01Z.md) as an ISO date. */
+export const stampOf = name => {
+  const m = /(\d{4}-\d{2}-\d{2})T(\d{2})-(\d{2})-(\d{2})Z/.exec(name);
+  return m ? `${m[1]}T${m[2]}:${m[3]}:${m[4]}Z` : '';
+};
+
+/** Rows of a markdown table, as objects keyed by the header cells (lowercase). */
+export function tableRows(text) {
+  const lines = (text || '').replace(/\r\n/g, '\n').split('\n').filter(l => /^\s*\|/.test(l));
+  const cells = l => l.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map(c => c.trim());
+  if (lines.length < 2) return [];
+  const head = cells(lines[0]).map(h => h.toLowerCase());
+  return lines.slice(1).filter(l => !/^\s*\|[\s|:-]+\|\s*$/.test(l)).map(l => {
+    const c = cells(l);
+    return Object.fromEntries(head.map((h, i) => [h, c[i] || '']));
+  });
+}
+
+/** docs/tech-debt.md: the debt this feature left (origin F<ID>/...) and the debt scheduled for it. */
+export function debtFor(id, text) {
+  const pick = (row, re) => Object.entries(row).find(([k]) => re.test(k))?.[1] || '';
+  const rows = tableRows(text).map(r => ({
+    date: pick(r, /^(date|data)$/), origin: pick(r, /^(origin|origem|source|fonte)$/), item: pick(r, /^item$/),
+    when: pick(r, /^(when|quando)/), status: pick(r, /^(status|situação)$/),
+  })).filter(r => r.item);
+  const mine = new RegExp(`^${id}/`);
+  const named = new RegExp(`\\b${id}\\b`);
+  const from = rows.filter(r => mine.test(r.origin));
+  const scheduled = rows.filter(r => !mine.test(r.origin) && (named.test(r.status) || named.test(r.when)));
+  return { from, scheduled };
+}
+
+/** A decisions file that lists this feature in its front matter: status and its TD titles. */
+export function decisionsOf(id, text) {
+  const fm = /^---\n([\s\S]*?)\n---/.exec((text || '').replace(/\r\n/g, '\n'))?.[1] || '';
+  const feats = /^features:\s*\[([^\]]*)\]/m.exec(fm)?.[1]?.split(',').map(s => s.trim().replace(/^['"]|['"]$/g, '')) || [];
+  if (!feats.includes(id)) return null;
+  const status = /^status:\s*(.+)$/m.exec(fm)?.[1]?.trim() || '';
+  const tds = [...text.matchAll(/^##\s+(TD-\d+)[:.]?\s*(.*)$/gm)].map(m => ({ id: m[1], title: m[2].trim() }));
+  return { status, tds };
+}
+
+/** The sections of the PRD about a feature (### F<ID>. ...), joined. */
+export function prdSections(id, prd) {
+  const t = (prd || '').replace(/\r\n/g, '\n');
+  const re = new RegExp(`^###\\s+${id}\\.[^\\n]*\\n[\\s\\S]*?(?=^#{2,3}\\s|(?![\\s\\S]))`, 'gm');
+  return [...t.matchAll(re)].map(m => m[0].trim()).join('\n\n');
+}
+
+/** https://github.com/<owner>/<repo> from the origin remote, or null. */
+export function githubBase(url) {
+  const m = /github\.com[:/]([^/]+)\/(.+?)(?:\.git)?\/?$/.exec(url || '');
+  return m ? `https://github.com/${m[1]}/${m[2]}` : null;
+}
+
+const clip = s => (s && s.length > MAX_DOC ? `${s.slice(0, MAX_DOC)}\n\n…` : s || '');
+const toPosix = p => p.split(path.sep).join('/');
+/** A link from the page to a local file: relative when it can be, else a file:// URL (another drive). */
+export const hrefTo = (fromDir, abs) => { const rel = path.relative(fromDir, abs); return path.isAbsolute(rel) ? pathToFileURL(abs).href : toPosix(rel).split('/').map(encodeURIComponent).join('/'); };
+
+function walk(dir) {
+  try {
+    return fs.readdirSync(dir, { withFileTypes: true })
+      .flatMap(e => e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]);
+  } catch { return []; }
+}
+
+/** Where a feature's documents are: this working tree (mine, or merged here), else its branch on the remote. */
+function sourceFor(s, r, integration) {
+  const docs = path.join(root, 'docs');
+  let dirs = [];
+  try { dirs = fs.readdirSync(docs, { withFileTypes: true }).filter(e => e.isDirectory() && e.name.startsWith(`${r.id}-`)).map(e => e.name); } catch { /* no docs */ }
+  const local = dirs.flatMap(d => walk(path.join(docs, d))).map(f => toPosix(path.relative(root, f)));
+  const theirs = r.who && r.who !== s.me && r.status !== 'done';
+  const here = git('branch', '--show-current') || integration;
+  if (local.length && !theirs) return { files: local, text: f => read(f), ref: r.status === 'done' ? integration : here, local: true };
+  const ref = [theirs && r.claimBranch && `origin/${r.claimBranch}`, r.claimBranch && `origin/${r.claimBranch}`, r.branch && `origin/${r.branch}`, r.claimBranch, r.branch]
+    .filter(Boolean).find(x => git('rev-parse', '--verify', '-q', x) !== null);
+  if (ref) {
+    const files = (git('ls-tree', '-r', '--name-only', ref, '--', 'docs') || '').split('\n').filter(f => f.startsWith(`docs/${r.id}-`));
+    if (files.length) return { files, text: f => git('show', `${ref}:${f}`), ref: ref.replace(/^origin\//, ''), local: false };
+  }
+  return { files: local, text: f => read(f), ref: here, local: true };
+}
+
+/** Everything the board shows about one feature. */
+function featureData(s, r, ctx) {
+  const { integration, repo, outDir, prd, debtText, decisionFiles, T, lang } = ctx;
+  const src = sourceFor(s, r, integration);
+  const url = f => repo ? `${repo}/blob/${encodeURI(src.ref)}/${f.split('/').map(encodeURIComponent).join('/')}` : (src.local ? hrefTo(outDir, path.join(root, f)) : null);
+  const entry = f => f ? { name: f.split('/').slice(2).join('/') || f, path: f, url: url(f) } : null;
+  const top = src.files.filter(f => f.split('/').length === 3);
+  const named = n => top.find(f => f.endsWith(`/${n}`)) || null;
+  const latest = re => top.filter(f => re.test(f.split('/').pop())).sort();
+  const reports = re => latest(re).map(f => { const t = src.text(f) || ''; return { ...entry(f), when: stampOf(f), ...reportResult(t) }; }).reverse();
+
+  const specPath = named('spec.md'), planPath = named('plan.md'), contractPath = named('contract.md');
+  const journals = latest(/^orchestration-.*\.md$/);
+  const journalPath = journals.at(-1) || null;
+  const specMd = specPath ? src.text(specPath) : '';
+  const spec = parseSpec(specMd);
+  const planMd = planPath ? src.text(planPath) : '';
+  const contractMd = contractPath ? src.text(contractPath) : '';
+  const journalMd = journalPath ? src.text(journalPath) : (r.active ? collectDetail(s, r.id).journal || '' : '');
+  const evals = reports(/^eval-report-.*\.md$/);
+  const reviews = reports(/^review-report-.*\.md$/);
+  const humanChecks = reports(/^human-check-.*\.md$/);
+  const images = src.files.filter(f => /\.(png|jpe?g|webp|gif)$/i.test(f));
+  // The screenshots of the latest evaluation that has any.
+  const lastShotDir = [...new Set(images.map(f => f.split('/').slice(0, -1).join('/')))].sort().pop();
+  const shots = images.filter(f => lastShotDir && f.startsWith(`${lastShotDir}/`)).map(f => {
+    const local = src.local && fs.existsSync(path.join(root, f));
+    const rel = local ? hrefTo(outDir, path.join(root, f)) : null;
+    return { name: f.split('/').pop(), src: rel, href: rel || url(f) };
+  });
+
+  const now = /^\|\s*\*\*(?:Now|Agora)\*\*\s*\|\s*(.+?)\s*\|\s*$/im.exec(journalMd || '')?.[1];
+  const real = x => (x && x.trim() !== '-' ? x : null);
+  const row = { ...r, now: real(r.now) || real(now) };
+  const col = columnOf(r);
+  const stageIdx = stageIndex(row);
+  const waitText = ids => `${T.waitsFor} ${ids.join(', ')}`;
+  let reason = '';
+  if ((r.next || '').startsWith('waits for')) reason = waitText(r.next.replace('waits for ', '').split(', '));
+  else if ((r.next || '').startsWith('outline')) reason = T.outline;
+  else if ((r.next || '').startsWith('open questions')) reason = `${T.questions}: ${r.next.replace(/^open questions ([^:]*):.*$/, '$1')}`;
+  else if ((r.next || '').startsWith('in progress by')) reason = r.next.replace('in progress by', T.inProgressBy);
+  const stage = r.status === 'done' ? 'done' : r.active ? r.stage || 'in progress' : null;
+  const stageText = stage ? T.stages[stage] || stage : col === 'ready' ? T.readyToStart : reason || T.stages.pending;
+
+  const alerts = [];
+  const A = ctx.W;
+  if (r.status === 'fail') alerts.push({ level: 'bad', short: A.failed, text: A.failedLong });
+  if (r.status === 'merge-blocked') alerts.push({ level: 'bad', short: A.mergeBlocked, text: A.mergeBlockedLong });
+  const cycle = r.cycle || null;
+  if ((cycle || r.cycles || 0) >= 3 && r.status !== 'done') alerts.push({ level: 'warn', short: A.thirdCycle, text: A.thirdCycleLong });
+  if (r.active && r.lastTs && Date.now() - r.lastTs > 24 * 36e5 && r.status !== 'verified' && !r.blockedBy.length)
+    alerts.push({ level: 'warn', short: A.noPush, text: A.noPushLong(Math.round((Date.now() - r.lastTs) / 36e5)) });
+  const failure = r.status !== 'done' ? ctx.progress[r.id]?.failure_reason || null : null;
+  if (failure && !r.blockedBy.length && !alerts.length) alerts.push({ level: 'warn', short: A.stopped, text: failure });
+
+  const commitsFrom = r.status === 'done' || !(r.claimBranch || r.branch)
+    ? git('log', ctx.intRef, '-F', `--grep=(${r.id})`, '--format=%h|%aI|%an|%s', '-n', '60')
+    : (() => {
+      const ref = [r.claimBranch && `origin/${r.claimBranch}`, r.claimBranch, r.branch, r.branch && `origin/${r.branch}`].filter(Boolean).find(x => git('rev-parse', '--verify', '-q', x) !== null);
+      return ref ? git('log', `${ctx.intRef}..${ref}`, '--no-merges', '--format=%h|%aI|%an|%s', '-n', '60') : '';
+    })();
+  const commits = (commitsFrom || '').split('\n').filter(Boolean).map(l => {
+    const [sha, date, author, ...rest] = l.split('|');
+    return { sha, date, author, subject: rest.join('|') };
+  });
+
+  const adrIds = [...new Set([...(specMd + planMd).matchAll(/ADR-(\d{3,4})/g)].map(m => m[1]))];
+  const adrs = adrIds.map(n => ctx.adrFiles.find(f => path.basename(f).startsWith(`ADR-${n}`))).filter(Boolean)
+    .map(f => ({ name: path.basename(f), url: repo ? `${repo}/blob/${encodeURI(integration)}/${f}` : hrefTo(outDir, path.join(root, f)) }));
+  const decisions = decisionFiles.map(f => ({ f, d: decisionsOf(r.id, read(f)) })).filter(x => x.d)
+    .map(({ f, d }) => ({ name: path.basename(f), url: repo ? `${repo}/blob/${encodeURI(integration)}/${f}` : hrefTo(outDir, path.join(root, f)), ...d }));
+
+  const pr = r.mergedPr || ctx.prs[r.claimBranch] || ctx.prs[r.branch] || null;
+  const nextCmd = /^\/[\w-]+(?:\s+F\w+)?/.exec(r.next || '')?.[0] || null;
+  const f = ctx.progress[r.id] || {};
+  return {
+    id: r.id, name: r.name, wave: r.wave, status: r.status, col, stage, stageIdx, stageText, reason,
+    who: r.who, issueUrl: r.url, lane: r.lane, laneReason: f.lane_reason || null, cycles: f.cycles || 0, cycle,
+    deps: r.depends_on, blockedBy: r.blockedBy || [], frees: s.features.filter(x => x.depends_on.includes(r.id)).map(x => x.id),
+    branch: r.claimBranch || r.branch, pr, started: f.started_at || null, updated: f.updated_at || null, completed: f.completed_at || null,
+    doneAt: r.doneAt || null, doneBy: r.doneBy || null, buildMs: r.buildMs || null, lastTs: r.lastTs || null, size: r.size || null,
+    now: row.now, failure, alerts, nextCmd, nextText: reason,
+    questions: s.openQuestions.filter(q => q.affects.split(/[,\s]+/).includes(r.id)),
+    overview: spec.overview, prd: clip(prdSections(r.id, prd)) || null,
+    specMd: clip(specMd), planMd: clip(planMd), journalMd: clip(journalMd),
+    humanMd: humanChecks[0] ? clip(src.text(humanChecks[0].path)) : '', evalMd: evals[0] ? clip(src.text(evals[0].path)) : '',
+    docs: {
+      spec: entry(specPath), plan: entry(planPath), contract: entry(contractPath), journal: entry(journalPath),
+      rules: spec.rules, sItems: spec.sItems, phases: countPhases(planMd), criteria: countCriteria(contractMd),
+      evals, reviews, humanChecks, shots,
+      files: src.files.filter(f => !/\.(png|jpe?g|webp|gif)$/i.test(f)).sort().map(entry),
+    },
+    debt: debtFor(r.id, debtText), decisions, adrs, commits,
+  };
+}
+
+/** Open pull requests and merged ones by head branch ({} without gh). */
+function pulls() {
+  const out = {};
+  for (const state of ['open', 'merged']) {
+    let res = [];
+    try {
+      res = JSON.parse(execFileSync('gh', ['pr', 'list', '--state', state, '--limit', '200', '--json', 'number,headRefName'],
+        { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 20000, windowsHide: true }));
+    } catch { /* no gh, offline or not GitHub */ }
+    for (const p of res) out[p.headRefName] ??= p.number;
+  }
+  return out;
+}
+
+export const WORDS_KANBAN = {
+  en: {
+    kanban: 'Kanban', generated: 'Generated', branch: 'branch', refresh: 'run /kanban again to refresh', search: 'Search (/)', byWave: 'By wave', oneBoard: 'One board',
+    who: 'Who', you: 'you', wave: 'Wave', lane: 'Lane', dependsOn: 'depends on', frees: 'frees', empty: 'nothing here', noMatch: 'No feature matches the filters.',
+    expand: 'expand', collapse: 'collapse', waitsFor: 'waits for', cycle: 'cycle', light: 'light', days: 'days', nothing: 'Nothing yet.',
+    tabs: { overview: 'Overview', prd: 'PRD', spec: 'Spec', plan: 'Plan', journal: 'Journal', quality: 'Quality', debt: 'Debt & decisions', commits: 'Commits', files: 'Files' },
+    waitsWhy: 'The build starts once these features are done; the spec, plan and contract stay on the branch.', stopped: 'Stopped', now: 'Now', questions: 'Open questions',
+    k: { rules: 'rules', specItems: 'spec items', criteria: 'contract criteria', phases: 'plan phases', cycles: 'fix cycles', evals: 'evaluations', reviews: 'reviews', commits: 'commits', debt: 'debts left', size: 'PRD criteria' },
+    issue: 'issue', pr: 'Pull request', status: 'Status', started: 'Started', updated: 'Updated', finished: 'Finished', buildTime: 'build', lastPush: 'Last commit', ago: 'for', next: 'Next step',
+    copy: 'click to copy', copied: 'copied', documents: 'Documents', summary: 'Summary', noSpec: 'No spec yet.', noPlan: 'No plan yet.', noJournal: 'No journal yet (it starts with the build).',
+    humanChecks: 'Human checks', evals: 'Evaluations', reviews: 'Code reviews', screenshots: 'Screenshots of the latest evaluation', lastHumanCheck: 'Latest human check', lastEval: 'Latest evaluation',
+    debtFrom: 'Debt this feature left', debtFor: 'Debt scheduled for this feature', when: 'When', decisions: 'Technical decisions',
+    failed: 'failed', failedLong: 'The last cycle failed: see the journal.', mergeBlocked: 'merge blocked', mergeBlockedLong: 'Merging the integration branch hit a conflict that needs a decision.',
+    thirdCycle: '3rd cycle', thirdCycleLong: 'Third fix cycle or more: worth a look.', noPush: 'no push', noPushLong: h => `No commit on its branch for ${h} h.`,
+    footer: 'Read-only. Data from docs/prd_progress.json, docs/PRD.md, the feature folders and git; the same status as /status.',
+    columns: { waiting: 'Waiting', ready: 'Ready', spec: 'Spec', build: 'Building', check: 'Human check', done: 'Done' },
+  },
+  pt: {
+    kanban: 'Kanban', generated: 'Gerado em', branch: 'branch', refresh: 'rode /kanban de novo para atualizar', search: 'Buscar (/)', byWave: 'Por onda', oneBoard: 'Quadro único',
+    who: 'Quem', you: 'você', wave: 'Onda', lane: 'Faixa', dependsOn: 'depende de', frees: 'libera', empty: 'nada aqui', noMatch: 'Nenhuma feature com esses filtros.',
+    expand: 'expandir', collapse: 'recolher', waitsFor: 'espera', cycle: 'ciclo', light: 'leve', days: 'dias', nothing: 'Nada ainda.',
+    tabs: { overview: 'Visão geral', prd: 'PRD', spec: 'Spec', plan: 'Plano', journal: 'Diário', quality: 'Qualidade', debt: 'Dívidas e decisões', commits: 'Commits', files: 'Arquivos' },
+    waitsWhy: 'A construção começa quando essas features estiverem concluídas; spec, plano e contrato ficam na branch.', stopped: 'Parada', now: 'Agora', questions: 'Perguntas abertas',
+    k: { rules: 'regras', specItems: 'itens da spec', criteria: 'critérios do contrato', phases: 'fases do plano', cycles: 'ciclos de correção', evals: 'avaliações', reviews: 'revisões', commits: 'commits', debt: 'dívidas deixadas', size: 'critérios do PRD' },
+    issue: 'issue', pr: 'Pull request', status: 'Situação', started: 'Início', updated: 'Atualizada', finished: 'Concluída', buildTime: 'construção', lastPush: 'Último commit', ago: 'há', next: 'Próximo passo',
+    copy: 'clique para copiar', copied: 'copiado', documents: 'Documentos', summary: 'Resumo', noSpec: 'Ainda sem spec.', noPlan: 'Ainda sem plano.', noJournal: 'Ainda sem diário (ele começa na construção).',
+    humanChecks: 'Checagens humanas', evals: 'Avaliações', reviews: 'Revisões de código', screenshots: 'Capturas da última avaliação', lastHumanCheck: 'Última checagem humana', lastEval: 'Última avaliação',
+    debtFrom: 'Dívida que esta feature deixou', debtFor: 'Dívida agendada para esta feature', when: 'Quando', decisions: 'Decisões técnicas',
+    failed: 'falhou', failedLong: 'O último ciclo falhou: veja o diário.', mergeBlocked: 'merge bloqueado', mergeBlockedLong: 'O merge da branch de integração deu conflito e precisa de decisão.',
+    thirdCycle: '3º ciclo', thirdCycleLong: 'Terceiro ciclo de correção ou mais: vale olhar.', noPush: 'sem push', noPushLong: h => `Nenhum commit na branch há ${h} h.`,
+    footer: 'Só leitura. Dados de docs/prd_progress.json, docs/PRD.md, das pastas das features e do git; a mesma situação do /status.',
+    columns: { waiting: 'Esperando', ready: 'Pronta', spec: 'Spec', build: 'Construindo', check: 'Checagem humana', done: 'Concluída' },
+  },
+};
+
+/** The page: the template with the data inside (escaped so no text can close the script tag). */
+export function renderPage(data, template) {
+  const json = JSON.stringify(data).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  return template.replace('__LANG__', esc(data.lang)).replace('__TITLE__', () => esc(`Kanban · ${data.title}`)).replace('__DATA__', () => json);
+}
+
+/** Reads the project and builds the board's data. */
+export function buildData(outFile) {
+  const s = collect();
+  if (s.stage !== 'features') throw new Error(s.stage === 'start' ? 'No docs/prd_progress.json yet: run /start-project first.' : 'This project follows docs/plan.md (short path): /status shows it.');
+  const lang = s.lang === 'pt' ? 'pt' : 'en';
+  const T = TEXT[lang];
+  const W = { ...WORDS_KANBAN[lang], steps: WORDS[lang].steps };
+  const progressJson = JSON.parse(read('docs/prd_progress.json'));
+  const integration = progressJson.integration_branch || 'develop';
+  const intRef = git('rev-parse', '--verify', '-q', `origin/${integration}`) !== null ? `origin/${integration}` : integration;
+  const repo = githubBase(git('remote', 'get-url', 'origin'));
+  const list = dir => { try { return fs.readdirSync(path.join(root, dir)).filter(f => f.endsWith('.md')).map(f => `${dir}/${f}`); } catch { return []; } };
+  const ctx = {
+    integration, intRef, repo, outDir: path.dirname(outFile), prd: read('docs/PRD.md'), debtText: read('docs/tech-debt.md') || '',
+    decisionFiles: list('docs/decisions'), adrFiles: list('docs/adrs'), T, W, lang, progress: progressJson.features || {}, prs: repo ? pulls() : {},
+  };
+  const names = {};
+  for (const r of s.features) if (r.who) names[r.who] = r.whoName || r.who;
+  const features = s.features.map(r => featureData(s, r, ctx));
+  return {
+    lang, key: path.basename(root), title: s.title || path.basename(root), generatedAt: new Date().toISOString(), branch: s.branch || null,
+    me: s.me || null, names, repo, words: W,
+    columns: COLUMN_KEYS.map(key => ({ key, label: W.columns[key] })),
+    features,
+  };
+}
+
+function openInBrowser(file) {
+  const opts = { detached: true, stdio: 'ignore', windowsHide: true };
+  try {
+    if (process.platform === 'win32') spawn('cmd', ['/c', 'start', '""', `"${file}"`], { ...opts, windowsVerbatimArguments: true }).unref();
+    else spawn(process.platform === 'darwin' ? 'open' : 'xdg-open', [file], opts).unref();
+    return true;
+  } catch { return false; }
+}
+
+const isMain = Boolean(process.argv[1]) &&
+  import.meta.url.toLowerCase() === pathToFileURL(path.resolve(process.argv[1])).href.toLowerCase();
+if (isMain) {
+  const args = process.argv.slice(2);
+  const outArg = args.find(a => a.startsWith('--out='))?.slice(6);
+  const out = path.resolve(root, outArg || path.join('docs', 'kanban.html'));
+  try {
+    const data = buildData(out);
+    const template = fs.readFileSync(new URL('./board.html', import.meta.url), 'utf8');
+    fs.mkdirSync(path.dirname(out), { recursive: true });
+    fs.writeFileSync(out, renderPage(data, template));
+    const by = Object.fromEntries(COLUMN_KEYS.map(k => [k, data.features.filter(f => f.col === k).length]));
+    const W = data.words;
+    console.log(`${out}`);
+    console.log(COLUMN_KEYS.map(k => `${W.columns[k]} ${by[k]}`).join(' · '));
+    if (!args.includes('--no-open')) console.log(openInBrowser(out) ? (data.lang === 'pt' ? 'Aberto no navegador.' : 'Opened in the browser.') : (data.lang === 'pt' ? 'Abra o arquivo no navegador.' : 'Open the file in a browser.'));
+  } catch (e) { console.error(e.message); process.exit(1); }
+}

@@ -42,7 +42,7 @@ With a GitHub remote and more than one person who can push, `/feature` claims th
 | For | small projects and changes in them | several people, many features, research or audit |
 | Before code | one round of questions and a one-page plan | PRD, architecture, refinement, project base |
 | Building | `/build`: one session, test and code in slices | `/feature`: tester, developer, evaluator, reviewers |
-| Following the work | `docs/progress.md`, updated by a hook: each rule and whether it has a test | `/status` |
+| Following the work | `docs/progress.md`, updated by a hook: each rule and whether it has a test | `/status`; `/kanban` opens every feature on a board in the browser (dependencies on hover, everything about a feature on click) |
 | Documents | plan, and an architecture page written from the real code | PRD, architecture, decisions, spec and contract |
 | Independent check | one agent, only on deliveries with risk | every feature |
 
