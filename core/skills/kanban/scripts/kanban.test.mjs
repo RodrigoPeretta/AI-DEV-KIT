@@ -7,7 +7,7 @@ import {
   columnOf, parseSpec, countPhases, countCriteria, reportResult, stampOf, debtFor, decisionsOf, prdSections, githubBase, renderPage, hrefTo,
   stepRows, allDebt, frontMatter, usageView,
 } from './kanban.mjs';
-import { encodeDir, transcriptDirs, featureOfBranch, scanUsage, entryOf, mergeUsage, sumPeople, totalOf } from './usage.mjs';
+import { encodeDir, transcriptDirs, projectRoots, featureOfBranch, scanUsage, entryOf, mergeUsage, sumPeople, totalOf } from './usage.mjs';
 
 let fail = 0;
 const check = (desc, fn) => {
@@ -147,6 +147,9 @@ check('transcripts: per feature and role, one count per message, active time', (
   fs.writeFileSync(path.join(other, 's3.jsonl'), msg('m7', '2026-01-02T10:00:00Z', 'f01-login', u));
   const dirs = transcriptDirs(root, home);
   assert.strictEqual(dirs.length, 2);
+  // From a worktree with another name, the main worktree's transcripts still count.
+  const fromWt = transcriptDirs(projectRoots(path.join(home, 'work', 'copia'), () => `worktree ${root}\nHEAD abc\n\nworktree ${path.join(home, 'work', 'copia')}\n`), home);
+  assert.strictEqual(fromWt.length, 2);
   const r = scanUsage(dirs, ['F01', 'F02']);
   assert.strictEqual(r.F01.roles.orchestrator.messages, 3);
   assert.strictEqual(r.F01.roles.tester.messages, 1);

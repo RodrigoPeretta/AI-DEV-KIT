@@ -24,15 +24,24 @@ const IDLE_MS = 5 * 60_000; // a gap longer than this between two messages is no
 /** The folder name Claude Code gives a working directory under ~/.claude/projects. */
 export const encodeDir = p => p.replace(/[^a-zA-Z0-9]/g, '-');
 
-/** Transcript folders of this project: its own and its worktrees named after it (<root>-f05b...). */
-export function transcriptDirs(root, home = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude')) {
+/**
+ * Transcript folders of this project: those of each folder in `roots` (the working tree, the
+ * main worktree and the other worktrees) and of the worktrees named after them (<root>-f05b...).
+ */
+export function transcriptDirs(roots, home = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude')) {
   const base = path.join(home, 'projects');
-  const me = encodeDir(path.resolve(root)).toLowerCase();
+  const mine = [...new Set([].concat(roots).filter(Boolean).map(r => encodeDir(path.resolve(r)).toLowerCase()))];
   try {
     return fs.readdirSync(base, { withFileTypes: true })
-      .filter(e => e.isDirectory() && e.name.toLowerCase().startsWith(me))
+      .filter(e => e.isDirectory() && mine.some(m => e.name.toLowerCase().startsWith(m)))
       .map(e => path.join(base, e.name));
   } catch { return []; }
+}
+
+/** This working tree, the repository's main worktree and every other worktree, from git. */
+export function projectRoots(root, git) {
+  const list = (git('worktree', 'list', '--porcelain') || '').split('\n').filter(l => l.startsWith('worktree ')).map(l => l.slice(9).trim());
+  return [root, ...list];
 }
 
 /** The feature a branch belongs to, or null. `extra` maps exact branch names to IDs. */
@@ -149,7 +158,7 @@ if (isMain) {
   const ids = Object.keys(progress);
   const extra = {};
   for (const [id, f] of Object.entries(progress)) for (const b of [f.branch, f.claim_branch]) if (b) extra[b] = id;
-  const usage = scanUsage(transcriptDirs(root), ids, extra);
+  const usage = scanUsage(transcriptDirs(projectRoots(root, git)), ids, extra);
   if (args.includes('--write')) {
     const id = ids.find(x => x.toLowerCase() === (want || '').toLowerCase());
     if (!id) { console.error('usage: usage.mjs F<ID> --write'); process.exit(1); }

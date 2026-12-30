@@ -18,7 +18,7 @@ import { spawn, execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { collect, collectDetail, root, read, git, TEXT } from '../../status/scripts/status.mjs';
 import { stageIndex, WORDS } from '../../status/scripts/views.mjs';
-import { transcriptDirs, scanUsage, entryOf, sumPeople, totalOf } from './usage.mjs';
+import { transcriptDirs, projectRoots, scanUsage, entryOf, sumPeople, totalOf } from './usage.mjs';
 
 const MAX_DOC = 120_000; // characters of one document embedded in the page
 
@@ -425,7 +425,7 @@ export function buildData(outFile) {
   const extra = {};
   for (const [id, f] of Object.entries(ctx.progress)) if (f.branch) extra[f.branch] = id;
   for (const r of s.features) if (r.claimBranch) extra[r.claimBranch] = r.id;
-  try { ctx.usage = scanUsage(transcriptDirs(root), s.features.map(r => r.id), extra); } catch { ctx.usage = {}; }
+  try { ctx.usage = scanUsage(transcriptDirs(projectRoots(root, git)), s.features.map(r => r.id), extra); } catch { ctx.usage = {}; }
   const docUrl = f => repo ? `${repo}/blob/${encodeURI(integration)}/${f}` : hrefTo(ctx.outDir, path.join(root, f));
   const decisions = ctx.decisionFiles.map(f => {
     const text = read(f) || '';
