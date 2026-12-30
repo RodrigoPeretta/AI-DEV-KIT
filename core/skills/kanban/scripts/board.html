@@ -10,6 +10,7 @@
   --accent: #3b6fd8; --accent-soft: #e6eefc; --shadow: 0 1px 2px rgba(20, 30, 50, .06), 0 2px 8px rgba(20, 30, 50, .05);
   --c-waiting: #9aa3b5; --c-ready: #2f9e6e; --c-spec: #8a63d2; --c-build: #d9822b; --c-check: #2b8fd9; --c-done: #4a9d5b;
   --up: #3b6fd8; --down: #2f9e6e; --bad: #d64545; --warn: #c98a12;
+  --r1: #257de0; --r2: #f47230; --r3: #00b894; --r4: #f2a600; --r5: #ee7fac; --r6: #008a17; --r7: #6a4ce2;
   --radius: 10px; color-scheme: light;
 }
 :root[data-theme="dark"] {
@@ -17,6 +18,7 @@
   --accent: #6f9bf2; --accent-soft: #24324d; --shadow: 0 1px 2px rgba(0, 0, 0, .4);
   --c-waiting: #737c8f; --c-ready: #45c08a; --c-spec: #a688e6; --c-build: #eb9a4a; --c-check: #55a9ec; --c-done: #66b877;
   --up: #6f9bf2; --down: #45c08a; --bad: #ee6a6a; --warn: #e0a53a; color-scheme: dark;
+  --r1: #338ced; --r2: #e76624; --r3: #00a888; --r4: #d28e05; --r5: #e24d8b; --r6: #0aac23; --r7: #9887ef;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
@@ -74,6 +76,10 @@ main { flex: 1; overflow: auto; padding: 16px 22px 30px; }
 .card.up { border-color: var(--up); box-shadow: 0 0 0 2px color-mix(in srgb, var(--up) 30%, transparent); }
 .card.down { border-color: var(--down); box-shadow: 0 0 0 2px color-mix(in srgb, var(--down) 30%, transparent); }
 .card.self { border-color: var(--text); }
+.card { position: relative; }
+.card.up::after, .card.down::after { position: absolute; right: 8px; bottom: 6px; font-size: 10.5px; font-weight: 700; padding: 0 5px; border-radius: 4px; color: #fff; }
+.card.up::after { content: var(--lbl-up); background: var(--up); }
+.card.down::after { content: var(--lbl-down); background: var(--down); }
 .legend { color: var(--muted); font-size: 12px; display: flex; gap: 12px; align-items: center; }
 .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
 /* drawer */
@@ -134,6 +140,45 @@ h3 { font-size: 14px; margin: 20px 0 8px; }
 .md li { margin: 2px 0; }
 .none { color: var(--soft); }
 .foot { color: var(--soft); font-size: 12px; padding: 0 22px 14px; }
+/* pages */
+.nav { display: flex; gap: 2px; padding: 0 22px; background: var(--panel); border-bottom: 1px solid var(--line); overflow-x: auto; }
+.nav button { border: 0; background: none; padding: 10px 14px; cursor: pointer; color: var(--muted); border-bottom: 2px solid transparent; white-space: nowrap; font-weight: 500; }
+.nav button.on { color: var(--text); border-bottom-color: var(--accent); font-weight: 650; }
+.page { max-width: 1400px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 12px; margin: 0 0 20px; }
+.tile { background: var(--panel); border-radius: var(--radius); padding: 12px 14px; box-shadow: var(--shadow); }
+.tile b { display: block; font-size: 24px; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.tile span { color: var(--muted); font-size: 12.5px; }
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px; }
+.panel { background: var(--panel); border-radius: var(--radius); padding: 14px 16px; box-shadow: var(--shadow); margin-bottom: 16px; }
+.panel > h3:first-child { margin-top: 0; }
+.hrow { display: grid; grid-template-columns: 210px 1fr 90px; gap: 10px; align-items: center; padding: 4px 0; font-size: 12.5px; }
+.hrow .lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hrow .val { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+.track { display: flex; gap: 2px; height: 14px; }
+.track span { display: block; height: 100%; min-width: 2px; }
+.track span:first-child { border-radius: 4px 0 0 4px; } .track span:last-child { border-radius: 0 4px 4px 0; } .track span:only-child { border-radius: 4px; }
+.track.thin { height: 8px; background: var(--panel-2); border-radius: 4px; gap: 0; }
+.legend-row { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin: 0 0 10px; }
+.legend-row i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+table.data { border-collapse: collapse; width: 100%; font-size: 12.5px; background: var(--panel); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
+table.data th, table.data td { padding: 7px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+table.data th { background: var(--panel-2); font-weight: 600; color: var(--muted); white-space: nowrap; position: sticky; top: 0; }
+table.data th.sort { cursor: pointer; } table.data th.sort:hover { color: var(--text); }
+table.data td.n, table.data th.n { text-align: right; font-variant-numeric: tabular-nums; }
+table.data tr.click { cursor: pointer; } table.data tr.click:hover td { background: var(--panel-2); }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+.note { color: var(--muted); font-size: 12px; margin: 10px 0 0; }
+.gantt { position: relative; }
+.gantt .axis { display: grid; grid-template-columns: 230px 1fr; font-size: 11px; color: var(--soft); margin-bottom: 4px; }
+.gantt .ticks { position: relative; height: 16px; }
+.gantt .ticks span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.gantt .grow { display: grid; grid-template-columns: 230px 1fr; align-items: center; padding: 3px 0; font-size: 12.5px; cursor: pointer; }
+.gantt .grow:hover { background: var(--panel-2); }
+.gantt .lane-bg { position: relative; height: 16px; }
+.gantt .lane-bg i { position: absolute; top: 2px; height: 12px; border-radius: 4px; min-width: 6px; }
+.gantt .today { position: absolute; top: 0; bottom: 0; width: 0; border-left: 2px dashed var(--accent); pointer-events: none; }
+#tip { position: fixed; z-index: 10; pointer-events: none; background: var(--text); color: var(--bg); font-size: 12px; padding: 5px 8px; border-radius: 6px; max-width: 320px; display: none; box-shadow: var(--shadow); }
 @media (max-width: 900px) { .cols { grid-template-columns: repeat(6, 240px); } .grid2 { grid-template-columns: 1fr; } }
 </style>
 </head>
@@ -147,6 +192,7 @@ h3 { font-size: 14px; margin: 20px 0 8px; }
     <button class="btn" id="theme" aria-label="theme">◐</button>
   </div>
 </header>
+<nav class="nav" id="nav"></nav>
 <div class="filters" id="filters"></div>
 <div class="alerts" id="alerts"></div>
 <main id="board"></main>
@@ -156,11 +202,13 @@ h3 { font-size: 14px; margin: 20px 0 8px; }
   <div class="d-head" id="d-head"></div>
   <div class="d-body" id="d-body"></div>
 </aside>
+<div id="tip"></div>
 <script type="application/json" id="data">__DATA__</script>
 <script>
 (() => {
 const D = JSON.parse(document.getElementById('data').textContent);
 const W = D.words;
+document.documentElement.style.setProperty('--lbl-up', JSON.stringify(W.depOf)); document.documentElement.style.setProperty('--lbl-down', JSON.stringify(W.freedBy));
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const byId = Object.fromEntries(D.features.map(f => [f.id, f]));
@@ -177,8 +225,8 @@ const ago = ts => ts ? fmtDur(Date.now() - ts) : '';
 
 // ---- state ----
 const saved = (() => { try { return JSON.parse(localStorage.getItem('kanban:' + D.key) || '{}'); } catch { return {}; } })();
-const st = { q: '', who: new Set(saved.who || []), wave: new Set(saved.wave || []), lane: new Set(saved.lane || []), collapsed: new Set(saved.collapsed || []), view: saved.view || 'board', tab: 'overview' };
-const save = () => { try { localStorage.setItem('kanban:' + D.key, JSON.stringify({ who: [...st.who], wave: [...st.wave], lane: [...st.lane], collapsed: [...st.collapsed], view: st.view, theme: document.documentElement.dataset.theme })); } catch {} };
+const st = { q: '', who: new Set(saved.who || []), wave: new Set(saved.wave || []), lane: new Set(saved.lane || []), collapsed: new Set(saved.collapsed || []), view: saved.view || 'board', deps: !!saved.deps, tab: 'overview', page: saved.page || 'summary', sort: { k: 'id', dir: 1 }, debtAll: false };
+const save = () => { try { localStorage.setItem('kanban:' + D.key, JSON.stringify({ who: [...st.who], wave: [...st.wave], lane: [...st.lane], collapsed: [...st.collapsed], view: st.view, deps: st.deps, page: st.page, theme: document.documentElement.dataset.theme })); } catch {} };
 document.documentElement.dataset.theme = saved.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
 
 // ---- header ----
@@ -193,6 +241,7 @@ $('q').placeholder = W.search;
 $('q').addEventListener('input', e => { st.q = e.target.value.trim().toLowerCase(); render(); });
 $('theme').addEventListener('click', () => { const r = document.documentElement; r.dataset.theme = r.dataset.theme === 'dark' ? 'light' : 'dark'; save(); });
 $('view').addEventListener('click', () => { st.view = st.view === 'board' ? 'waves' : 'board'; save(); render(); });
+$('view').textContent = '';
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') closeDrawer();
   else if (e.key === '/' && document.activeElement !== $('q')) { e.preventDefault(); $('q').focus(); }
@@ -208,9 +257,10 @@ function chips() {
     people.length ? group(W.who, 'who', people, p => (D.names[p] || p) + (p === D.me ? ` (${W.you})` : '')) : '',
     '<span class="sep"></span>', group(W.wave, 'wave', waves, w => `${W.wave} ${w}`),
     lanes.length > 1 ? '<span class="sep"></span>' + group(W.lane, 'lane', lanes, l => l) : '',
-    `<span class="legend" style="margin-left:auto"><span><i style="background:var(--up)"></i>${esc(W.dependsOn)}</span><span><i style="background:var(--down)"></i>${esc(W.frees)}</span></span>`,
+    st.page !== 'board' ? '' : `<span class="legend" style="margin-left:auto"><button class="chip ${st.deps ? 'on' : ''}" id="deps-toggle">${esc(W.showDeps)}</button>${st.deps ? `<span><i style="background:var(--up)"></i>${esc(W.dependsOn)}</span><span><i style="background:var(--down)"></i>${esc(W.frees)}</span>` : ''}</span>`,
   ].join('');
-  $('filters').querySelectorAll('.chip').forEach(b => b.addEventListener('click', () => {
+  $('deps-toggle')?.addEventListener('click', () => { st.deps = !st.deps; save(); chips(); });
+  $('filters').querySelectorAll('.chip[data-k]').forEach(b => b.addEventListener('click', () => {
     const set = st[b.dataset.k]; set.has(b.dataset.v) ? set.delete(b.dataset.v) : set.add(b.dataset.v); save(); chips(); render();
   }));
 }
@@ -255,17 +305,16 @@ function columns(list) {
 }
 function render() {
   $('view').textContent = st.view === 'board' ? W.byWave : W.oneBoard;
+  $('nav').innerHTML = PAGES.map(p => `<button data-page="${p}" class="${st.page === p ? 'on' : ''}">${esc(W.nav[p])}</button>`).join('');
+  $('nav').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { st.page = b.dataset.page; save(); chips(); render(); $('board').scrollTop = 0; }));
+  $('filters').style.display = FILTERED.includes(st.page) ? '' : 'none';
+  $('view').style.display = st.page === 'board' ? '' : 'none';
+  $('alerts').style.display = st.page === 'board' && D.features.some(f => f.alerts.length) ? '' : 'none';
   const list = D.features.filter(visible);
-  let html;
-  if (st.view === 'waves') {
-    html = waves.map(w => {
-      const inWave = list.filter(f => f.wave === w);
-      if (!inWave.length) return '';
-      const all = D.features.filter(f => f.wave === w), done = all.filter(f => f.col === 'done').length;
-      return `<div class="lane"><div class="lane-title">${esc(W.wave)} ${esc(w)} · ${done}/${all.length}<div class="bar"><span style="width:${done / all.length * 100}%;background:var(--c-done)"></span></div></div>${columns(inWave)}</div>`;
-    }).join('');
-  } else html = columns(list);
-  $('board').innerHTML = html || `<div class="empty">${esc(W.noMatch)}</div>`;
+  $('board').innerHTML = (PAGE[st.page] || PAGE.summary)(list);
+  bind();
+}
+function bind() {
   $('board').querySelectorAll('.toggle').forEach(b => b.addEventListener('click', e => {
     e.stopPropagation(); const k = b.dataset.col; st.collapsed.has(k) ? st.collapsed.delete(k) : st.collapsed.add(k); save(); render();
   }));
@@ -277,12 +326,196 @@ function render() {
     el.addEventListener('click', () => openDrawer(el.dataset.id));
     el.addEventListener('keydown', e => { if (e.key === 'Enter') openDrawer(el.dataset.id); });
   });
+  $('board').querySelectorAll('[data-open]').forEach(el => el.addEventListener('click', e => { if (e.target.closest('a[href]')) return; openDrawer(el.dataset.open, el.dataset.tab || 'overview'); }));
+  $('board').querySelectorAll('th[data-sort]').forEach(th => th.addEventListener('click', () => {
+    const k = th.dataset.sort; st.sort = { k, dir: st.sort.k === k ? -st.sort.dir : (k === 'id' || k === 'name' ? 1 : -1) }; render();
+  }));
+  $('board').querySelectorAll('[data-debt]').forEach(b => b.addEventListener('click', () => { st.debtAll = b.dataset.debt === 'all'; render(); }));
 }
+// One tooltip for the whole page: any element with data-tip.
+document.addEventListener('mousemove', e => {
+  const el = e.target.closest?.('[data-tip]'), tip = $('tip');
+  if (!el) { tip.style.display = 'none'; return; }
+  tip.textContent = el.dataset.tip; tip.style.display = 'block';
+  const x = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8), y = e.clientY + 16 + tip.offsetHeight > innerHeight ? e.clientY - tip.offsetHeight - 10 : e.clientY + 16;
+  tip.style.left = x + 'px'; tip.style.top = y + 'px';
+});
+
+const fmtTok = n => !n ? '0' : n >= 1e9 ? `${(n / 1e9).toFixed(1)}B` : n >= 1e6 ? `${(n / 1e6).toFixed(n >= 1e8 ? 0 : 1)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}k` : String(n);
+const fmtNum = n => Number(n || 0).toLocaleString(D.lang);
+const ROLES = ['orchestrator', 'developer', 'tester', 'evaluator', 'reviewer', 'fixer', 'other'];
+const roleOf = r => ROLES.includes(r) ? r : 'other';
+const roleColor = r => `var(--r${ROLES.indexOf(roleOf(r)) + 1})`;
+const groupRoles = byRole => { const out = {}; for (const [r, v] of Object.entries(byRole || {})) out[roleOf(r)] = (out[roleOf(r)] || 0) + v; return out; };
+const isOpenDebt = r => !/resolv|paid|pago|done|feito|closed|fechad/i.test(r.status);
+const tile = (v, label, tip) => `<div class="tile"${tip ? ` data-tip="${esc(tip)}"` : ''}><b>${v}</b><span>${esc(label)}</span></div>`;
+const featLink = id => byId[id] ? `<a class="idlink" data-open="${esc(id)}" data-tip="${esc(byId[id].name)}">${esc(id)}</a>` : esc(id);
+const colDot = f => `<span class="dot" style="background:${color(f.col)}"></span>`;
+const startOf = f => f.started || f.usage?.first || f.commits.at(-1)?.date || null;
+const endOf = f => f.col === 'done' ? (f.doneAt || f.completed || f.usage?.last || f.commits[0]?.date || null) : null;
+// A name written by close (doneBy: "Ana") back to the login the claims use ("ana-souza"), when it is the same person.
+const loginOf = n => { if (!n) return null; const l = n.toLowerCase(); return people.find(p => p.toLowerCase() === l || (D.names[p] || '').toLowerCase() === l || p.toLowerCase().startsWith(l) || (D.names[p] || '').toLowerCase().startsWith(l + ' ')) || n; };
+const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
+const roleLegend = roles => `<div class="legend-row">${roles.map(r => `<span><i style="background:${roleColor(r)}"></i>${esc(W.roles[r])}</span>`).join('')}</div>`;
+
+const PAGES = ['summary', 'board', 'table', 'tokens', 'timeline', 'decisions', 'debt'];
+const FILTERED = ['board', 'table', 'tokens', 'timeline'];
+const PAGE = {
+  summary() {
+    const F = D.features, by = k => F.filter(f => f.col === k);
+    const done = by('done'), active = F.filter(f => ['spec', 'build', 'check'].includes(f.col));
+    const builds = done.map(f => f.buildMs).filter(Boolean);
+    const withU = F.filter(f => f.usage);
+    const tok = withU.reduce((n, f) => n + f.usage.total, 0), out = withU.reduce((n, f) => n + f.usage.output, 0), mins = withU.reduce((n, f) => n + (f.usage.activeMinutes || 0), 0);
+    const tiles = [
+      tile(`${done.length}<span class="none" style="font-size:15px"> / ${F.length}</span>`, `${W.s.done} · ${Math.round(done.length / (F.length || 1) * 100)}%`),
+      tile(active.length, W.s.inProgress), tile(by('waiting').length, W.s.waiting), tile(by('ready').length, W.s.canStart),
+      builds.length ? tile(esc(fmtDur(avg(builds))), W.s.avgBuild) : '',
+      done.length ? tile(avg(done.map(f => f.cycles || 0)).toFixed(1), W.s.avgCycles) : '',
+      tile(D.debt.filter(isOpenDebt).length, W.s.openDebt), tile(D.decisions.length, W.s.decisionsN), tile(D.adrs.length, W.s.adrsN),
+      withU.length ? tile(fmtTok(tok), `${W.s.tokens} · ${withU.length} ${W.u.withData}`) : '',
+      withU.length ? tile(fmtTok(out), W.s.output) : '',
+      mins ? tile((mins / 60).toFixed(0), W.s.activeH) : '',
+    ].join('');
+    const waveRows = waves.map(w => {
+      const all = F.filter(f => f.wave === w), n = k => all.filter(f => f.col === k).length;
+      const segs = ['done', 'check', 'build', 'spec', 'ready', 'waiting'].filter(k => n(k)).map(k => `<span style="flex:${n(k)};background:${color(k)}" data-tip="${esc(W.wave)} ${esc(w)} · ${esc(COLS.find(c => c.key === k).label)}: ${n(k)} (${all.filter(f => f.col === k).map(f => f.id).join(', ')})"></span>`).join('');
+      return `<div class="hrow"><span class="lbl">${esc(W.wave)} ${esc(w)}</span><div class="track">${segs}</div><span class="val">${n('done')}/${all.length}</span></div>`;
+    }).join('');
+    const colLegend = `<div class="legend-row">${['done', 'check', 'build', 'spec', 'ready', 'waiting'].map(k => `<span><i style="background:${color(k)}"></i>${esc(COLS.find(c => c.key === k).label)}</span>`).join('')}</div>`;
+    const who = f => f.who || loginOf(f.doneBy);
+    const ppl = [...new Set(F.map(who).filter(Boolean))];
+    const personRows = ppl.map(p => {
+      const mine = F.filter(f => who(f) === p);
+      return `<tr><td><span class="dot" style="background:${personColor(p)}"></span>${esc(D.names[p] || p)}${p === D.me ? ` <span class="none">(${esc(W.you)})</span>` : ''}</td><td class="n">${mine.filter(f => f.col === 'done').length}</td><td class="n">${mine.filter(f => f.col !== 'done').length}</td><td>${mine.filter(f => f.col !== 'done').map(f => featLink(f.id)).join(' ')}</td></tr>`;
+    }).join('');
+    const attention = F.flatMap(f => f.alerts.map(a => `<li><span class="k">${featLink(f.id)}</span><span>${esc(a.text)}</span></li>`));
+    const ready = by('ready').map(f => `<li><span class="k">${featLink(f.id)}</span><span>${esc(f.name)}</span><span class="when">${esc(W.wave)} ${esc(f.wave)}${f.frees.length ? ` · ${esc(W.frees)} ${f.frees.length}` : ''}</span></li>`);
+    const waiting = by('waiting').filter(f => f.blockedBy.length || f.started).map(f => `<li><span class="k">${featLink(f.id)}</span><span>${esc(f.name)}</span><span class="when">${f.blockedBy.length ? `⏳ ${esc(W.waitsFor)} ${f.blockedBy.map(featLink).join(', ')}` : esc(f.reason)}</span></li>`);
+    const commits = F.flatMap(f => f.commits.map(c => ({ ...c, id: f.id }))).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 14)
+      .map(c => `<li><span class="k">${featLink(c.id)}</span><span>${esc(c.subject)}</span><span class="when">${esc(c.author)} · ${esc(fmtDateTime(c.date))}</span></li>`).join('');
+    return `<div class="page"><div class="tiles">${tiles}</div>
+      <div class="grid-2">
+        <div class="panel"><h3>${esc(W.s.perWave)}</h3>${colLegend}${waveRows}</div>
+        <div class="panel"><h3>${esc(W.s.attention)}</h3>${attention.length ? `<ul class="list">${attention.join('')}</ul>` : `<p class="none">${esc(W.s.noneAttention)}</p>`}
+          ${waiting.length ? `<h3>${esc(W.s.waitingWhy)}</h3><ul class="list">${waiting.join('')}</ul>` : ''}
+          ${ready.length ? `<h3>${esc(W.s.nextUp)}</h3><ul class="list">${ready.join('')}</ul>` : ''}</div>
+        ${ppl.length ? `<div class="panel"><h3>${esc(W.s.perPerson)}</h3><table class="data"><tr><th>${esc(W.s.person)}</th><th class="n">${esc(W.s.done)}</th><th class="n">${esc(W.s.active)}</th><th></th></tr>${personRows}</table></div>` : ''}
+        ${commits ? `<div class="panel"><h3>${esc(W.s.recent)}</h3><ul class="list">${commits}</ul></div>` : ''}
+      </div></div>`;
+  },
+  board(list) {
+    if (st.view === 'waves') {
+      return waves.map(w => {
+        const inWave = list.filter(f => f.wave === w);
+        if (!inWave.length) return '';
+        const all = D.features.filter(f => f.wave === w), done = all.filter(f => f.col === 'done').length;
+        return `<div class="lane"><div class="lane-title">${esc(W.wave)} ${esc(w)} · ${done}/${all.length}<div class="bar"><span style="width:${done / all.length * 100}%;background:var(--c-done)"></span></div></div>${columns(inWave)}</div>`;
+      }).join('') || `<div class="empty">${esc(W.noMatch)}</div>`;
+    }
+    return list.length ? columns(list) : `<div class="empty">${esc(W.noMatch)}</div>`;
+  },
+  table(list) {
+    const order = Object.fromEntries(D.features.map((f, i) => [f.id, i]));
+    const C = [
+      ['id', W.t.id, f => order[f.id], f => `<b>${esc(f.id)}</b>`],
+      ['name', W.t.name, f => f.name, f => esc(f.name)],
+      ['col', W.t.column, f => COLS.findIndex(c => c.key === f.col), f => `${colDot(f)}${esc(COLS.find(c => c.key === f.col).label)}${f.blockedBy.length ? ` <span class="none">⏳ ${esc(f.blockedBy.join(', '))}</span>` : ''}`],
+      ['wave', W.wave, f => f.wave, f => esc(f.wave), 'n'],
+      ['who', W.who, f => { const p = f.who || loginOf(f.doneBy); return D.names[p] || p || ''; }, f => { const p = f.who || loginOf(f.doneBy); return esc(D.names[p] || p || ''); }],
+      ['start', W.t.start, f => startOf(f) || '', f => esc(fmtDate(startOf(f)))],
+      ['end', W.t.end, f => endOf(f) || '', f => esc(fmtDate(endOf(f)))],
+      ['build', W.t.build, f => f.buildMs || 0, f => esc(fmtDur(f.buildMs)), 'n'],
+      ['cycles', W.t.cycles, f => f.cycle || f.cycles || 0, f => esc(f.cycle || f.cycles || ''), 'n'],
+      ['rules', W.t.rules, f => f.docs.rules.length, f => esc(f.docs.rules.length || ''), 'n'],
+      ['criteria', W.t.criteria, f => f.docs.criteria, f => esc(f.docs.criteria || ''), 'n'],
+      ['commits', W.t.commits, f => f.commits.length, f => esc(f.commits.length || ''), 'n'],
+      ['debts', W.t.debts, f => f.debt.from.length, f => esc(f.debt.from.length || ''), 'n'],
+      ['tokens', W.t.tokens, f => f.usage?.total || 0, f => f.usage ? `<span data-tip="${esc(W.u.source[f.usage.source])}">${esc(fmtTok(f.usage.total))}</span>` : '', 'n'],
+      ['active', W.t.active, f => f.usage?.activeMinutes || 0, f => esc(f.usage?.activeMinutes || ''), 'n'],
+    ];
+    const def = C.find(c => c[0] === st.sort.k) || C[0];
+    const rows = [...list].sort((a, b) => { const x = def[2](a), y = def[2](b); return (x < y ? -1 : x > y ? 1 : 0) * st.sort.dir; });
+    const arrow = k => st.sort.k === k ? (st.sort.dir > 0 ? ' ▲' : ' ▼') : '';
+    return `<div class="page"><table class="data"><tr>${C.map(c => `<th class="sort ${c[4] || ''}" data-sort="${c[0]}">${esc(c[1])}${arrow(c[0])}</th>`).join('')}</tr>
+      ${rows.map(f => `<tr class="click" data-open="${esc(f.id)}">${C.map(c => `<td class="${c[4] || ''}">${c[3](f)}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${C.length}" class="none">${esc(W.noMatch)}</td></tr>`}</table></div>`;
+  },
+  tokens(list) {
+    const withU = list.filter(f => f.usage).sort((a, b) => b.usage.total - a.usage.total);
+    if (!withU.length) return `<div class="page"><p class="none">${esc(W.u.none)}</p><p class="note">${esc(W.u.note)}</p></div>`;
+    const sum = k => withU.reduce((n, f) => n + (f.usage[k] || 0), 0);
+    const total = sum('total');
+    const roles = {};
+    for (const f of withU) for (const [r, v] of Object.entries(groupRoles(f.usage.byRole))) roles[r] = (roles[r] || 0) + v;
+    const used = ROLES.filter(r => roles[r]);
+    const max = withU[0].usage.total;
+    const bars = withU.map(f => {
+      const g = groupRoles(f.usage.byRole);
+      const segs = used.filter(r => g[r]).map(r => `<span style="width:${g[r] / max * 100}%;background:${roleColor(r)}" data-tip="${esc(f.id)} · ${esc(W.roles[r])}: ${esc(fmtTok(g[r]))} (${Math.round(g[r] / f.usage.total * 100)}%)"></span>`).join('');
+      return `<div class="hrow click" data-open="${esc(f.id)}" data-tab="tokens" style="cursor:pointer"><span class="lbl"><b>${esc(f.id)}</b> ${esc(f.name)}</span><div class="track">${segs}</div><span class="val">${esc(fmtTok(f.usage.total))}</span></div>`;
+    }).join('');
+    const roleRows = used.map(r => `<tr><td><span class="dot" style="background:${roleColor(r)}"></span>${esc(W.roles[r])}</td><td class="n">${esc(fmtTok(roles[r]))}</td><td class="n">${Math.round(roles[r] / total * 100)}%</td></tr>`).join('');
+    const models = {};
+    for (const f of withU) for (const [m, v] of Object.entries(f.usage.models || {})) models[m] = (models[m] || 0) + v;
+    const modelRows = Object.entries(models).sort((a, b) => b[1] - a[1]).map(([m, v]) => `<tr><td><code>${esc(m)}</code></td><td class="n">${esc(fmtTok(v))}</td><td class="n">${Math.round(v / total * 100)}%</td></tr>`).join('');
+    const doneU = withU.filter(f => f.col === 'done');
+    return `<div class="page"><div class="tiles">
+        ${tile(fmtTok(total), W.u.total)}${tile(fmtTok(sum('output')), W.u.output)}${tile(`${Math.round(sum('cacheRead') / total * 100)}%`, W.u.cacheRead)}
+        ${tile(fmtTok(sum('fresh')), W.u.fresh)}${tile(fmtNum(sum('activeMinutes')), W.u.minutes)}${tile(fmtNum(sum('sessions')), W.u.sessions)}
+        ${doneU.length ? tile(fmtTok(avg(doneU.map(f => f.usage.total))), `${W.s.tokens} / ${COLS.find(c => c.key === 'done').label.toLowerCase()}`) : ''}
+        ${tile(`${withU.length}/${list.length}`, W.u.withData)}
+      </div>
+      <div class="panel"><h3>${esc(W.u.byFeature)}</h3>${roleLegend(used)}${bars}<p class="note">${esc(W.u.note)}</p></div>
+      <div class="grid-2">
+        <div class="panel"><h3>${esc(W.u.byRole)}</h3><table class="data"><tr><th>${esc(W.u.byRole)}</th><th class="n">${esc(W.t.tokens)}</th><th class="n">${esc(W.u.share)}</th></tr>${roleRows}</table></div>
+        <div class="panel"><h3>${esc(W.u.models)}</h3><table class="data"><tr><th>${esc(W.u.models)}</th><th class="n">${esc(W.t.tokens)}</th><th class="n">${esc(W.u.share)}</th></tr>${modelRows}</table></div>
+      </div></div>`;
+  },
+  timeline(list) {
+    const items = list.map(f => ({ f, s: Date.parse(startOf(f) || ''), e: Date.parse(endOf(f) || '') })).filter(x => !isNaN(x.s));
+    if (!items.length) return `<div class="page"><p class="none">${esc(W.nothing)}</p></div>`;
+    const now = Date.now(), day = 864e5;
+    for (const x of items) if (isNaN(x.e)) x.e = x.f.col === 'done' ? x.s + day / 2 : now;
+    items.sort((a, b) => a.s - b.s);
+    const min = Math.floor(Math.min(...items.map(x => x.s)) / day) * day, max = Math.ceil(Math.max(now, ...items.map(x => x.e)) / day) * day;
+    const pos = t => (t - min) / (max - min) * 100;
+    const days = Math.round((max - min) / day), step = Math.max(1, Math.ceil(days / 14));
+    const ticks = Array.from({ length: Math.floor(days / step) + 1 }, (_, i) => min + i * step * day)
+      .map(t => `<span style="left:${pos(t)}%">${esc(new Date(t).toLocaleDateString(D.lang, { day: '2-digit', month: '2-digit' }))}</span>`).join('');
+    const rows = items.map(({ f, s, e }) => {
+      const tip = `${f.id} · ${f.name} · ${fmtDate(new Date(s).toISOString())} → ${f.col === 'done' ? fmtDate(new Date(e).toISOString()) : W.today} · ${fmtDur(e - s)}`;
+      return `<div class="grow" data-open="${esc(f.id)}"><span class="lbl">${colDot(f)}<b>${esc(f.id)}</b> ${esc(f.name)}</span><div class="lane-bg"><i style="left:${pos(s)}%;width:${Math.max(0.4, pos(e) - pos(s))}%;background:${color(f.col)}" data-tip="${esc(tip)}"></i></div></div>`;
+    }).join('');
+    const colLegend = `<div class="legend-row">${['done', 'check', 'build', 'spec', 'waiting'].map(k => `<span><i style="background:${color(k)}"></i>${esc(COLS.find(c => c.key === k).label)}</span>`).join('')}</div>`;
+    return `<div class="page"><div class="panel">${colLegend}<div class="gantt"><div class="axis"><span></span><div class="ticks">${ticks}</div></div>
+      <div style="position:relative">${rows}<div style="position:absolute;top:0;bottom:0;left:230px;right:0;pointer-events:none"><div class="today" style="left:${pos(now)}%" title="${esc(W.today)}"></div></div></div></div></div></div>`;
+  },
+  decisions() {
+    if (!D.decisions.length && !D.adrs.length) return `<div class="page"><p class="none">${esc(W.decPage.none)}</p></div>`;
+    const dec = [...D.decisions].sort((a, b) => (b.date || '').localeCompare(a.date || '')).map(x => `<div class="panel">
+      <h3>${link(x.url, x.title || x.name)} <span class="tag">${esc(x.status)}</span> <span class="none" style="font-weight:400">${esc(fmtDate(x.date))}</span></h3>
+      ${x.scope ? `<p style="margin:0 0 8px">${esc(x.scope)}</p>` : ''}
+      ${x.features.length ? `<p class="none" style="margin:0 0 6px">${esc(W.decPage.features)}: ${x.features.map(featLink).join(' · ')}</p>` : ''}
+      ${x.tds.length ? `<ul class="list">${x.tds.map(t => `<li><span class="k">${esc(t.id)}</span>${esc(t.title)}</li>`).join('')}</ul>` : ''}</div>`).join('');
+    const adr = D.adrs.length ? `<div class="panel"><h3>ADRs (${D.adrs.length})</h3><table class="data"><tr><th>ID</th><th>${esc(W.t.name)}</th><th>${esc(W.status)}</th><th>${esc(W.debtPage.date)}</th><th>${esc(W.decPage.features)}</th></tr>
+      ${D.adrs.map(a => `<tr><td>${link(a.url, a.id)}</td><td>${esc(a.title)}</td><td>${esc(a.status)}</td><td>${esc(fmtDate(a.date))}</td><td>${a.features.map(featLink).join(' ')}</td></tr>`).join('')}</table></div>` : '';
+    return `<div class="page">${adr}<h3>${esc(W.decisions)} (${D.decisions.length})</h3><div class="grid-2">${dec}</div></div>`;
+  },
+  debt() {
+    const rows = D.debt.filter(r => st.debtAll || isOpenDebt(r));
+    const open = D.debt.filter(isOpenDebt).length;
+    return `<div class="page"><div style="display:flex;gap:6px;margin:0 0 12px">
+        <button class="chip ${st.debtAll ? '' : 'on'}" data-debt="open">${esc(W.debtPage.open)} · ${open}</button>
+        <button class="chip ${st.debtAll ? 'on' : ''}" data-debt="all">${esc(W.debtPage.all)} · ${D.debt.length}</button></div>
+      <table class="data"><tr><th>${esc(W.debtPage.date)}</th><th>${esc(W.debtPage.origin)}</th><th>${esc(W.debtPage.item)}</th><th>${esc(W.debtPage.why)}</th><th>${esc(W.debtPage.when)}</th><th>${esc(W.debtPage.status)}</th></tr>
+      ${rows.map(r => `<tr><td style="white-space:nowrap">${esc(fmtDate(r.date))}</td><td style="white-space:nowrap">${r.feature ? `${featLink(r.feature)}${esc(r.origin.slice(r.feature.length))}` : esc(r.origin)}</td><td>${inline(r.item)}</td><td>${inline(r.why)}</td><td>${inline(r.when)}</td><td><span class="tag ${isOpenDebt(r) && /sched|agend/i.test(r.status) ? 'warn' : ''}">${esc(r.status.split(/[\s(:]/)[0])}</span>${r.status.replace(/^\S+/, '').trim() ? `<br><span class="none">${inline(r.status.replace(/^\S+/, '').trim())}</span>` : ''}</td></tr>`).join('') || `<tr><td colspan="6" class="none">${esc(W.nothing)}</td></tr>`}</table></div>`;
+  },
+};
 // Everything a feature needs (up) and everything waiting on it (down), transitively.
 const closure = (id, key) => { const out = new Set(), todo = [id]; while (todo.length) for (const x of byId[todo.pop()]?.[key] || []) if (!out.has(x)) { out.add(x); todo.push(x); } return out; };
 function highlight(id) {
   const cards = $('board').querySelectorAll('.card');
-  if (!id) { cards.forEach(c => c.classList.remove('dim', 'up', 'down', 'self')); return; }
+  if (!id || !st.deps) { cards.forEach(c => c.classList.remove('dim', 'up', 'down', 'self')); return; }
   const up = closure(id, 'deps'), down = closure(id, 'frees');
   cards.forEach(c => {
     const x = c.dataset.id;
@@ -342,6 +575,7 @@ function tabsOf(f) {
     ['plan', W.tabs.plan, null],
     ['journal', W.tabs.journal, null],
     ['quality', W.tabs.quality, d.evals.length + d.reviews.length + d.humanChecks.length || null],
+    ['tokens', W.tabs.tokens, f.usage ? fmtTok(f.usage.total) : null],
     ['debt', W.tabs.debt, f.debt.from.length + f.debt.scheduled.length + f.decisions.length || null],
     ['commits', W.tabs.commits, f.commits.length || null],
     ['files', W.tabs.files, d.files.length || null],
@@ -425,6 +659,20 @@ const VIEWS = {
     const decisions = f.decisions.length ? `<h3>${esc(W.decisions)}</h3>${f.decisions.map(x => `<div class="box"><h4>${fileLink(x)} <span class="none">${esc(x.status || '')}</span></h4><ul class="list">${x.tds.map(t => `<li><span class="k">${esc(t.id)}</span>${esc(t.title)}</li>`).join('')}</ul></div>`).join('')}` : '';
     const adrs = f.adrs.length ? `<h3>ADRs</h3><div class="links">${f.adrs.map(fileLink).join('')}</div>` : '';
     return (table(W.debtFrom, f.debt.from) + table(W.debtFor, f.debt.scheduled) + decisions + adrs) || `<p class="none">${esc(W.nothing)}</p>`;
+  },
+  tokens(f) {
+    const u = f.usage;
+    const steps = f.steps.length ? `<h3>${esc(W.u.steps)}</h3><table class="data"><tr><th>${esc(W.u.step)}</th><th>${esc(W.u.role)}</th><th>${esc(W.u.time)}</th><th class="n">${esc(W.t.tokens)}</th></tr>${f.steps.map(s => `<tr><td><b>${esc(s.step)}</b><br><span class="none">${inline(s.result)}</span></td><td>${inline(s.role)}</td><td style="white-space:nowrap">${esc(s.time)}</td><td class="n">${esc(s.tokens)}</td></tr>`).join('')}</table>` : '';
+    if (!u) return `<p class="none">${esc(W.u.none)}</p>${steps}`;
+    const g = groupRoles(u.byRole), used = ROLES.filter(r => g[r]), max = Math.max(...used.map(r => g[r]));
+    const rows = used.sort((a, b) => g[b] - g[a]).map(r => `<div class="hrow" style="grid-template-columns:130px 1fr 70px"><span class="lbl"><span class="dot" style="background:${roleColor(r)}"></span>${esc(W.roles[r])}</span><div class="track thin"><span style="width:${g[r] / max * 100}%;background:${roleColor(r)}" data-tip="${esc(W.roles[r])}: ${esc(fmtNum(g[r]))} (${Math.round(g[r] / u.total * 100)}%)"></span></div><span class="val">${esc(fmtTok(g[r]))}</span></div>`).join('');
+    const detail = Object.entries(u.byRole).filter(([r]) => !ROLES.includes(r)).map(([r, v]) => `${r} ${fmtTok(v)}`).join(' · ');
+    const kpis = [[fmtTok(u.total), W.u.total], [fmtTok(u.output), W.u.output], [`${Math.round(u.cacheRead / u.total * 100)}%`, W.u.cacheRead], [fmtTok(u.fresh), W.u.fresh],
+      [u.activeMinutes, W.u.minutes], [u.sessions, W.u.sessions], [fmtNum(u.messages), W.u.messages]].map(([v, t]) => `<div class="kpi"><b>${esc(v)}</b><span>${esc(t)}</span></div>`).join('');
+    const models = Object.entries(u.models || {}).sort((a, b) => b[1] - a[1]).map(([m, v]) => `<code>${esc(m)}</code> ${esc(fmtTok(v))}`).join(' · ');
+    return `<div class="kpis">${kpis}</div><h3>${esc(W.u.byRole)}</h3>${rows}${detail ? `<p class="note">${esc(W.roles.other)}: ${esc(detail)}</p>` : ''}
+      <dl class="grid2" style="margin-top:16px"><dt>${esc(W.u.models)}</dt><dd>${models || '—'}</dd><dt>${esc(W.u.people)}</dt><dd>${esc(u.people.join(', '))} <span class="none">· ${esc(W.u.source[u.source])}</span></dd>
+      <dt>${esc(W.t.start)}</dt><dd>${esc(fmtDateTime(u.first))}</dd><dt>${esc(W.t.end)}</dt><dd>${esc(fmtDateTime(u.last))}</dd></dl>${steps}<p class="note">${esc(W.u.note)}</p>`;
   },
   commits: f => f.commits.length ? `<ul class="list">${f.commits.map(c => `<li><span class="k">${link(D.repo && `${D.repo}/commit/${c.sha}`, c.sha)}</span><span>${esc(c.subject)}</span><span class="when">${esc(c.author)} · ${esc(fmtDateTime(c.date))}</span></li>`).join('')}</ul>` : `<p class="none">${esc(W.nothing)}</p>`,
   files: f => f.docs.files.length ? `<ul class="list">${f.docs.files.map(x => `<li>${fileLink(x)}</li>`).join('')}</ul>` : `<p class="none">${esc(W.nothing)}</p>`,

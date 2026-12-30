@@ -39,4 +39,4 @@ File: `<feature-folder>/orchestration-<ts>.md`, created by `scripts/journal.mjs 
 - (role return block vs git, agent type fallbacks, retried dispatches)
 ```
 
-**Time** is computed by `journal.mjs end` from the step's start line. It separates active work from waiting for the human (permission prompts, questions). Take tokens and duration from each sub-agent's result when the harness reports them.
+**Time** is computed by `journal.mjs end` from the step's start line. It separates active work from waiting for the human (permission prompts, questions). Take tokens and duration from each sub-agent's result when the harness reports them: pass the raw total (`--tokens=245312`) or several joined by `+` for a step with more agents (`--tokens=49123+168000`); `journal.mjs` writes one format (`245k`, `217k`). The full count of a feature, the orchestrator included, comes from the transcripts at close (`usage.json`, written by `/close-feature`).

@@ -1,6 +1,6 @@
 // Run: node core/skills/implement-and-evaluate/scripts/journal.test.mjs
 import assert from 'node:assert';
-import { ts, skeleton, language, duration, start, end } from './journal.mjs';
+import { ts, skeleton, language, duration, start, end, tokensCell } from './journal.mjs';
 import { journalSteps } from '../../status/scripts/status.mjs';
 
 const at = s => new Date(`2026-12-24T${s}:00Z`);
@@ -37,6 +37,14 @@ const tests = [
     assert.match(end(j, { step: '5 Fix', role: 'fixer', result: 'ok' }, at('10:05')), /\| 5m \|/);
   }],
   ['no start line: time unknown, not invented', () => assert.match(end(skeleton('X', 'en'), { step: '1 Preflight', role: 'o', result: 'ok' }), /\| ok \| - \| - \|/)],
+  ['tokens in one format', () => {
+    assert.strictEqual(tokensCell('245312'), '245k');
+    assert.strictEqual(tokensCell('49k+168k+177k'), '394k');
+    assert.strictEqual(tokensCell(1234567), '1.2M');
+    assert.strictEqual(tokensCell('-'), '-');
+    assert.strictEqual(tokensCell('n/a'), 'n/a');
+    assert.match(end(start(skeleton('X', 'en'), 'a', at('10:00')), { step: 'a', role: 'r', result: 'ok', tokens: '106000' }, at('10:01')), /\| 106k \|/);
+  }],
   ['Windows line endings', () => assert.strictEqual(journalSteps(end(start(skeleton('X', 'en').replace(/\n/g, '\r\n'), 'a', at('10:00')), { step: 'a', role: 'r', result: 'ok' }, at('10:01'))).length, 3)],
 ];
 

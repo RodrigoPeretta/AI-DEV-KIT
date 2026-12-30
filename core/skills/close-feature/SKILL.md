@@ -62,7 +62,7 @@ List the conventions this feature created that later features must reuse instead
 
 ### 7. Commit the closing documents
 
-On the feature branch: `docs(F<ID>): close feature` (`Agent-Role: orchestrator`) with the human-check file, debt, as built, decisions, ADRs, `AGENTS.md` and `docs/conventions.md`.
+First record the feature's token usage on this machine: `node .claude/skills/kanban/scripts/usage.mjs F<ID> --write` (writes or updates `docs/F<ID>-*/usage.json`, keeping the other people's entries; it says so and writes nothing when this machine has no transcript for the branch). Then, on the feature branch: `docs(F<ID>): close feature` (`Agent-Role: orchestrator`) with the human-check file, debt, as built, decisions, ADRs, `AGENTS.md`, `docs/conventions.md` and `usage.json`.
 
 ### 8. Merge, re-test, done
 

@@ -7,7 +7,10 @@
 // no server, no library, works offline. The status comes from the status skill (the same
 // computation as /status); this script adds what each feature has on disk or on its branch:
 // PRD section, spec and rules, plan, contract, journal, evaluations, reviews, human checks,
-// screenshots, technical debt, decisions, ADRs, commits and links to GitHub.
+// screenshots, technical debt, decisions, ADRs, commits and links to GitHub; and the token
+// usage of each feature (docs/<ID>-*/usage.json, recorded at /close-feature by each person,
+// plus this machine's Claude Code transcripts: see usage.mjs). The page is a management view:
+// summary, board, feature table, tokens, decisions, debt and a timeline.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -15,6 +18,7 @@ import { spawn, execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { collect, collectDetail, root, read, git, TEXT } from '../../status/scripts/status.mjs';
 import { stageIndex, WORDS } from '../../status/scripts/views.mjs';
+import { transcriptDirs, scanUsage, entryOf, sumPeople, totalOf } from './usage.mjs';
 
 const MAX_DOC = 120_000; // characters of one document embedded in the page
 
@@ -75,6 +79,56 @@ export function tableRows(text) {
     const c = cells(l);
     return Object.fromEntries(head.map((h, i) => [h, c[i] || '']));
   });
+}
+
+/** The steps table of a journal (| Step | Role / agent | Result | Time | Tokens |). */
+export function stepRows(text) {
+  const lines = (text || '').replace(/\r\n/g, '\n').split('\n');
+  const at = lines.findIndex(l => /^\|\s*(Step|Etapa)\s*\|/i.test(l));
+  if (at < 0) return [];
+  const block = [];
+  for (let i = at; i < lines.length && /^\s*\|/.test(lines[i]); i++) block.push(lines[i]);
+  return tableRows(block.join('\n')).map(r => {
+    const v = Object.values(r);
+    return { step: v[0] || '', role: v[1] || '', result: v[2] || '', time: v[3] || '', tokens: v[4] || '' };
+  }).filter(r => r.step);
+}
+
+/** Every row of docs/tech-debt.md, with the feature it came from when the origin names one. */
+export function allDebt(text) {
+  const pick = (row, re) => Object.entries(row).find(([k]) => re.test(k))?.[1] || '';
+  return tableRows(text).map(r => {
+    const origin = pick(r, /^(origin|origem|source|fonte)$/);
+    return {
+      date: pick(r, /^(date|data)$/), origin, item: pick(r, /^item$/), why: pick(r, /^(why|por que)/),
+      when: pick(r, /^(when|quando)/), status: pick(r, /^(status|situação)$/), feature: /^(F\d+\w*)\//.exec(origin)?.[1] || null,
+    };
+  }).filter(r => r.item);
+}
+
+/** Front matter fields (one line each) and the first heading of a markdown file. */
+export function frontMatter(text) {
+  const t = (text || '').replace(/\r\n/g, '\n');
+  const fm = /^---\n([\s\S]*?)\n---/.exec(t)?.[1] || '';
+  const out = {};
+  for (const m of fm.matchAll(/^(\w[\w-]*):\s*(.*)$/gm)) out[m[1]] = m[2].trim().replace(/^["']|["']$/g, '');
+  const list = v => (/^\[(.*)\]$/.exec(v || '')?.[1] || '').split(',').map(s => s.trim().replace(/^['"]|['"]$/g, '')).filter(Boolean);
+  out.featureList = list(out.features);
+  out.heading = /^#\s+(.+)$/m.exec(t.slice(fm ? fm.length + 8 : 0))?.[1]?.trim() || '';
+  return out;
+}
+
+/** Usage of a feature for the page: totals, by role, models, active time, who. */
+export function usageView(people) {
+  if (!people || !Object.keys(people).length) return null;
+  const s = sumPeople(people);
+  const byRole = Object.fromEntries(Object.entries(s.roles).map(([r, o]) => [r, totalOf(o)]));
+  const sum = k => Object.values(s.roles).reduce((n, o) => n + (o[k] || 0), 0);
+  return {
+    total: Object.values(byRole).reduce((a, b) => a + b, 0), output: sum('output'), cacheRead: sum('cacheRead'),
+    fresh: sum('input') + sum('cacheWrite'), messages: sum('messages'), byRole, models: s.models,
+    activeMinutes: s.activeMinutes, sessions: s.sessions, first: s.first, last: s.last, people: s.people,
+  };
 }
 
 /** docs/tech-debt.md: the debt this feature left (origin F<ID>/...) and the debt scheduled for it. */
@@ -217,6 +271,16 @@ function featureData(s, r, ctx) {
   const decisions = decisionFiles.map(f => ({ f, d: decisionsOf(r.id, read(f)) })).filter(x => x.d)
     .map(({ f, d }) => ({ name: path.basename(f), url: repo ? `${repo}/blob/${encodeURI(integration)}/${f}` : hrefTo(outDir, path.join(root, f)), ...d }));
 
+  // Usage: what was recorded in the repository (one entry per person), with this machine's
+  // transcripts replacing this person's entry (they are the most recent).
+  const usageFile = top.find(x => x.endsWith('/usage.json'));
+  let people = {};
+  try { people = usageFile ? JSON.parse(src.text(usageFile) || '{}').people || {} : {}; } catch { people = {}; }
+  const recorded = Object.keys(people);
+  if (ctx.usage[r.id]) people = { ...people, [ctx.person]: entryOf(ctx.usage[r.id]) };
+  const usage = usageView(people);
+  if (usage) usage.source = ctx.usage[r.id] ? (recorded.filter(p => p !== ctx.person).length ? 'both' : 'local') : 'recorded';
+
   const pr = r.mergedPr || ctx.prs[r.claimBranch] || ctx.prs[r.branch] || null;
   const nextCmd = /^\/[\w-]+(?:\s+F\w+)?/.exec(r.next || '')?.[0] || null;
   const f = ctx.progress[r.id] || {};
@@ -237,7 +301,7 @@ function featureData(s, r, ctx) {
       evals, reviews, humanChecks, shots,
       files: src.files.filter(f => !/\.(png|jpe?g|webp|gif)$/i.test(f)).sort().map(entry),
     },
-    debt: debtFor(r.id, debtText), decisions, adrs, commits,
+    debt: debtFor(r.id, debtText), decisions, adrs, commits, usage, steps: stepRows(journalMd),
   };
 }
 
@@ -257,10 +321,10 @@ function pulls() {
 
 export const WORDS_KANBAN = {
   en: {
-    kanban: 'Kanban', generated: 'Generated', branch: 'branch', refresh: 'run /kanban again to refresh', search: 'Search (/)', byWave: 'By wave', oneBoard: 'One board',
-    who: 'Who', you: 'you', wave: 'Wave', lane: 'Lane', dependsOn: 'depends on', frees: 'frees', empty: 'nothing here', noMatch: 'No feature matches the filters.',
+    kanban: 'Project panel', generated: 'Generated', branch: 'branch', refresh: 'run /kanban again to refresh', search: 'Search (/)', byWave: 'By wave', oneBoard: 'One board',
+    who: 'Who', you: 'you', wave: 'Wave', lane: 'Lane', dependsOn: 'depends on', frees: 'frees', showDeps: 'Dependencies on hover', depOf: 'needed', freedBy: 'freed', empty: 'nothing here', noMatch: 'No feature matches the filters.',
     expand: 'expand', collapse: 'collapse', waitsFor: 'waits for', cycle: 'cycle', light: 'light', days: 'days', nothing: 'Nothing yet.',
-    tabs: { overview: 'Overview', prd: 'PRD', spec: 'Spec', plan: 'Plan', journal: 'Journal', quality: 'Quality', debt: 'Debt & decisions', commits: 'Commits', files: 'Files' },
+    tabs: { overview: 'Overview', prd: 'PRD', spec: 'Spec', plan: 'Plan', journal: 'Journal', quality: 'Quality', tokens: 'Tokens', debt: 'Debt & decisions', commits: 'Commits', files: 'Files' },
     waitsWhy: 'The build starts once these features are done; the spec, plan and contract stay on the branch.', stopped: 'Stopped', now: 'Now', questions: 'Open questions',
     k: { rules: 'rules', specItems: 'spec items', criteria: 'contract criteria', phases: 'plan phases', cycles: 'fix cycles', evals: 'evaluations', reviews: 'reviews', commits: 'commits', debt: 'debts left', size: 'PRD criteria' },
     issue: 'issue', pr: 'Pull request', status: 'Status', started: 'Started', updated: 'Updated', finished: 'Finished', buildTime: 'build', lastPush: 'Last commit', ago: 'for', next: 'Next step',
@@ -270,13 +334,27 @@ export const WORDS_KANBAN = {
     failed: 'failed', failedLong: 'The last cycle failed: see the journal.', mergeBlocked: 'merge blocked', mergeBlockedLong: 'Merging the integration branch hit a conflict that needs a decision.',
     thirdCycle: '3rd cycle', thirdCycleLong: 'Third fix cycle or more: worth a look.', noPush: 'no push', noPushLong: h => `No commit on its branch for ${h} h.`,
     footer: 'Read-only. Data from docs/prd_progress.json, docs/PRD.md, the feature folders and git; the same status as /status.',
-    columns: { waiting: 'Waiting', ready: 'Ready', spec: 'Spec', build: 'Building', check: 'Human check', done: 'Done' },
+    columns: { waiting: 'Waiting', ready: 'Can start', spec: 'Spec', build: 'Building', check: 'Human check', done: 'Done' },
+    nav: { summary: 'Summary', board: 'Board', table: 'Features', tokens: 'Tokens', decisions: 'Decisions', debt: 'Debt', timeline: 'Timeline' },
+    s: { done: 'done', inProgress: 'in progress', waiting: 'waiting', canStart: 'can start', avgBuild: 'average build', avgCycles: 'fix cycles per feature', openDebt: 'open debts',
+      decisionsN: 'technical decisions', adrsN: 'ADRs', tokens: 'tokens', output: 'tokens written', activeH: 'hours of AI work', perWave: 'Progress by wave', perPerson: 'By person',
+      recent: 'Recent activity', attention: 'Needs attention', nextUp: 'Can start now', waitingWhy: 'Waiting', noneAttention: 'Nothing needs attention.', person: 'Person', active: 'active' },
+    t: { id: 'ID', name: 'Feature', column: 'Column', start: 'Start', end: 'End', build: 'Build', cycles: 'Cycles', criteria: 'Criteria', rules: 'Rules', commits: 'Commits', debts: 'Debts', tokens: 'Tokens', active: 'AI min' },
+    roles: { orchestrator: 'orchestrator', developer: 'developer', tester: 'tester', evaluator: 'evaluator', reviewer: 'reviewer', fixer: 'fixer', other: 'others' },
+    u: { total: 'tokens in all', output: 'written by the model', cacheRead: 'read from cache', fresh: 'new context', minutes: 'minutes of AI work', sessions: 'sessions', messages: 'model calls',
+      byFeature: 'Tokens by feature and role', byRole: 'By role', models: 'Models', people: 'Who recorded', withData: 'features with data', share: 'share',
+      source: { recorded: 'recorded in the repository', local: 'from this machine', both: 'recorded + this machine' },
+      note: 'Summed from what each person recorded when closing a feature (usage.json) and from the Claude Code transcripts on this machine. Work done on another machine and not recorded is not here. Most tokens are cache reads, which cost far less than new tokens.',
+      none: 'No token data for this feature: it is recorded when the feature closes (/close-feature), or read from this machine if it ran here.', steps: 'Journal steps', step: 'Step', role: 'Role', time: 'Time' },
+    debtPage: { open: 'Open', all: 'All', date: 'Date', origin: 'Origin', item: 'Item', why: 'Why accepted', when: 'When to pay', status: 'Status' },
+    decPage: { scope: 'Scope', features: 'Features', none: 'No decisions recorded yet.' },
+    today: 'today',
   },
   pt: {
-    kanban: 'Kanban', generated: 'Gerado em', branch: 'branch', refresh: 'rode /kanban de novo para atualizar', search: 'Buscar (/)', byWave: 'Por onda', oneBoard: 'Quadro único',
-    who: 'Quem', you: 'você', wave: 'Onda', lane: 'Faixa', dependsOn: 'depende de', frees: 'libera', empty: 'nada aqui', noMatch: 'Nenhuma feature com esses filtros.',
+    kanban: 'Painel do projeto', generated: 'Gerado em', branch: 'branch', refresh: 'rode /kanban de novo para atualizar', search: 'Buscar (/)', byWave: 'Por onda', oneBoard: 'Quadro único',
+    who: 'Quem', you: 'você', wave: 'Onda', lane: 'Faixa', dependsOn: 'depende de', frees: 'libera', showDeps: 'Dependências ao passar o mouse', depOf: 'precisa', freedBy: 'libera', empty: 'nada aqui', noMatch: 'Nenhuma feature com esses filtros.',
     expand: 'expandir', collapse: 'recolher', waitsFor: 'espera', cycle: 'ciclo', light: 'leve', days: 'dias', nothing: 'Nada ainda.',
-    tabs: { overview: 'Visão geral', prd: 'PRD', spec: 'Spec', plan: 'Plano', journal: 'Diário', quality: 'Qualidade', debt: 'Dívidas e decisões', commits: 'Commits', files: 'Arquivos' },
+    tabs: { overview: 'Visão geral', prd: 'PRD', spec: 'Spec', plan: 'Plano', journal: 'Diário', quality: 'Qualidade', tokens: 'Tokens', debt: 'Dívidas e decisões', commits: 'Commits', files: 'Arquivos' },
     waitsWhy: 'A construção começa quando essas features estiverem concluídas; spec, plano e contrato ficam na branch.', stopped: 'Parada', now: 'Agora', questions: 'Perguntas abertas',
     k: { rules: 'regras', specItems: 'itens da spec', criteria: 'critérios do contrato', phases: 'fases do plano', cycles: 'ciclos de correção', evals: 'avaliações', reviews: 'revisões', commits: 'commits', debt: 'dívidas deixadas', size: 'critérios do PRD' },
     issue: 'issue', pr: 'Pull request', status: 'Situação', started: 'Início', updated: 'Atualizada', finished: 'Concluída', buildTime: 'construção', lastPush: 'Último commit', ago: 'há', next: 'Próximo passo',
@@ -286,7 +364,21 @@ export const WORDS_KANBAN = {
     failed: 'falhou', failedLong: 'O último ciclo falhou: veja o diário.', mergeBlocked: 'merge bloqueado', mergeBlockedLong: 'O merge da branch de integração deu conflito e precisa de decisão.',
     thirdCycle: '3º ciclo', thirdCycleLong: 'Terceiro ciclo de correção ou mais: vale olhar.', noPush: 'sem push', noPushLong: h => `Nenhum commit na branch há ${h} h.`,
     footer: 'Só leitura. Dados de docs/prd_progress.json, docs/PRD.md, das pastas das features e do git; a mesma situação do /status.',
-    columns: { waiting: 'Esperando', ready: 'Pronta', spec: 'Spec', build: 'Construindo', check: 'Checagem humana', done: 'Concluída' },
+    columns: { waiting: 'Esperando', ready: 'Pode começar', spec: 'Spec', build: 'Construindo', check: 'Checagem humana', done: 'Concluída' },
+    nav: { summary: 'Resumo', board: 'Quadro', table: 'Features', tokens: 'Tokens', decisions: 'Decisões', debt: 'Dívidas', timeline: 'Linha do tempo' },
+    s: { done: 'concluídas', inProgress: 'em andamento', waiting: 'esperando', canStart: 'podem começar', avgBuild: 'construção média', avgCycles: 'ciclos de correção por feature', openDebt: 'dívidas abertas',
+      decisionsN: 'decisões técnicas', adrsN: 'ADRs', tokens: 'tokens', output: 'tokens escritos', activeH: 'horas de trabalho da IA', perWave: 'Progresso por onda', perPerson: 'Por pessoa',
+      recent: 'Atividade recente', attention: 'Pede atenção', nextUp: 'Podem começar agora', waitingWhy: 'Esperando', noneAttention: 'Nada pedindo atenção.', person: 'Pessoa', active: 'em andamento' },
+    t: { id: 'ID', name: 'Feature', column: 'Coluna', start: 'Início', end: 'Fim', build: 'Construção', cycles: 'Ciclos', criteria: 'Critérios', rules: 'Regras', commits: 'Commits', debts: 'Dívidas', tokens: 'Tokens', active: 'Min IA' },
+    roles: { orchestrator: 'orquestrador', developer: 'developer', tester: 'tester', evaluator: 'avaliador', reviewer: 'revisor', fixer: 'fixer', other: 'outros' },
+    u: { total: 'tokens ao todo', output: 'escritos pelo modelo', cacheRead: 'lidos do cache', fresh: 'contexto novo', minutes: 'minutos de trabalho da IA', sessions: 'sessões', messages: 'chamadas ao modelo',
+      byFeature: 'Tokens por feature e papel', byRole: 'Por papel', models: 'Modelos', people: 'Quem registrou', withData: 'features com dados', share: 'parte',
+      source: { recorded: 'registrado no repositório', local: 'desta máquina', both: 'registrado + desta máquina' },
+      note: 'Soma do que cada pessoa registrou ao fechar a feature (usage.json) e dos históricos do Claude Code desta máquina. Trabalho feito em outra máquina e não registrado não aparece. A maior parte dos tokens é leitura de cache, que custa bem menos que token novo.',
+      none: 'Sem dados de tokens para esta feature: eles são registrados no fechamento (/close-feature), ou lidos desta máquina se ela rodou aqui.', steps: 'Etapas do diário', step: 'Etapa', role: 'Papel', time: 'Tempo' },
+    debtPage: { open: 'Abertas', all: 'Todas', date: 'Data', origin: 'Origem', item: 'Item', why: 'Por que foi aceita', when: 'Quando pagar', status: 'Status' },
+    decPage: { scope: 'Escopo', features: 'Features', none: 'Nenhuma decisão registrada ainda.' },
+    today: 'hoje',
   },
 };
 
@@ -294,7 +386,7 @@ export const WORDS_KANBAN = {
 export function renderPage(data, template) {
   const json = JSON.stringify(data).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  return template.replace('__LANG__', esc(data.lang)).replace('__TITLE__', () => esc(`Kanban · ${data.title}`)).replace('__DATA__', () => json);
+  return template.replace('__LANG__', esc(data.lang)).replace('__TITLE__', () => esc(`${data.words?.kanban || 'Kanban'} · ${data.title}`)).replace('__DATA__', () => json);
 }
 
 /** Reads the project and builds the board's data. */
@@ -312,7 +404,23 @@ export function buildData(outFile) {
   const ctx = {
     integration, intRef, repo, outDir: path.dirname(outFile), prd: read('docs/PRD.md'), debtText: read('docs/tech-debt.md') || '',
     decisionFiles: list('docs/decisions'), adrFiles: list('docs/adrs'), T, W, lang, progress: progressJson.features || {}, prs: repo ? pulls() : {},
+    person: git('config', 'user.name') || 'me', usage: {},
   };
+  const extra = {};
+  for (const [id, f] of Object.entries(ctx.progress)) if (f.branch) extra[f.branch] = id;
+  for (const r of s.features) if (r.claimBranch) extra[r.claimBranch] = r.id;
+  try { ctx.usage = scanUsage(transcriptDirs(root), s.features.map(r => r.id), extra); } catch { ctx.usage = {}; }
+  const docUrl = f => repo ? `${repo}/blob/${encodeURI(integration)}/${f}` : hrefTo(ctx.outDir, path.join(root, f));
+  const decisions = ctx.decisionFiles.map(f => {
+    const text = read(f) || '';
+    const fm = frontMatter(text);
+    return { name: path.basename(f), url: docUrl(f), title: fm.heading.replace(/^(technical decisions|decisões técnicas)\s*[:—-]\s*/i, ''), status: fm.status || '', date: fm.date || '', scope: fm.scope || '', features: fm.featureList,
+      tds: [...text.matchAll(/^##\s+(TD-\d+)[:.]?\s*(.*)$/gm)].map(m => ({ id: m[1], title: m[2].trim() })) };
+  });
+  const adrs = ctx.adrFiles.filter(f => /^ADR-\d/i.test(path.basename(f))).map(f => {
+    const fm = frontMatter(read(f) || '');
+    return { name: path.basename(f), url: docUrl(f), id: fm.id || path.basename(f).slice(0, 8), title: fm.title || fm.heading, status: fm.status || '', date: fm.date || '', features: fm.featureList };
+  });
   const names = {};
   for (const r of s.features) if (r.who) names[r.who] = r.whoName || r.who;
   const features = s.features.map(r => featureData(s, r, ctx));
@@ -320,7 +428,7 @@ export function buildData(outFile) {
     lang, key: path.basename(root), title: s.title || path.basename(root), generatedAt: new Date().toISOString(), branch: s.branch || null,
     me: s.me || null, names, repo, words: W,
     columns: COLUMN_KEYS.map(key => ({ key, label: W.columns[key] })),
-    features,
+    features, debt: allDebt(ctx.debtText), decisions, adrs, person: ctx.person,
   };
 }
 

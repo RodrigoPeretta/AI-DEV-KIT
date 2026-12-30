@@ -51,6 +51,25 @@ export function start(text, step, now = new Date()) {
   return addLog(text, `${stamp(now)} ${TEXT[langOf(text)].start}: ${step}`);
 }
 
+/**
+ * The tokens cell in one format: 245312 → 245k, "49k+168k+177k" → 394k, 1.2M stays 1.2M.
+ * A sub-agent's total comes from its result as a raw number; several agents in one step are summed.
+ * Anything else (words, "-") is kept as given.
+ */
+export function tokensCell(value) {
+  const s = String(value ?? '').trim();
+  if (!s || s === '-') return '-';
+  const n = s.split('+').map(p => {
+    const m = /^(\d+(?:[.,]\d+)?)\s*([kKmM]?)$/.exec(p.trim().replace(/_/g, ''));
+    if (!m) return NaN;
+    const x = parseFloat(m[1].replace(',', '.'));
+    return m[2].toLowerCase() === 'm' ? x * 1e6 : m[2].toLowerCase() === 'k' ? x * 1e3 : x;
+  });
+  if (n.some(Number.isNaN)) return s;
+  const total = n.reduce((a, b) => a + b, 0);
+  return total >= 1e6 ? `${(total / 1e6).toFixed(1)}M` : total >= 1e3 ? `${Math.round(total / 1e3)}k` : String(Math.round(total));
+}
+
 /** Adds the step's row, timed from its last start line, and an end line in the log. */
 export function end(text, { step, role, result, tokens = '-', waited = 0 }, now = new Date()) {
   const t = TEXT[langOf(text)];
@@ -61,7 +80,7 @@ export function end(text, { step, role, result, tokens = '-', waited = 0 }, now 
     time = duration(total - waited) + (waited ? ` + ${duration(waited)} ${t.waiting}` : '');
   }
   const cell = s => String(s).replace(/\|/g, '\\|').replace(/\n/g, ' ');
-  const row = `| ${cell(step)} | ${cell(role)} | ${cell(result)} | ${time} | ${cell(tokens)} |`;
+  const row = `| ${cell(step)} | ${cell(role)} | ${cell(result)} | ${time} | ${cell(tokensCell(tokens))} |`;
   const lines = text.replace(/\r\n/g, '\n').split('\n');
   const at = lines.findIndex(l => l.trim() === `## ${t.steps}`);
   if (at < 0) throw new Error(`no "## ${t.steps}" section`);

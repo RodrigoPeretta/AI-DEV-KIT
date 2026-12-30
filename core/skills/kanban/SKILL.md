@@ -1,9 +1,9 @@
 ---
 name: kanban
-description: "Opens every feature of the project on a kanban board in the browser, read-only: columns Waiting, Ready, Spec, Building, Human check, Done; hovering a card lights up what it depends on and what it frees; a click opens everything about the feature (PRD section, spec and rules, plan, contract, journal, evaluations, reviews, human checks, screenshots, technical debt, decisions, ADRs, commits, links to GitHub). One HTML file with the data inside, no server; computed by a script from the same status as /status. Use when the user runs /kanban or asks for a board, a kanban or a visual view of the features."
+description: "Opens the project panel in the browser, read-only: a summary (progress, by wave and person, what needs attention, recent activity), the kanban board (Waiting, Can start, Spec, Building, Human check, Done), a sortable feature table, token usage by feature and role, a timeline, every technical decision and ADR, and the technical debt. A click on a feature opens everything about it (PRD section, spec and rules, plan, contract, journal, evaluations, reviews, human checks, screenshots, tokens, debt, decisions, ADRs, commits, links to GitHub). One HTML file with the data inside, no server; computed by a script from the same status as /status. Use when the user runs /kanban or asks for a board, a kanban, a panel, a dashboard or a visual view of the features."
 ---
 
-# Kanban
+# Kanban (project panel)
 
 Run the script and pass on its output:
 
@@ -17,6 +17,8 @@ Say in one line where the file is and how many features are in each column (the 
 
 - **Read-only.** The page changes nothing; the next step of a feature is shown as a command to copy (`/feature F07`), run here.
 - **Where the data comes from.** The status is the one `/status` computes (`docs/prd_progress.json`, the claims on GitHub, the journals). The rest comes from each feature's folder in this working tree, or from its branch on the remote when someone else is building it: PRD sections, `spec.md` (rules `R…`, items `S…`), `plan.md`, `contract.md`, the latest journal, evaluation, review and human-check reports, the screenshots of the latest evaluation, the feature's rows in `docs/tech-debt.md`, the decision files whose front matter lists it, the ADRs its spec or plan cite, and its commits.
+- **Pages.** Summary, Board, Features (a table that sorts by any column), Tokens, Timeline, Decisions, Debt. The person, wave and lane filters apply to the board, the table, the tokens and the timeline. On the board, the dependencies of a card light up on hover only when the user turns that on.
+- **Tokens.** Read from each feature's `usage.json` (written by `/close-feature`, one entry per person: `scripts/usage.mjs`) and from the Claude Code transcripts on this machine (`~/.claude/projects/`), which also cover features still in progress. A message counts for a feature when its git branch is the feature's. Work done on another machine shows up once that person closes the feature. `node .claude/skills/kanban/scripts/usage.mjs` prints the same numbers in the terminal.
 - **Links** go to GitHub when the remote is GitHub; otherwise to the local files.
 - `--out=<file>` writes elsewhere; `--no-open` does not open the browser.
 
