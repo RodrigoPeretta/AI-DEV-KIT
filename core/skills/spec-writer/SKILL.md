@@ -101,6 +101,7 @@ Report with the approval message of `interaction-rules.md`, `spec.md` as the mai
 
 ## Rules
 
+- **Questions by click.** A choice or an approval is asked with `AskUserQuestion` (approval: "Approve" first, "Adjust" for changes the user writes), never as a question at the end of the text. Text only for what needs the user's own words (a name, an idea, an example).
 - The PRD says what; decisions say with what; the spec says how, inside those limits.
 - Never contradict a decided TD. A conflict stops the interview: the path is `/decide`.
 - The contract is behavior at the feature's boundary, never a list of classes or files.

@@ -54,6 +54,7 @@ Update `docs/architecture.md` when the change is architectural.
 
 ## Rules
 
+- **Questions by click.** A choice or an approval is asked with `AskUserQuestion` (approval: "Approve" first, "Adjust" for changes the user writes), never as a question at the end of the text. Text only for what needs the user's own words (a name, an idea, an example).
 - History is append-only: never delete or rewrite a decided TD or an accepted ADR.
 - Never change code here. Code follows through the normal feature cycle.
 - A change to a `done` feature is new work, never a silent edit.

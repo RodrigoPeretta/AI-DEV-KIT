@@ -82,6 +82,7 @@ After stage 4: show the status table (`status` skill), explain the feature loop 
 
 ## Rules
 
+- **Questions by click.** A choice or an approval is asked with `AskUserQuestion` (approval: "Approve" first, "Adjust" for changes the user writes), never as a question at the end of the text. Text only for what needs the user's own words (a name, an idea, an example).
 - Interviews happen in the main conversation; never in a sub-agent.
 - Never skip a stage silently. Skipping is the user's decision and is recorded.
 - Project-level work only. Feature work belongs to `/feature`.

@@ -70,6 +70,7 @@ Before saving: diagram components match the Components section; every decided TD
 
 ## Rules
 
+- **Questions by click.** A choice or an approval is asked with `AskUserQuestion` (approval: "Approve" first, "Adjust" for changes the user writes), never as a question at the end of the text. Text only for what needs the user's own words (a name, an idea, an example).
 - No code and no scaffolding: this is design.
 - The architecture document cites decisions by ref instead of repeating their rationale.
 - Keep `docs/architecture.md` alive: a later decision that changes the architecture updates it in the same change.

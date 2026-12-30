@@ -17,7 +17,16 @@ Shared references: `../_shared/interaction-rules.md`, `../_shared/feature-state.
 
 ### 1. Pick and check
 
-Bring the integration branch up to the remote (step 2, first paragraph), then run `node .claude/skills/status/scripts/status.mjs pick` and show its output as is: one sentence (done, in progress, ready, waiting), then every feature in one table by situation, with who and at which stage for the ones in progress. Decide from `status.mjs --json`. **With no input, stop after the table:** never pick the feature, because with more than one person (or one person with priorities of their own) the choice is the user's. Say in a short list which features can start now (ready ones; a feature claimed by someone else is not ready, `next` says `in progress by <login>`), which one of theirs is in progress (to resume), and at most one suggestion with the reason (it unblocks others, the user's own feature in progress first). End with the command to run: `/feature F<ID>`. Do not create a branch, claim or write anything. With an input, check that it can start: not an outline, no open questions due by its wave, dependencies `done`. If a dependency is not done, offer to work against a stub of it (`stubs` in `prd_progress.json`; the spec records the stub and what replaces it later) or to pick another feature.
+Bring the integration branch up to the remote (step 2, first paragraph). Then show **one** view, by what the user typed, as the script prints it (never rewrite it as prose, never skip it):
+
+| Typed | Run and show as is | Then |
+|---|---|---|
+| `/feature` | `status.mjs pick`: one sentence, then every feature in one table by situation | can start, yours in progress, at most one suggestion, the command; stop |
+| `/feature F<ID>` | `status.mjs F<ID>`: that feature's card (who, branch, stage, depends on, frees) | the checks below, then its stage |
+
+`/status` (the project overview for whoever follows it) is another skill: `/feature` never shows it. Scripts: `node .claude/skills/status/scripts/status.mjs`. Decide from `status.mjs --json`.
+
+**With no input, stop after the table:** never pick the feature, because with more than one person (or one person with priorities of their own) the choice is the user's. Say in a short list which features can start now (ready ones; a feature claimed by someone else is not ready, `next` says `in progress by <login>`), which one of theirs is in progress (to resume), and at most one suggestion with the reason (it unblocks others, the user's own feature in progress first). End with the command to run: `/feature F<ID>`. Do not create a branch, claim or write anything. With an input, check that it can start: not an outline, no open questions due by its wave, dependencies `done`. If a dependency is not done, offer to work against a stub of it (`stubs` in `prd_progress.json`; the spec records the stub and what replaces it later) or to pick another feature.
 
 Example, `/feature` with no input (the table is the script's output; the two lines after it are yours, in the language of the project's documents):
 
@@ -83,13 +92,13 @@ Record the branch in `prd_progress.json`.
 | Status `merge-blocked` | `implement-and-evaluate F<ID> from=6` after the user decides on the conflict |
 | Status `verified` | human check, then `close-feature F<ID>`; with `Remote: pr` in `AGENTS.md`, `deliver F<ID>` (opens the pull request) |
 | Status `verified`, its pull request merged | `close-feature F<ID>` |
-| Status `done` | nothing to do; show `status` |
+| Status `done` | nothing to do: the card already says so |
 
-To decide whether research is needed, look for pending TDs that list the feature and ask the user one question: "Is there a technical choice still open for F<ID>?" Recommend "no" when the decisions in force and the architecture cover it.
+To decide whether research is needed, look for pending TDs that list the feature and ask the user one question with `AskUserQuestion`: "Is there a technical choice still open for F<ID>?" Recommend "no" when the decisions in force and the architecture cover it.
 
-After each stage: show what it produced, say what comes next and ask whether to continue (`interaction-rules.md`, pause between stages).
+After each stage: show what it produced, say what comes next and ask with `AskUserQuestion` whether to continue (`interaction-rules.md`, pause between stages).
 
-**Approving the spec.** Show the approval message of `interaction-rules.md` (what will be built, the decisions that are the user's, what it touches, what was left out, the links with `spec.md` first) and only then ask. An option of the question that changes the product is a decision: explain it in the message, not only in the dialog.
+**Approving the spec.** Show the approval message of `interaction-rules.md` (what will be built, the decisions that are the user's, what it touches, what was left out, the links with `spec.md` first) and only then ask, with `AskUserQuestion` (Approve / Adjust). An option of the question that changes the product is a decision: explain it in the message, not only in the dialog.
 
 **New session after the spec** (full lane only; the light lane builds in the same session). Once the user approves the contract, commit the feature's documents on its branch and recommend building in a new session. Give the steps exactly, with the feature's ID:
 
@@ -109,10 +118,11 @@ When the feature is `verified`, the app is running and the chat shows what needs
 
 ### 5. End
 
-After `deliver`: the pull request link, and that `/close-feature F<ID>` finishes once it is merged. After `close-feature`: show the status table and recommend opening a **new session** for the next feature, with the suggestion of step 1 (`/feature F<ID>`). If the user also wants a version, recommend a new session for `/release` too.
+After `deliver`: the pull request link, and that `/close-feature F<ID>` finishes once it is merged. After `close-feature`: show the `status.mjs pick` table (the one of `/feature`) and recommend opening a **new session** for the next feature, with the suggestion of step 1 (`/feature F<ID>`). If the user also wants a version, recommend a new session for `/release` too.
 
 ## Rules
 
+- **Questions by click.** A choice or an approval is asked with `AskUserQuestion` (approval: "Approve" first, "Adjust" for changes the user writes), never as a question at the end of the text. Text only for what needs the user's own words (a name, an idea, an example).
 - One feature per session and per branch.
 - Interviews (research, spec) happen here in the main conversation; execution runs in role sub-agents through `implement-and-evaluate`.
 - Never skip the human check, and never mark `done` outside `close-feature`.

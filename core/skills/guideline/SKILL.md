@@ -56,6 +56,10 @@ Show in a visible message: the Golden Rules, the choices made, and any external 
 
 3. Run `node .claude/skills/status/scripts/status.mjs --json` and check that `stack.ok` is `true`. `/feature` does not start without it.
 
+## Rules
+
+- **Questions by click.** A choice or an approval is asked with `AskUserQuestion` (approval: "Approve" first, "Adjust" for changes the user writes), never as a question at the end of the text. Text only for what needs the user's own words (a name, an idea, an example).
+
 ## Precedence
 
 Decided TDs and ADRs, then the project guideline, then external skills. A role that finds a conflict follows this order and reports it.

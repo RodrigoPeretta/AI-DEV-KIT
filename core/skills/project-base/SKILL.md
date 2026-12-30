@@ -85,6 +85,7 @@ On approval:
 
 ## Rules
 
+- **Questions by click.** A choice or an approval is asked with `AskUserQuestion` (approval: "Approve" first, "Adjust" for changes the user writes), never as a question at the end of the text. Text only for what needs the user's own words (a name, an idea, an example).
 - The proposal is a document to approve, not a sequence of questions.
 - Recommend current, mainstream, well-maintained tools for the decided stack. Avoid novelty without a reason.
 - Nothing is built here. F00 builds it, with its own spec, contract, evaluation and human check.

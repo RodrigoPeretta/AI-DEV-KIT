@@ -100,6 +100,7 @@ Restart the environment on the integration branch (the project's stop, reset and
 
 ## Rules
 
+- **Questions by click.** A choice or an approval is asked with `AskUserQuestion` (approval: "Approve" first, "Adjust" for changes the user writes), never as a question at the end of the text. Text only for what needs the user's own words (a name, an idea, an example).
 - Only this skill writes `done`, and only after an approved human check and a green re-test of the merge result (with a pull request: after it was merged).
 - Never force, never rewrite history, never `--no-verify`.
 - Discarding a feature branch without merging needs the user to type the branch name to confirm.

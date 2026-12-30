@@ -60,6 +60,7 @@ Version, tag, the features included, where the changelog is, and the next step (
 
 ## Rules
 
+- **Questions by click.** A choice or an approval is asked with `AskUserQuestion` (approval: "Approve" first, "Adjust" for changes the user writes), never as a question at the end of the text. Text only for what needs the user's own words (a name, an idea, an example).
 - Never tag after a failed regression.
 - Never rewrite or move an existing tag.
 - The version comes from the commits; an override is the user's explicit choice, recorded in the changelog section ("version set manually: <reason>").

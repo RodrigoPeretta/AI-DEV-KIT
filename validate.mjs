@@ -54,6 +54,10 @@ for (const name of listDir(skillsDir).filter(n => !n.startsWith('_'))) {
   if (unquote(fm.name) !== name) err(f, `name "${unquote(fm.name)}" differs from folder "${name}"`);
   if (!fm.description) err(f, 'no description');
   skills[name] = { dmi: unquote(fm['disable-model-invocation']) === 'true' };
+  // A skill that talks to the user carries the question rule in its own Rules: the shared file is not always read
+  const body = fs.readFileSync(f, 'utf8');
+  const rules = body.split(/^## Rules\s*$/m)[1] || '';
+  if (body.includes('interaction-rules.md') && !/AskUserQuestion/.test(rules.split(/^## /m)[0])) err(f, 'talks to the user (interaction-rules.md) but its Rules do not say that choices and approvals go through AskUserQuestion');
 }
 for (const name of Object.keys(skills)) {
   const f = path.join(skillsDir, name, 'SKILL.md');

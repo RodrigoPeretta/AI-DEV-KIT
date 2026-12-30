@@ -30,5 +30,6 @@ Stop and explain when:
 
 ## Rules
 
+- **Questions by click.** A choice or an approval is asked with `AskUserQuestion` (approval: "Approve" first, "Adjust" for changes the user writes), never as a question at the end of the text. Text only for what needs the user's own words (a name, an idea, an example).
 - Never merge the pull request here, and never write `done`: both belong to `close-feature`, after the merge.
 - Never force, never rewrite history, never `--no-verify`.
