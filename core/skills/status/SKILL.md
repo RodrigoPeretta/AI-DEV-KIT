@@ -5,7 +5,7 @@ description: "Shows where the project stands, for whoever follows it: progress b
 
 # Status
 
-Run the script and show its output as is:
+Run the script and show its output as is. **The user does not see tool output**: the terminal folds it inside the command. Running the script is not showing it: paste its whole output into your reply, unchanged, as the first thing in the message, and only then write your own lines.
 
 ```
 node .claude/skills/status/scripts/status.mjs            # the overview

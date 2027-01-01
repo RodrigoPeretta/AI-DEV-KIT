@@ -17,7 +17,7 @@ Shared references: `../_shared/interaction-rules.md`, `../_shared/feature-state.
 
 ### 1. Pick and check
 
-Bring the integration branch up to the remote (step 2, first paragraph). Then show **one** view, by what the user typed, as the script prints it (never rewrite it as prose, never skip it):
+Bring the integration branch up to the remote (step 2, first paragraph). Then show **one** view, by what the user typed, as the script prints it (never rewrite it as prose, never skip it, never summarize it as a list). **The user does not see tool output**: the terminal folds it inside the command. Running the script is not showing it: paste its whole output into your reply, unchanged, as the first thing in the message, and only then write your own lines.
 
 | Typed | Run and show as is | Then |
 |---|---|---|
@@ -46,7 +46,7 @@ Suggestion: F07, because it frees F08 together with F04, which is already under 
 To start: /feature F07
 ```
 
-Wrong: "I'll start F07." or creating the branch, claiming it or writing the spec. With no input the turn ends at the command to run.
+Wrong: a reply with only the list of what can start, without the table (the table stayed folded in the tool output). Wrong: "I'll start F07." or creating the branch, claiming it or writing the spec. With no input the turn ends at the command to run.
 
 **Stack check.** If `stack.ok` in the same JSON is `false`, do not start: agents would write code without the guideline, or stop at every command. With `guideline: false`, offer to run the `guideline` skill now. Otherwise ask the user to run, from the project folder, and wait:
 
